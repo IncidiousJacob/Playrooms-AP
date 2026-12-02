@@ -1,0 +1,53 @@
+# Playrooms Archipelago - sample player settings
+# Change "name" to your slot name, adjust options, and put this file in your Archipelago "Players" folder.
+
+name: Player{number}
+game: Playrooms
+description: Playrooms Archipelago
+
+Playrooms:
+  # What finishes your game: final_pit | all_pits | pit_count | ball_percentage
+  goal: final_pit
+  # For goal: pit_count - how many ball pits to fill (1-8)
+  pits_required: 6
+  # For goal: ball_percentage - percent of all balls to collect (1-100)
+  ball_percentage: 75
+
+  # Each room sends a check every X% of its balls collected (1-100)
+  room_percent_step: 10
+  # easy: big rooms need tools for their later % checks | hard: no tool requirements
+  logic_difficulty: easy
+
+  # start_with | randomized (only needed for the Flashlight upgrades in skills.exe)
+  flashlight: randomized
+  # Start with level 1 of all six hand upgrades
+  start_with_hand_upgrades: false
+  # off | early (sphere 1, anyone's world) | local_early (sphere 1, your world)
+  early_hand_vacuum: off
+
+  # Pits need any 3 hand upgrades. Only the rooms your goal needs are in the seed (plus one extra).
+
+  # Finding each sparrow sends a check
+  sparrowsanity: false
+
+  # How many of each tool are in the pool
+  ball_vacuum_count: 3       # 1-3
+  robot_vacuum_count: 8      # 0-8
+  charging_station_count: 3  # 1-3
+
+  # Percent of vanilla prices (25-200); lowered automatically if your rooms can't pay for everything
+  price_scale: 50
+
+  # Filler
+  trap_percentage: 10        # 0-100
+  cash_weight: 40            # 0-100
+  bonus_balls_weight: 30     # 0-100
+  buff_weight: 30            # 0-100
+  ball_pick_up_weight: 20    # 0-100
+
+  # cozy | normal  (hardcore is not allowed)
+  game_mode: normal
+  # vanilla | random_theme | random_colors | pastel | neon | sunset | ocean | forest | candy | monochrome |
+  # autumn | galaxy | retro | rainbow | ice | fire | halloween | festive | earth | royal | bubblegum | toxic | vaporwave
+  ball_palette: random_theme
+  death_link: false

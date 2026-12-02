@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using Archipelago.MultiClient.Net;
+using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
+using Archipelago.MultiClient.Net.Enums;
+using Archipelago.MultiClient.Net.Packets;
+using Newtonsoft.Json.Linq;
+
+namespace PlayroomsAP;
+
+public static class ApClient
+{
+    public static ArchipelagoSession Session;
+    public static DeathLinkService DeathLink;
+    public static bool Connected => LoggedIn && (Session?.Socket.Connected ?? false);
+    static bool LoggedIn;
+    public static string SlotName = "";
+    public static string Status = "";
+    public static bool UserDisconnected;
+
+    public static Dictionary<string, long> Locations = new();
+    public static Dictionary<long, string> Items = new();
+    public static List<int> RoomSteps = new();
+    public static int Goal, PitsRequired, GoalBalls, GameMode;
+    public static double PriceScale = 1.0;
+    public static HashSet<string> CutGates = new();
+    public static List<string> Palette = new();
+    public static bool SkillRoomGates = true;
+    public static string PaletteName = "";
+
+    static readonly ConcurrentQueue<Action> MainThread = new();
+    public static void RunOnMainThread(Action a) => MainThread.Enqueue(a);
+    public static void ProcessMainThreadQueue()
+    {
+        while (MainThread.TryDequeue(out var a))
+        {
+            try { a(); } catch (Exception e) { Plugin.Logger.LogError(e); }
+        }
+    }
+
+    static void OnLogMessage(Archipelago.MultiClient.Net.MessageLog.Messages.LogMessage message)
+    {
+        try
+        {
+            if (message is not Archipelago.MultiClient.Net.MessageLog.Messages.ItemSendLogMessage m) return;
+            if (message is Archipelago.MultiClient.Net.MessageLog.Messages.HintItemSendLogMessage) return;
+            int me = Session.ConnectionInfo.Slot;
+            string item = m.Item.ItemName ?? $"Item {m.Item.ItemId}";
+            bool toMe = m.Receiver.Slot == me, fromMe = m.Sender.Slot == me;
+            if (toMe && fromMe) Toasts.Add("You found your", item);
+            else if (toMe) Toasts.Add($"Received from {m.Sender.Name}", item);
+            else if (fromMe) Toasts.Add($"Sent to {m.Receiver.Name}", item);
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Message log: " + e.Message); }
+    }
+
+    public static void Disconnect()
+    {
+        try { Session?.Socket.DisconnectAsync(); } catch (Exception e) { Plugin.Logger.LogWarning(e.Message); }
+        Session = null; DeathLink = null; LoggedIn = false;
+        UserDisconnected = true;
+        Status = "Disconnected.";
+    }
+
+    public static void Connect(string host, string slot, string password)
+    {
+        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(slot)) { Status = "Enter a server and slot name."; return; }
+        UserDisconnected = false;
+        LoggedIn = false;
+        try
+        {
+            Session = ArchipelagoSessionFactory.CreateSession(host);
+            var result = Session.TryConnectAndLogin("Playrooms", slot, ItemsHandlingFlags.AllItems,
+                new Version(0, 6, 4), password: string.IsNullOrEmpty(password) ? null : password);
+            if (result is LoginFailure fail)
+            {
+                Status = "Failed: " + string.Join(", ", fail.Errors);
+                try { Session.Socket.DisconnectAsync(); } catch { }
+                Session = null;
+                return;
+            }
+            var ok = (LoginSuccessful)result;
+            LoggedIn = true;
+            SlotName = slot;
+            ReadSlotData(ok.SlotData);
+            Session.Items.ItemReceived += helper =>
+            {
+                helper.DequeueItem();
+                RunOnMainThread(ItemHandler.OnReceived);
+            };
+            Session.MessageLog.OnMessageReceived += OnLogMessage;
+            if (Convert.ToBoolean(ok.SlotData.GetValueOrDefault("death_link", 0L)))
+            {
+                DeathLink = Session.CreateDeathLinkService();
+                DeathLink.EnableDeathLink();
+                DeathLink.OnDeathLinkReceived += d => RunOnMainThread(() => GameBridge.KillPlayer(d.Source));
+            }
+            SaveState.Load(Session.RoomState.Seed, slot);
+            Status = "Connected. Start or load the save for this slot.";
+        }
+        catch (Exception e)
+        {
+            Status = "Error: " + e.Message;
+            Plugin.Logger.LogError(e);
+        }
+    }
+
+    static void ReadSlotData(Dictionary<string, object> sd)
+    {
+        Locations = ((JObject)sd["locations"]).ToObject<Dictionary<string, long>>();
+        Items = ((JObject)sd["items"]).ToObject<Dictionary<string, string>>()
+            .ToDictionary(kv => long.Parse(kv.Key), kv => kv.Value);
+        RoomSteps = ((JArray)sd["room_steps"]).ToObject<List<int>>();
+        Goal = Convert.ToInt32(sd["goal"]);
+        PitsRequired = Convert.ToInt32(sd["pits_required"]);
+        GoalBalls = Convert.ToInt32(sd["goal_balls"]);
+        GameMode = Convert.ToInt32(sd["game_mode"]);
+        PriceScale = sd.TryGetValue("price_multiplier", out var pm) ? Convert.ToDouble(pm) : Convert.ToInt32(sd["price_scale"]) / 100.0;
+        Palette = sd.TryGetValue("ball_palette", out var bp) ? ((JArray)bp).ToObject<List<string>>() : new List<string>();
+        PaletteName = sd.TryGetValue("ball_palette_name", out var bpn) ? Convert.ToString(bpn) : "";
+        Plugin.Logger.LogInfo(sd.ContainsKey("ball_palette")
+            ? $"Seed ball palette: {PaletteName} ({Palette.Count} colours)"
+            : "Seed has no ball palette (generated with an older apworld)");
+        SkillRoomGates = !sd.TryGetValue("skill_room_gates", out var srg) || Convert.ToBoolean(srg);
+        CutGates = sd.TryGetValue("cut_gates", out var cg) ? new HashSet<string>(((JArray)cg).ToObject<List<string>>()) : new HashSet<string>();
+    }
+
+    public static void Check(string gameRef)
+    {
+        if (!Connected || !Locations.TryGetValue(gameRef, out var id)) return;
+        if (Session.Locations.AllLocationsChecked.Contains(id)) return;
+        if (!_sent.Add((Session, id))) return;
+        Plugin.Logger.LogInfo($"Check {gameRef}");
+        Session.Locations.CompleteLocationChecks(id);
+    }
+
+    static readonly HashSet<(ArchipelagoSession, long)> _sent = new();
+
+    public static bool IsChecked(string gameRef) =>
+        Locations.TryGetValue(gameRef, out var id) && Session.Locations.AllLocationsChecked.Contains(id);
+
+    public static void SendGoal()
+    {
+        if (!Connected) return;
+        Session.Socket.SendPacket(new StatusUpdatePacket { Status = ArchipelagoClientState.ClientGoal });
+    }
+
+    public static void SendDeath(string cause)
+    {
+        if (DeathLink == null || ItemHandler.ApplyingDeath) return;
+        DeathLink.SendDeathLink(new DeathLink(SlotName, cause));
+    }
+
+    public static int Price(int vanilla) => Math.Max(1, (int)Math.Round(vanilla * PriceScale));
+}

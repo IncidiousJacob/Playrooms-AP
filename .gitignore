@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+__pycache__/
+*.pyc
+*.apworld
+*.zip
+PlayroomsAP_report_*.txt

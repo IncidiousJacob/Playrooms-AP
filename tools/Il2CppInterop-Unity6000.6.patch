@@ -1,0 +1,1263 @@
+diff --git a/Il2CppInterop.Generator/AsmResolverCompat.cs b/Il2CppInterop.Generator/AsmResolverCompat.cs
+new file mode 100644
+index 0000000..2463de7
+--- /dev/null
++++ b/Il2CppInterop.Generator/AsmResolverCompat.cs
+@@ -0,0 +1,149 @@
++using AsmResolver.DotNet;
++using AsmResolver.DotNet.Signatures;
++
++namespace Il2CppInterop.Generator;
++
++internal static class AsmResolverCompat
++{
++    private static readonly List<RuntimeContext> Contexts = new();
++
++    internal static void Register(RuntimeContext context)
++    {
++        lock (Contexts)
++            if (!Contexts.Contains(context))
++                Contexts.Add(context);
++    }
++
++    internal static void Clear()
++    {
++        lock (Contexts) Contexts.Clear();
++    }
++
++    internal static RuntimeContext CreateContext(IAssemblyResolver resolver)
++    {
++        var ctx = new RuntimeContext(DotNetRuntimeInfo.NetCoreApp(6, 0), resolver);
++        Register(ctx);
++        return ctx;
++    }
++
++    private static IEnumerable<RuntimeContext> Candidates(IModuleProvider? provider)
++    {
++        var own = provider?.ContextModule?.RuntimeContext;
++        if (own != null) yield return own;
++        RuntimeContext[] all;
++        lock (Contexts) all = Contexts.ToArray();
++        foreach (var c in all)
++            if (!ReferenceEquals(c, own))
++                yield return c;
++    }
++
++    public static TypeDefinition? Resolve(this ITypeDescriptor? type)
++    {
++        if (type is null) return null;
++        if (type is TypeDefinition def) return def;
++        foreach (var c in Candidates(type))
++            if (type.TryResolve(c, out var r))
++                return r;
++        return null;
++    }
++
++    public static MethodDefinition? Resolve(this IMethodDescriptor? method)
++    {
++        if (method is null) return null;
++        if (method is MethodDefinition def) return def;
++        foreach (var c in Candidates(method))
++            if (method.TryResolve(c, out var r))
++                return r;
++        return null;
++    }
++
++    public static FieldDefinition? Resolve(this IFieldDescriptor? field)
++    {
++        if (field is null) return null;
++        if (field is FieldDefinition def) return def;
++        foreach (var c in Candidates(field))
++            if (field.TryResolve(c, out var r))
++                return r;
++        return null;
++    }
++
++    public static IMemberDefinition? Resolve(this MemberReference? member)
++    {
++        if (member is null) return null;
++        return member.IsMethod ? ((IMethodDescriptor)member).Resolve() : ((IFieldDescriptor)member).Resolve();
++    }
++
++    public static MethodDefinition? Resolve(this MethodSpecification? method) => ((IMethodDescriptor?)method).Resolve();
++
++    internal static bool IsValueTypeCompat(ITypeDescriptor type)
++    {
++        foreach (var c in Candidates(type))
++        {
++            var v = type.TryGetIsValueType(c);
++            if (v.HasValue) return v.Value;
++        }
++        return type.TryGetIsValueType(null) ?? false;
++    }
++
++    public static TypeSignature ToTypeSignature(this TypeReference type) => type.ToTypeSignature(IsValueTypeCompat(type));
++    public static TypeSignature ToTypeSignature(this ExportedType type) => type.ToTypeSignature(IsValueTypeCompat(type));
++
++    public static TypeSignature ToTypeSignature(this ITypeDefOrRef type) => type switch
++    {
++        TypeDefinition d => d.ToTypeSignature(),
++        TypeSpecification s => s.ToTypeSignature(),
++        TypeReference r => r.ToTypeSignature(),
++        _ => type.ToTypeSignature(IsValueTypeCompat(type)),
++    };
++
++    public static TypeSignature ToTypeSignature(this ITypeDescriptor type) => type switch
++    {
++        TypeSignature sig => sig,
++        ITypeDefOrRef tdr => tdr.ToTypeSignature(),
++        ExportedType et => et.ToTypeSignature(),
++        _ => throw new NotSupportedException($"Cannot convert {type.GetType().Name} to a type signature"),
++    };
++
++    public static GenericInstanceTypeSignature MakeGenericInstanceType(this ITypeDefOrRef type, params TypeSignature[] typeArguments)
++        => type.MakeGenericInstanceType(IsValueTypeCompat(type), (IEnumerable<TypeSignature>)typeArguments);
++
++    public static GenericInstanceTypeSignature MakeGenericInstanceType(this ITypeDefOrRef type, bool isValueType, params TypeSignature[] typeArguments)
++        => type.MakeGenericInstanceType(isValueType, (IEnumerable<TypeSignature>)typeArguments);
++
++    public static GenericInstanceTypeSignature MakeGenericInstanceType(this TypeSignature type, params TypeSignature[] typeArguments)
++        => type.ToTypeDefOrRef().MakeGenericInstanceType(type.IsValueType, (IEnumerable<TypeSignature>)typeArguments);
++
++    public static MethodSpecification MakeGenericInstanceMethod(this IMethodDefOrRef method, params TypeSignature[] typeArguments)
++        => method.MakeGenericInstanceMethod((IEnumerable<TypeSignature>)typeArguments);
++}
++
++internal static class MethodSignatureCompat
++{
++    public static MethodSignature CreateStatic(TypeSignature returnType, params TypeSignature[] parameterTypes)
++        => MethodSignature.CreateStatic(returnType, (IEnumerable<TypeSignature>)parameterTypes);
++    public static MethodSignature CreateStatic(TypeSignature returnType, IEnumerable<TypeSignature> parameterTypes)
++        => MethodSignature.CreateStatic(returnType, parameterTypes);
++    public static MethodSignature CreateStatic(TypeSignature returnType, int genericParameterCount, params TypeSignature[] parameterTypes)
++        => MethodSignature.CreateStatic(returnType, genericParameterCount, (IEnumerable<TypeSignature>)parameterTypes);
++    public static MethodSignature CreateStatic(TypeSignature returnType, int genericParameterCount, IEnumerable<TypeSignature> parameterTypes)
++        => MethodSignature.CreateStatic(returnType, genericParameterCount, parameterTypes);
++
++    public static MethodSignature CreateInstance(TypeSignature returnType, params TypeSignature[] parameterTypes)
++        => MethodSignature.CreateInstance(returnType, (IEnumerable<TypeSignature>)parameterTypes);
++    public static MethodSignature CreateInstance(TypeSignature returnType, IEnumerable<TypeSignature> parameterTypes)
++        => MethodSignature.CreateInstance(returnType, parameterTypes);
++    public static MethodSignature CreateInstance(TypeSignature returnType, int genericParameterCount, params TypeSignature[] parameterTypes)
++        => MethodSignature.CreateInstance(returnType, genericParameterCount, (IEnumerable<TypeSignature>)parameterTypes);
++    public static MethodSignature CreateInstance(TypeSignature returnType, int genericParameterCount, IEnumerable<TypeSignature> parameterTypes)
++        => MethodSignature.CreateInstance(returnType, genericParameterCount, parameterTypes);
++}
++
++internal static class GenericInstanceTypeSignatureCompat
++{
++    public static GenericInstanceTypeSignature Create(ITypeDefOrRef genericType, bool isValueType)
++        => new(genericType, isValueType);
++    public static GenericInstanceTypeSignature Create(ITypeDefOrRef genericType, bool isValueType, params TypeSignature[] typeArguments)
++        => new(genericType, isValueType, (IEnumerable<TypeSignature>)typeArguments);
++    public static GenericInstanceTypeSignature Create(ITypeDefOrRef genericType, bool isValueType, IEnumerable<TypeSignature> typeArguments)
++        => new(genericType, isValueType, typeArguments);
++}
+diff --git a/Il2CppInterop.Generator/Contexts/AssemblyRewriteContext.cs b/Il2CppInterop.Generator/Contexts/AssemblyRewriteContext.cs
+index a5e8f2f..46d02c7 100644
+--- a/Il2CppInterop.Generator/Contexts/AssemblyRewriteContext.cs
++++ b/Il2CppInterop.Generator/Contexts/AssemblyRewriteContext.cs
+@@ -65,7 +65,7 @@ public class AssemblyRewriteContext
+ 
+     public ITypeDefOrRef RewriteTypeRef(ITypeDescriptor typeRef)
+     {
+-        return RewriteTypeRef(typeRef?.ToTypeSignature()).ToTypeDefOrRef();
++        return RewriteTypeRef((typeRef == null ? null : AsmResolverCompat.ToTypeSignature(typeRef))).ToTypeDefOrRef();
+     }
+ 
+     public TypeSignature RewriteTypeRef(TypeSignature? typeRef)
+@@ -86,9 +86,9 @@ public class AssemblyRewriteContext
+ 
+             var convertedElementType = RewriteTypeRef(elementType);
+             if (elementType is GenericParameterSignature)
+-                return new GenericInstanceTypeSignature(Imports.Il2CppArrayBase.ToTypeDefOrRef(), false, convertedElementType);
++                return GenericInstanceTypeSignatureCompat.Create(Imports.Il2CppArrayBase.ToTypeDefOrRef(), false, convertedElementType);
+ 
+-            return new GenericInstanceTypeSignature(convertedElementType.IsValueType()
++            return GenericInstanceTypeSignatureCompat.Create(convertedElementType.IsValueType()
+                     ? Imports.Il2CppStructArray.ToTypeDefOrRef()
+                     : Imports.Il2CppReferenceArray.ToTypeDefOrRef(), false, convertedElementType);
+         }
+@@ -107,7 +107,7 @@ public class AssemblyRewriteContext
+         if (typeRef is GenericInstanceTypeSignature genericInstance)
+         {
+             var genericType = RewriteTypeRef(genericInstance.GenericType.ToTypeSignature()).ToTypeDefOrRef();
+-            var newRef = new GenericInstanceTypeSignature(genericType, genericType.IsValueType());
++            var newRef = GenericInstanceTypeSignatureCompat.Create(genericType, genericType.IsValueType());
+             foreach (var originalParameter in genericInstance.TypeArguments)
+                 newRef.TypeArguments.Add(RewriteTypeRef(originalParameter));
+ 
+diff --git a/Il2CppInterop.Generator/Contexts/MethodRewriteContext.cs b/Il2CppInterop.Generator/Contexts/MethodRewriteContext.cs
+index efdcd85..55e0e4e 100644
+--- a/Il2CppInterop.Generator/Contexts/MethodRewriteContext.cs
++++ b/Il2CppInterop.Generator/Contexts/MethodRewriteContext.cs
+@@ -55,8 +55,8 @@ public class MethodRewriteContext
+ 
+         var newAttributes = AdjustAttributes(originalMethod.Attributes, originalMethod.Name == "Finalize");
+         var newSignature = (newAttributes & MethodAttributes.Static) != 0
+-            ? MethodSignature.CreateStatic(declaringType.AssemblyContext.Imports.Module.Void(), originalMethod.GenericParameters.Count)
+-            : MethodSignature.CreateInstance(declaringType.AssemblyContext.Imports.Module.Void(), originalMethod.GenericParameters.Count);
++            ? MethodSignatureCompat.CreateStatic(declaringType.AssemblyContext.Imports.Module.Void(), originalMethod.GenericParameters.Count)
++            : MethodSignatureCompat.CreateInstance(declaringType.AssemblyContext.Imports.Module.Void(), originalMethod.GenericParameters.Count);
+         var newMethod = new MethodDefinition("", newAttributes, newSignature);
+         newMethod.CilMethodBody = new();
+         NewMethod = newMethod;
+@@ -129,8 +129,8 @@ public class MethodRewriteContext
+             DeclaringType.NewType.NestedTypes.Add(genericMethodInfoStoreType);
+             GenericInstantiationsStore = genericMethodInfoStoreType;
+ 
+-            var selfSubstRef = new GenericInstanceTypeSignature(genericMethodInfoStoreType, false);
+-            var selfSubstMethodRef = new GenericInstanceTypeSignature(genericMethodInfoStoreType, false);
++            var selfSubstRef = GenericInstanceTypeSignatureCompat.Create(genericMethodInfoStoreType, false);
++            var selfSubstMethodRef = GenericInstanceTypeSignatureCompat.Create(genericMethodInfoStoreType, false);
+ 
+             for (var index = 0; index < genericParams.Count; index++)
+             {
+diff --git a/Il2CppInterop.Generator/Contexts/RewriteGlobalContext.cs b/Il2CppInterop.Generator/Contexts/RewriteGlobalContext.cs
+index 76c1ea2..09fe44d 100644
+--- a/Il2CppInterop.Generator/Contexts/RewriteGlobalContext.cs
++++ b/Il2CppInterop.Generator/Contexts/RewriteGlobalContext.cs
+@@ -29,6 +29,7 @@ public class RewriteGlobalContext : IDisposable
+         UnityAssemblies = unityAssemblies;
+ 
+         Il2CppAssemblyResolver assemblyResolver = new();
++        OutputContext = AsmResolverCompat.CreateContext(assemblyResolver);
+ 
+         foreach (var sourceAssembly in gameAssemblies.Assemblies)
+         {
+@@ -42,14 +43,15 @@ public class RewriteGlobalContext : IDisposable
+             var newModule = new ModuleDefinition(sourceAssembly.ManifestModule?.Name.UnSystemify(options), CorlibReferences.TargetCorlib);
+             newAssembly.Modules.Add(newModule);
+ 
+-            newModule.MetadataResolver = new DefaultMetadataResolver(assemblyResolver);
+-            assemblyResolver.AddToCache(newAssembly);
++            OutputContext.AddAssembly(newAssembly);
+ 
+             var assemblyRewriteContext = new AssemblyRewriteContext(this, sourceAssembly, newAssembly);
+             AddAssemblyContext(assemblyName, assemblyRewriteContext);
+         }
+     }
+ 
++    internal RuntimeContext OutputContext { get; }
++
+     public GeneratorOptions Options { get; }
+     public IIl2CppMetadataAccess GameAssemblies { get; }
+     public IMetadataAccess UnityAssemblies { get; }
+diff --git a/Il2CppInterop.Generator/Contexts/TypeRewriteContext.cs b/Il2CppInterop.Generator/Contexts/TypeRewriteContext.cs
+index 23b9e8b..14b7cef 100644
+--- a/Il2CppInterop.Generator/Contexts/TypeRewriteContext.cs
++++ b/Il2CppInterop.Generator/Contexts/TypeRewriteContext.cs
+@@ -69,11 +69,11 @@ public class TypeRewriteContext
+     {
+         if (NewType.HasGenericParameters())
+         {
+-            var genericInstanceType = new GenericInstanceTypeSignature(NewType, NewType.IsValueType());
++            var genericInstanceType = GenericInstanceTypeSignatureCompat.Create(NewType, NewType.IsValueType());
+             foreach (var newTypeGenericParameter in NewType.GenericParameters)
+                 genericInstanceType.TypeArguments.Add(newTypeGenericParameter.ToTypeSignature());
+             SelfSubstitutedRef = NewType.DeclaringModule!.DefaultImporter.ImportTypeSignature(genericInstanceType).ToTypeDefOrRef();
+-            var genericTypeRef = new GenericInstanceTypeSignature(
++            var genericTypeRef = GenericInstanceTypeSignatureCompat.Create(
+                 AssemblyContext.Imports.Il2CppClassPointerStore.ToTypeDefOrRef(),
+                 AssemblyContext.Imports.Il2CppClassPointerStore.IsValueType(),
+                 SelfSubstitutedRef.ToTypeSignature());
+@@ -83,7 +83,7 @@ public class TypeRewriteContext
+         else
+         {
+             SelfSubstitutedRef = NewType;
+-            var genericTypeRef = new GenericInstanceTypeSignature(
++            var genericTypeRef = GenericInstanceTypeSignatureCompat.Create(
+                 AssemblyContext.Imports.Il2CppClassPointerStore.ToTypeDefOrRef(),
+                 AssemblyContext.Imports.Il2CppClassPointerStore.IsValueType());
+             if (OriginalType.ToTypeSignature().IsPrimitive() || OriginalType.FullName == "System.String")
+diff --git a/Il2CppInterop.Generator/Extensions/ILGeneratorEx.cs b/Il2CppInterop.Generator/Extensions/ILGeneratorEx.cs
+index 0f9f12f..bb5d926 100644
+--- a/Il2CppInterop.Generator/Extensions/ILGeneratorEx.cs
++++ b/Il2CppInterop.Generator/Extensions/ILGeneratorEx.cs
+@@ -52,7 +52,7 @@ public static class ILGeneratorEx
+                 body.AddLoadArgument(argumentIndex);
+                 body.Add(OpCodes.Call, imports.IL2CPP_Il2CppObjectBaseToPtr.Value);
+                 body.Add(OpCodes.Call, imports.IL2CPP_il2cpp_object_unbox.Value);
+-                var classPointerTypeRef = new GenericInstanceTypeSignature(imports.Il2CppClassPointerStore.ToTypeDefOrRef(), imports.Il2CppClassPointerStore.IsValueType(), newType);
++                var classPointerTypeRef = GenericInstanceTypeSignatureCompat.Create(imports.Il2CppClassPointerStore.ToTypeDefOrRef(), imports.Il2CppClassPointerStore.IsValueType(), newType);
+                 var classPointerFieldRef =
+                     ReferenceCreator.CreateFieldReference("NativeClassPtr", imports.Module.IntPtr(), classPointerTypeRef.ToTypeDefOrRef());
+                 body.Add(OpCodes.Ldsfld, enclosingType.NewType.DeclaringModule!.DefaultImporter.ImportField(classPointerFieldRef));
+@@ -322,7 +322,7 @@ public static class ILGeneratorEx
+                 else
+                 {
+                     Debug.Assert(enclosingType.NewType.DeclaringModule is not null);
+-                    var classPointerTypeRef = new GenericInstanceTypeSignature(imports.Il2CppClassPointerStore.ToTypeDefOrRef(), imports.Il2CppClassPointerStore.IsValueType(), convertedReturnType);
++                    var classPointerTypeRef = GenericInstanceTypeSignatureCompat.Create(imports.Il2CppClassPointerStore.ToTypeDefOrRef(), imports.Il2CppClassPointerStore.IsValueType(), convertedReturnType);
+                     var classPointerFieldRef =
+                         ReferenceCreator.CreateFieldReference("NativeClassPtr", imports.Module.IntPtr(),
+                             classPointerTypeRef.ToTypeDefOrRef());
+@@ -394,7 +394,7 @@ public static class ILGeneratorEx
+     {
+         Debug.Assert(targetType.DeclaringModule is not null);
+         var method = new MethodDefinition("BoxIl2CppObject", MethodAttributes.Public | MethodAttributes.HideBySig,
+-            MethodSignature.CreateInstance(targetType.DeclaringModule!.DefaultImporter.ImportTypeSignature(il2CppObjectTypeDef)));
++            MethodSignatureCompat.CreateInstance(targetType.DeclaringModule!.DefaultImporter.ImportTypeSignature(il2CppObjectTypeDef)));
+         targetType.Methods.Add(method);
+ 
+         method.CilMethodBody = new CilMethodBody();
+@@ -404,7 +404,7 @@ public static class ILGeneratorEx
+         methodBody.Add(OpCodes.Call, targetType.DeclaringModule.DefaultImporter.ImportMethod(imports.IL2CPP_il2cpp_value_box.Value));
+ 
+         methodBody.Add(OpCodes.Newobj,
+-            new MemberReference(il2CppObjectTypeDef.ToTypeDefOrRef(), ".ctor", MethodSignature.CreateInstance(targetType.DeclaringModule.Void(), targetType.DeclaringModule.IntPtr())));
++            new MemberReference(il2CppObjectTypeDef.ToTypeDefOrRef(), ".ctor", MethodSignatureCompat.CreateInstance(targetType.DeclaringModule.Void(), targetType.DeclaringModule.IntPtr())));
+ 
+         methodBody.Add(OpCodes.Ret);
+     }
+diff --git a/Il2CppInterop.Generator/Extensions/TypeReferenceEx.cs b/Il2CppInterop.Generator/Extensions/TypeReferenceEx.cs
+index 1ce59c5..7457271 100644
+--- a/Il2CppInterop.Generator/Extensions/TypeReferenceEx.cs
++++ b/Il2CppInterop.Generator/Extensions/TypeReferenceEx.cs
+@@ -53,6 +53,6 @@ public static class TypeReferenceEx
+     // See https://github.com/BepInEx/Il2CppInterop/issues/211 for the discussion
+     public static bool IsValueType(this ITypeDescriptor type)
+     {
+-        return type.IsValueType && type.FullName != "System.Enum";
++        return AsmResolverCompat.IsValueTypeCompat(type) && type.FullName != "System.Enum";
+     }
+ }
+diff --git a/Il2CppInterop.Generator/MetadataAccess/AssemblyMetadataAccess.cs b/Il2CppInterop.Generator/MetadataAccess/AssemblyMetadataAccess.cs
+index e0cbd10..f05f97d 100644
+--- a/Il2CppInterop.Generator/MetadataAccess/AssemblyMetadataAccess.cs
++++ b/Il2CppInterop.Generator/MetadataAccess/AssemblyMetadataAccess.cs
+@@ -12,7 +12,7 @@ public class AssemblyMetadataAccess : IIl2CppMetadataAccess
+ 
+     public AssemblyMetadataAccess(IEnumerable<string> assemblyPaths)
+     {
+-        Load(assemblyPaths.Select(AssemblyDefinition.FromFile));
++        Load(assemblyPaths.Select(p => AssemblyDefinition.FromFile(p, createRuntimeContext: false)));
+     }
+ 
+     public AssemblyMetadataAccess(IEnumerable<AssemblyDefinition> assemblies)
+@@ -24,7 +24,6 @@ public class AssemblyMetadataAccess : IIl2CppMetadataAccess
+ 
+     public void Dispose()
+     {
+-        myAssemblyResolver.ClearCache();
+         myAssemblies.Clear();
+         myAssembliesByName.Clear();
+     }
+@@ -56,14 +55,23 @@ public class AssemblyMetadataAccess : IIl2CppMetadataAccess
+         return null;
+     }
+ 
++    private RuntimeContext? myContext;
++
+     private void Load(IEnumerable<AssemblyDefinition> assemblies)
+     {
+         foreach (var sourceAssembly in assemblies)
+         {
+             myAssemblies.Add(sourceAssembly);
+             myAssembliesByName[sourceAssembly.Name!] = sourceAssembly;
+-            sourceAssembly.ManifestModule!.MetadataResolver = new DefaultMetadataResolver(myAssemblyResolver);
+-            myAssemblyResolver.AddToCache(sourceAssembly);
++            if (sourceAssembly.RuntimeContext != null)
++            {
++                AsmResolverCompat.Register(sourceAssembly.RuntimeContext);
++            }
++            else
++            {
++                myContext ??= AsmResolverCompat.CreateContext(myAssemblyResolver);
++                myContext.AddAssembly(sourceAssembly);
++            }
+         }
+ 
+         foreach (var sourceAssembly in myAssemblies)
+diff --git a/Il2CppInterop.Generator/MetadataAccess/Il2CppAssemblyResolver.cs b/Il2CppInterop.Generator/MetadataAccess/Il2CppAssemblyResolver.cs
+index 8874998..fb3a286 100644
+--- a/Il2CppInterop.Generator/MetadataAccess/Il2CppAssemblyResolver.cs
++++ b/Il2CppInterop.Generator/MetadataAccess/Il2CppAssemblyResolver.cs
+@@ -1,18 +1,15 @@
+-﻿using AsmResolver.DotNet;
++using AsmResolver.DotNet;
++using AsmResolver.DotNet.Serialized;
+ using AsmResolver.IO;
+ 
+-namespace Il2CppInterop.Generator.MetadataAccess;
+-
+-internal sealed class Il2CppAssemblyResolver : AssemblyResolverBase
+-{
+-    public Il2CppAssemblyResolver() : base(new ByteArrayFileService())
+-    {
+-    }
+-
+-    protected override string? ProbeRuntimeDirectories(AssemblyDescriptor assembly) => null;
+-
+-    public void AddToCache(AssemblyDefinition assembly)
+-    {
+-        AddToCache(assembly, assembly);
+-    }
++namespace Il2CppInterop.Generator.MetadataAccess;
++
++internal sealed class Il2CppAssemblyResolver : AssemblyResolverBase
++{
++    public Il2CppAssemblyResolver() : base(new ModuleReaderParameters(new ByteArrayFileService()))
++    {
++    }
++
++    public override string? ProbeAssemblyFilePath(AssemblyDescriptor assembly, ModuleDefinition? originModule)
++        => ProbeSearchDirectories(assembly, originModule);
+ }
+diff --git a/Il2CppInterop.Generator/Passes/Pass20GenerateStaticConstructors.cs b/Il2CppInterop.Generator/Passes/Pass20GenerateStaticConstructors.cs
+index f71c60a..a796b9b 100644
+--- a/Il2CppInterop.Generator/Passes/Pass20GenerateStaticConstructors.cs
++++ b/Il2CppInterop.Generator/Passes/Pass20GenerateStaticConstructors.cs
+@@ -59,7 +59,7 @@ public static class Pass20GenerateStaticConstructors
+ 
+             ctorBuilder.Add(OpCodes.Call, assemblyContext.Imports.IL2CPP_il2cpp_class_get_type.Value);
+             ctorBuilder.Add(OpCodes.Call,
+-                new MemberReference(il2CppSystemTypeRef, "internal_from_handle", MethodSignature.CreateStatic(il2CppSystemTypeRef.ToTypeSignature(), assemblyContext.Imports.Module.IntPtr())));
++                new MemberReference(il2CppSystemTypeRef, "internal_from_handle", MethodSignatureCompat.CreateStatic(il2CppSystemTypeRef.ToTypeSignature(), assemblyContext.Imports.Module.IntPtr())));
+ 
+             ctorBuilder.Add(OpCodes.Ldc_I4, oldType.GenericParameters.Count);
+ 
+@@ -79,13 +79,13 @@ public static class Pass20GenerateStaticConstructors
+                 ctorBuilder.Add(OpCodes.Call, assemblyContext.Imports.IL2CPP_il2cpp_class_get_type.Value);
+ 
+                 ctorBuilder.Add(OpCodes.Call,
+-                    new MemberReference(il2CppSystemTypeRef, "internal_from_handle", MethodSignature.CreateStatic(il2CppSystemTypeRef.ToTypeSignature(), assemblyContext.Imports.Module.IntPtr())));
++                    new MemberReference(il2CppSystemTypeRef, "internal_from_handle", MethodSignatureCompat.CreateStatic(il2CppSystemTypeRef.ToTypeSignature(), assemblyContext.Imports.Module.IntPtr())));
+                 ctorBuilder.Add(OpCodes.Stelem_Ref);
+             }
+ 
+             var il2CppTypeArray = assemblyContext.Imports.Il2CppReferenceArray.MakeGenericInstanceType(il2CppSystemTypeRef.ToTypeSignature());
+             ctorBuilder.Add(OpCodes.Newobj,
+-                new MemberReference(il2CppTypeArray.ToTypeDefOrRef(), ".ctor", MethodSignature.CreateInstance(assemblyContext.Imports.Module.Void(), new GenericParameterSignature(GenericParameterType.Type, 0).MakeSzArrayType())));
++                new MemberReference(il2CppTypeArray.ToTypeDefOrRef(), ".ctor", MethodSignatureCompat.CreateInstance(assemblyContext.Imports.Module.Void(), new GenericParameterSignature(GenericParameterType.Type, 0).MakeSzArrayType())));
+             ctorBuilder.Add(OpCodes.Call,
+                 ReferenceCreator.CreateInstanceMethodReference(nameof(Type.MakeGenericType), il2CppSystemTypeRef.ToTypeSignature(), il2CppSystemTypeRef, il2CppTypeArray));
+ 
+diff --git a/Il2CppInterop.Generator/Passes/Pass23GeneratePointerConstructors.cs b/Il2CppInterop.Generator/Passes/Pass23GeneratePointerConstructors.cs
+index a71dba0..0e3a054 100644
+--- a/Il2CppInterop.Generator/Passes/Pass23GeneratePointerConstructors.cs
++++ b/Il2CppInterop.Generator/Passes/Pass23GeneratePointerConstructors.cs
+@@ -21,7 +21,7 @@ public static class Pass23GeneratePointerConstructors
+ 
+                 var nativeCtor = new MethodDefinition(".ctor",
+                     MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.RuntimeSpecialName |
+-                    MethodAttributes.HideBySig, MethodSignature.CreateInstance(assemblyContext.Imports.Module.Void()));
++                    MethodAttributes.HideBySig, MethodSignatureCompat.CreateInstance(assemblyContext.Imports.Module.Void()));
+ 
+                 nativeCtor.AddParameter(assemblyContext.Imports.Module.IntPtr(), "pointer");
+ 
+@@ -32,7 +32,7 @@ public static class Pass23GeneratePointerConstructors
+                 ctorBody.Add(OpCodes.Ldarg_0);
+                 ctorBody.Add(OpCodes.Ldarg_1);
+                 ctorBody.Add(OpCodes.Call,
+-                    new MemberReference(newType.BaseType, ".ctor", MethodSignature.CreateInstance(assemblyContext.Imports.Module.Void(), assemblyContext.Imports.Module.IntPtr())));
++                    new MemberReference(newType.BaseType, ".ctor", MethodSignatureCompat.CreateInstance(assemblyContext.Imports.Module.Void(), assemblyContext.Imports.Module.IntPtr())));
+                 ctorBody.Add(OpCodes.Ret);
+             }
+     }
+diff --git a/Il2CppInterop.Generator/Passes/Pass25GenerateNonBlittableValueTypeDefaultCtors.cs b/Il2CppInterop.Generator/Passes/Pass25GenerateNonBlittableValueTypeDefaultCtors.cs
+index 1dbbf53..68ae5f2 100644
+--- a/Il2CppInterop.Generator/Passes/Pass25GenerateNonBlittableValueTypeDefaultCtors.cs
++++ b/Il2CppInterop.Generator/Passes/Pass25GenerateNonBlittableValueTypeDefaultCtors.cs
+@@ -18,7 +18,7 @@ public static class Pass25GenerateNonBlittableValueTypeDefaultCtors
+ 
+                 var emptyCtor = new MethodDefinition(".ctor",
+                     MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.RuntimeSpecialName |
+-                    MethodAttributes.HideBySig, MethodSignature.CreateInstance(assemblyContext.Imports.Module.Void()));
++                    MethodAttributes.HideBySig, MethodSignatureCompat.CreateInstance(assemblyContext.Imports.Module.Void()));
+ 
+                 typeContext.NewType.Methods.Add(emptyCtor);
+ 
+@@ -31,7 +31,7 @@ public static class Pass25GenerateNonBlittableValueTypeDefaultCtors
+                 bodyBuilder.Add(OpCodes.Ldsfld, typeContext.ClassPointerFieldRef);
+                 bodyBuilder.Add(OpCodes.Call, assemblyContext.Imports.IL2CPP_il2cpp_object_new.Value);
+                 bodyBuilder.Add(OpCodes.Call,
+-                    new MemberReference(typeContext.NewType.BaseType, ".ctor", MethodSignature.CreateInstance(assemblyContext.Imports.Module.Void(), assemblyContext.Imports.Module.IntPtr())));
++                    new MemberReference(typeContext.NewType.BaseType, ".ctor", MethodSignatureCompat.CreateInstance(assemblyContext.Imports.Module.Void(), assemblyContext.Imports.Module.IntPtr())));
+                 bodyBuilder.Add(OpCodes.Ret);
+             }
+     }
+diff --git a/Il2CppInterop.Generator/Passes/Pass30GenerateGenericMethodStoreConstructors.cs b/Il2CppInterop.Generator/Passes/Pass30GenerateGenericMethodStoreConstructors.cs
+index 57a589b..74c78ea 100644
+--- a/Il2CppInterop.Generator/Passes/Pass30GenerateGenericMethodStoreConstructors.cs
++++ b/Il2CppInterop.Generator/Passes/Pass30GenerateGenericMethodStoreConstructors.cs
+@@ -42,7 +42,7 @@ public static class Pass30GenerateGenericMethodStoreConstructors
+                         ctorBuilder.Add(OpCodes.Call, assemblyContext.Imports.IL2CPP_il2cpp_method_get_object.Value);
+                         ctorBuilder.Add(OpCodes.Newobj,
+                             new MemberReference(il2CppSystemReflectionMethodInfoRef, ".ctor",
+-                                MethodSignature.CreateInstance(assemblyContext.Imports.Module.Void(), assemblyContext.Imports.Module.IntPtr())));
++                                MethodSignatureCompat.CreateInstance(assemblyContext.Imports.Module.Void(), assemblyContext.Imports.Module.IntPtr())));
+ 
+                         ctorBuilder.Add(OpCodes.Ldc_I4, oldMethod.GenericParameters.Count);
+ 
+@@ -65,7 +65,7 @@ public static class Pass30GenerateGenericMethodStoreConstructors
+ 
+                             ctorBuilder.Add(OpCodes.Call,
+                                 new MemberReference(il2CppSystemTypeRef, "internal_from_handle",
+-                                MethodSignature.CreateStatic(il2CppSystemTypeRef.ToTypeSignature(), assemblyContext.Imports.Module.IntPtr())));
++                                MethodSignatureCompat.CreateStatic(il2CppSystemTypeRef.ToTypeSignature(), assemblyContext.Imports.Module.IntPtr())));
+                             ctorBuilder.Add(OpCodes.Stelem_Ref);
+                         }
+ 
+diff --git a/Il2CppInterop.Generator/Passes/Pass60AddImplicitConversions.cs b/Il2CppInterop.Generator/Passes/Pass60AddImplicitConversions.cs
+index 500fbc2..6d96cf3 100644
+--- a/Il2CppInterop.Generator/Passes/Pass60AddImplicitConversions.cs
++++ b/Il2CppInterop.Generator/Passes/Pass60AddImplicitConversions.cs
+@@ -20,7 +20,7 @@ public static class Pass60AddImplicitConversions
+         var objectTypeContext = assemblyContext.GetTypeByName("System.Object");
+ 
+         var methodFromMonoString = new MethodDefinition("op_Implicit", OperatorAttributes,
+-            MethodSignature.CreateStatic(typeContext.NewType.ToTypeSignature(), assemblyContext.Imports.Module.String()));
++            MethodSignatureCompat.CreateStatic(typeContext.NewType.ToTypeSignature(), assemblyContext.Imports.Module.String()));
+         typeContext.NewType.Methods.Add(methodFromMonoString);
+         methodFromMonoString.CilMethodBody = new CilMethodBody();
+         var fromBuilder = methodFromMonoString.CilMethodBody.Instructions;
+@@ -39,7 +39,7 @@ public static class Pass60AddImplicitConversions
+             ReferenceCreator.CreateInstanceMethodReference(".ctor", assemblyContext.Imports.Module.Void(), typeContext.NewType, assemblyContext.Imports.Module.IntPtr()));
+         fromBuilder.Add(OpCodes.Ret);
+ 
+-        var methodToObject = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignature.CreateStatic(objectTypeContext.NewType.ToTypeSignature()));
++        var methodToObject = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignatureCompat.CreateStatic(objectTypeContext.NewType.ToTypeSignature()));
+         methodToObject.AddParameter(assemblyContext.Imports.Module.String());
+         objectTypeContext.NewType.Methods.Add(methodToObject);
+         methodToObject.CilMethodBody = new CilMethodBody();
+@@ -48,7 +48,7 @@ public static class Pass60AddImplicitConversions
+         toObjectBuilder.Add(OpCodes.Call, methodFromMonoString);
+         toObjectBuilder.Add(OpCodes.Ret);
+ 
+-        var methodToMonoString = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignature.CreateStatic(assemblyContext.Imports.Module.String()));
++        var methodToMonoString = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignatureCompat.CreateStatic(assemblyContext.Imports.Module.String()));
+         methodToMonoString.AddParameter(typeContext.NewType.ToTypeSignature());
+         typeContext.NewType.Methods.Add(methodToMonoString);
+         methodToMonoString.CilMethodBody = new CilMethodBody();
+@@ -95,7 +95,7 @@ public static class Pass60AddImplicitConversions
+         {
+             var il2CppSystemType = assemblyContext.GetTypeByName(systemType.FullName).NewType;
+ 
+-            var method = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignature.CreateStatic(objectTypeContext.NewType.ToTypeSignature()));
++            var method = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignatureCompat.CreateStatic(objectTypeContext.NewType.ToTypeSignature()));
+             method.AddParameter(systemType, "value");
+ 
+             method.CilMethodBody = new CilMethodBody();
+@@ -136,7 +136,7 @@ public static class Pass60AddImplicitConversions
+                 if (invokeMethod.Parameters.Any(it => it.ParameterType is PointerTypeSignature or ByReferenceTypeSignature))
+                     continue;
+ 
+-                var implicitMethod = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignature.CreateStatic(typeContext.SelfSubstitutedRef.ToTypeSignature()));
++                var implicitMethod = new MethodDefinition("op_Implicit", OperatorAttributes, MethodSignatureCompat.CreateStatic(typeContext.SelfSubstitutedRef.ToTypeSignature()));
+                 typeContext.NewType.Methods.Add(implicitMethod);
+                 implicitMethod.CilMethodBody = new CilMethodBody();
+ 
+@@ -154,14 +154,14 @@ public static class Pass60AddImplicitConversions
+                 GenericInstanceTypeSignature? genericInstanceType = null;
+                 if (hasParameters)
+                 {
+-                    genericInstanceType = new GenericInstanceTypeSignature(monoDelegateType.ToTypeDefOrRef(), false);
++                    genericInstanceType = GenericInstanceTypeSignatureCompat.Create(monoDelegateType.ToTypeDefOrRef(), false);
+                     foreach (var t in invokeMethod.Parameters)
+                         genericInstanceType.TypeArguments.Add(t.ParameterType);
+                 }
+ 
+                 if (hasReturn)
+                 {
+-                    genericInstanceType ??= new GenericInstanceTypeSignature(monoDelegateType.ToTypeDefOrRef(), false);
++                    genericInstanceType ??= GenericInstanceTypeSignatureCompat.Create(monoDelegateType.ToTypeDefOrRef(), false);
+                     genericInstanceType.TypeArguments.Add(invokeMethod.Signature.ReturnType);
+                 }
+ 
+@@ -173,14 +173,14 @@ public static class Pass60AddImplicitConversions
+ 
+                 bodyBuilder.Add(OpCodes.Ldarg_0);
+                 var delegateSupportTypeRef = typeContext.AssemblyContext.Imports.DelegateSupport;
+-                var genericConvertSignature = MethodSignature.CreateStatic(new GenericParameterSignature(GenericParameterType.Method, 0), 1, assemblyContext.Imports.Module.Delegate());
++                var genericConvertSignature = MethodSignatureCompat.CreateStatic(new GenericParameterSignature(GenericParameterType.Method, 0), 1, assemblyContext.Imports.Module.Delegate());
+                 var genericConvertRef = new MemberReference(delegateSupportTypeRef.ToTypeDefOrRef(), "ConvertDelegate", genericConvertSignature);
+                 var convertMethodRef = genericConvertRef.MakeGenericInstanceMethod(typeContext.SelfSubstitutedRef.ToTypeSignature());
+                 bodyBuilder.Add(OpCodes.Call, typeContext.NewType.DeclaringModule!.DefaultImporter.ImportMethod(convertMethodRef));
+                 bodyBuilder.Add(OpCodes.Ret);
+ 
+                 // public static T operator+(T lhs, T rhs) => Il2CppSystem.Delegate.Combine(lhs, rhs).Cast<T>();
+-                var addMethod = new MethodDefinition("op_Addition", OperatorAttributes, MethodSignature.CreateStatic(typeContext.SelfSubstitutedRef.ToTypeSignature()));
++                var addMethod = new MethodDefinition("op_Addition", OperatorAttributes, MethodSignatureCompat.CreateStatic(typeContext.SelfSubstitutedRef.ToTypeSignature()));
+                 typeContext.NewType.Methods.Add(addMethod);
+                 addMethod.AddParameter(typeContext.SelfSubstitutedRef.ToTypeSignature());
+                 addMethod.AddParameter(typeContext.SelfSubstitutedRef.ToTypeSignature());
+@@ -194,7 +194,7 @@ public static class Pass60AddImplicitConversions
+                 addBody.Add(OpCodes.Ret);
+ 
+                 // public static T operator-(T lhs, T rhs) => Il2CppSystem.Delegate.Remove(lhs, rhs)?.Cast<T>();
+-                var subtractMethod = new MethodDefinition("op_Subtraction", OperatorAttributes, MethodSignature.CreateStatic(typeContext.SelfSubstitutedRef.ToTypeSignature()));
++                var subtractMethod = new MethodDefinition("op_Subtraction", OperatorAttributes, MethodSignatureCompat.CreateStatic(typeContext.SelfSubstitutedRef.ToTypeSignature()));
+                 typeContext.NewType.Methods.Add(subtractMethod);
+                 subtractMethod.AddParameter(typeContext.SelfSubstitutedRef.ToTypeSignature());
+                 subtractMethod.AddParameter(typeContext.SelfSubstitutedRef.ToTypeSignature());
+diff --git a/Il2CppInterop.Generator/Passes/Pass61ImplementAwaiters.cs b/Il2CppInterop.Generator/Passes/Pass61ImplementAwaiters.cs
+index 9ed14fa..44b70ed 100644
+--- a/Il2CppInterop.Generator/Passes/Pass61ImplementAwaiters.cs
++++ b/Il2CppInterop.Generator/Passes/Pass61ImplementAwaiters.cs
+@@ -55,7 +55,7 @@ public static class Pass61ImplementAwaiters
+                 }
+ 
+                 var onCompletedAttr = MethodAttributes.Public | MethodAttributes.Final | MethodAttributes.HideBySig | MethodAttributes.NewSlot | MethodAttributes.Virtual;
+-                var sig = MethodSignature.CreateInstance(voidRef, [actionUntypedRef.Value.ToTypeSignature()]);
++                var sig = MethodSignatureCompat.CreateInstance(voidRef, [actionUntypedRef.Value.ToTypeSignature()]);
+ 
+                 var proxyOnCompleted = new MethodDefinition(nameof(INotifyCompletion.OnCompleted), onCompletedAttr, sig);
+                 var parameter = proxyOnCompleted.Parameters[0].GetOrCreateDefinition();
+diff --git a/Il2CppInterop.Generator/Passes/Pass79UnstripTypes.cs b/Il2CppInterop.Generator/Passes/Pass79UnstripTypes.cs
+index 9258bdd..18d8ea5 100644
+--- a/Il2CppInterop.Generator/Passes/Pass79UnstripTypes.cs
++++ b/Il2CppInterop.Generator/Passes/Pass79UnstripTypes.cs
+@@ -23,6 +23,7 @@ public static class Pass79UnstripTypes
+             {
+                 var newAssembly = new AssemblyDefinition(unityAssembly.Name, unityAssembly.Version);
+                 newAssembly.Modules.Add(new ModuleDefinition(unityAssembly.ManifestModule!.Name));
++                context.OutputContext.AddAssembly(newAssembly);
+                 var newContext = new AssemblyRewriteContext(context, unityAssembly,
+                     newAssembly);
+                 context.AddAssemblyContext(unityAssembly.Name!, newContext);
+diff --git a/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs b/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs
+index 04a285b..2252078 100644
+--- a/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs
++++ b/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs
+@@ -206,7 +206,7 @@ public static class Pass80UnstripMethods
+                 { IsValueType: true } => imports.Il2CppStructArray,
+                 _ => imports.Il2CppReferenceArray
+             };
+-            return new GenericInstanceTypeSignature(genericBase.ToTypeDefOrRef(), false, resolvedElementType);
++            return GenericInstanceTypeSignatureCompat.Create(genericBase.ToTypeDefOrRef(), false, resolvedElementType);
+         }
+ 
+         if (unityType is PointerTypeSignature)
+@@ -234,7 +234,7 @@ public static class Pass80UnstripMethods
+         {
+             var baseRef = ResolveTypeInNewAssembliesRaw(context, genericInstance.GenericType.ToTypeSignature(), imports);
+             if (baseRef == null) return null;
+-            var newInstance = new GenericInstanceTypeSignature(baseRef.ToTypeDefOrRef(), baseRef.IsValueType());
++            var newInstance = GenericInstanceTypeSignatureCompat.Create(baseRef.ToTypeDefOrRef(), baseRef.IsValueType());
+             foreach (var unityGenericArgument in genericInstance.TypeArguments)
+             {
+                 var resolvedArgument = ResolveTypeInNewAssemblies(context, unityGenericArgument, imports);
+@@ -256,7 +256,7 @@ public static class Pass80UnstripMethods
+ 
+         if (unityType.DeclaringType != null)
+         {
+-            var enclosingResolvedType = ResolveTypeInNewAssembliesRaw(context, unityType.DeclaringType.ToTypeSignature(), imports);
++            var enclosingResolvedType = ResolveTypeInNewAssembliesRaw(context, AsmResolverCompat.ToTypeSignature((ITypeDescriptor)unityType.DeclaringType), imports);
+             if (enclosingResolvedType == null) return null;
+             var resolvedNestedType = enclosingResolvedType.Resolve()!.NestedTypes
+                 .FirstOrDefault(it => it.Name == unityType.Name);
+diff --git a/Il2CppInterop.Generator/Runners/DeobfuscationMapGenerator.cs b/Il2CppInterop.Generator/Runners/DeobfuscationMapGenerator.cs
+index e6a5e28..806c725 100644
+--- a/Il2CppInterop.Generator/Runners/DeobfuscationMapGenerator.cs
++++ b/Il2CppInterop.Generator/Runners/DeobfuscationMapGenerator.cs
+@@ -349,7 +349,7 @@ internal class DeobfuscationMapGeneratorRunner : IRunner
+                     if (a.Name.IsObfuscated(options))
+                         return 0;
+ 
+-                    var declMatch = TypeMatchWeight(a.DeclaringType!.ToTypeSignature(), b.DeclaringType!.ToTypeSignature(), options);
++                    var declMatch = TypeMatchWeight(AsmResolverCompat.ToTypeSignature((ITypeDescriptor)a.DeclaringType!), AsmResolverCompat.ToTypeSignature((ITypeDescriptor)b.DeclaringType!), options);
+                     if (declMatch == -1 || a.Name != b.Name)
+                         return -1;
+ 
+diff --git a/Il2CppInterop.Generator/Utils/CorlibReferences.cs b/Il2CppInterop.Generator/Utils/CorlibReferences.cs
+index cf341c0..7c41001 100644
+--- a/Il2CppInterop.Generator/Utils/CorlibReferences.cs
++++ b/Il2CppInterop.Generator/Utils/CorlibReferences.cs
+@@ -206,26 +206,26 @@ internal static class CorlibReferences
+     public static MemberReference TypeGetTypeFromHandle(this ModuleDefinition module)
+     {
+         var type = module.Type();
+-        MethodSignature signature = MethodSignature.CreateStatic(type, module.RuntimeTypeHandle());
++        MethodSignature signature = MethodSignatureCompat.CreateStatic(type, module.RuntimeTypeHandle());
+         return new MemberReference(type.ToTypeDefOrRef(), nameof(System.Type.GetTypeFromHandle), signature);
+     }
+ 
+     public static MemberReference TypeGetIsValueType(this ModuleDefinition module)
+     {
+         var type = module.Type();
+-        return new MemberReference(type.ToTypeDefOrRef(), "get_IsValueType", MethodSignature.CreateInstance(module.Bool()));
++        return new MemberReference(type.ToTypeDefOrRef(), "get_IsValueType", MethodSignatureCompat.CreateInstance(module.Bool()));
+     }
+ 
+     public static MemberReference TypeGetFullName(this ModuleDefinition module)
+     {
+         var type = module.Type();
+-        return new MemberReference(type.ToTypeDefOrRef(), "get_FullName", MethodSignature.CreateInstance(module.String()));
++        return new MemberReference(type.ToTypeDefOrRef(), "get_FullName", MethodSignatureCompat.CreateInstance(module.String()));
+     }
+ 
+     public static MemberReference StringEquals(this ModuleDefinition module)
+     {
+         var @string = module.String();
+-        MethodSignature signature = MethodSignature.CreateStatic(module.Bool(), @string, @string);
++        MethodSignature signature = MethodSignatureCompat.CreateStatic(module.Bool(), @string, @string);
+         return new MemberReference(@string.ToTypeDefOrRef(), nameof(string.Equals), signature);
+     }
+ 
+@@ -256,7 +256,7 @@ internal static class CorlibReferences
+ 
+     private static MemberReference MakeConstructorReference(ModuleDefinition module, ITypeDefOrRef type, params TypeSignature[] parameters)
+     {
+-        MethodSignature signature = MethodSignature.CreateInstance(module.Void(), parameters);
++        MethodSignature signature = MethodSignatureCompat.CreateInstance(module.Void(), parameters);
+         return new MemberReference(type, ".ctor", signature);
+     }
+ }
+diff --git a/Il2CppInterop.Generator/Utils/MethodSignatureCreator.cs b/Il2CppInterop.Generator/Utils/MethodSignatureCreator.cs
+index 023ca43..987616e 100644
+--- a/Il2CppInterop.Generator/Utils/MethodSignatureCreator.cs
++++ b/Il2CppInterop.Generator/Utils/MethodSignatureCreator.cs
+@@ -12,6 +12,6 @@ internal static class MethodSignatureCreator
+ 
+     public static MethodSignature CreateMethodSignature(bool isStatic, TypeSignature returnType, int genericParameterCount, params TypeSignature[] parameterTypes)
+     {
+-        return isStatic ? MethodSignature.CreateStatic(returnType, genericParameterCount, parameterTypes) : MethodSignature.CreateInstance(returnType, genericParameterCount, parameterTypes);
++        return isStatic ? MethodSignatureCompat.CreateStatic(returnType, genericParameterCount, parameterTypes) : MethodSignatureCompat.CreateInstance(returnType, genericParameterCount, parameterTypes);
+     }
+ }
+diff --git a/Il2CppInterop.Generator/Utils/ReferenceCreator.cs b/Il2CppInterop.Generator/Utils/ReferenceCreator.cs
+index b9272be..46fa89a 100644
+--- a/Il2CppInterop.Generator/Utils/ReferenceCreator.cs
++++ b/Il2CppInterop.Generator/Utils/ReferenceCreator.cs
+@@ -12,11 +12,11 @@ internal static class ReferenceCreator
+ 
+     public static MemberReference CreateInstanceMethodReference(Utf8String? name, TypeSignature returnType, IMemberRefParent? parent, params TypeSignature[] parameterTypes)
+     {
+-        return new MemberReference(parent, name, MethodSignature.CreateInstance(returnType, parameterTypes));
++        return new MemberReference(parent, name, MethodSignatureCompat.CreateInstance(returnType, parameterTypes));
+     }
+ 
+     public static MemberReference CreateStaticMethodReference(Utf8String? name, TypeSignature returnType, IMemberRefParent? parent, params TypeSignature[] parameterTypes)
+     {
+-        return new MemberReference(parent, name, MethodSignature.CreateStatic(returnType, parameterTypes));
++        return new MemberReference(parent, name, MethodSignatureCompat.CreateStatic(returnType, parameterTypes));
+     }
+ }
+diff --git a/Il2CppInterop.Generator/Utils/RuntimeAssemblyReferences.cs b/Il2CppInterop.Generator/Utils/RuntimeAssemblyReferences.cs
+index fbdfc20..78a1758 100644
+--- a/Il2CppInterop.Generator/Utils/RuntimeAssemblyReferences.cs
++++ b/Il2CppInterop.Generator/Utils/RuntimeAssemblyReferences.cs
+@@ -173,7 +173,7 @@ public class RuntimeAssemblyReferences
+         {
+             var owner = ResolveType("Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<T>");
+             var gp = new GenericParameterSignature(GenericParameterType.Type, 0);
+-            var giOwner = new GenericInstanceTypeSignature(owner.ToTypeDefOrRef(), false);
++            var giOwner = GenericInstanceTypeSignatureCompat.Create(owner.ToTypeDefOrRef(), false);
+             giOwner.TypeArguments.Add(param);
+             var mr = ReferenceCreator.CreateInstanceMethodReference(".ctor", ResolveType("System.Void"),
+                 giOwner.ToTypeDefOrRef());
+@@ -185,7 +185,7 @@ public class RuntimeAssemblyReferences
+         Il2CppRefrenceArrayctor_size = new((param) =>
+         {
+             var owner = ResolveType("Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T>");
+-            var giOwner = new GenericInstanceTypeSignature(owner.ToTypeDefOrRef(), false);
++            var giOwner = GenericInstanceTypeSignatureCompat.Create(owner.ToTypeDefOrRef(), false);
+             giOwner.TypeArguments.Add(param);
+             var mr = ReferenceCreator.CreateInstanceMethodReference(".ctor", ResolveType("System.Void"),
+                     giOwner.ToTypeDefOrRef(), ResolveType("System.Int64"));
+@@ -266,7 +266,7 @@ public class RuntimeAssemblyReferences
+         Il2CppObjectBase_Cast = new Lazy<IMethodDefOrRef>(() =>
+         {
+             var gp0 = new GenericParameterSignature(GenericParameterType.Method, 0);
+-            var signature = MethodSignature.CreateInstance(gp0, 1);
++            var signature = MethodSignatureCompat.CreateInstance(gp0, 1);
+             var mr = new MemberReference(ResolveType("Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase").ToTypeDefOrRef(), "Cast", signature);
+             return mr;
+         });
+@@ -274,7 +274,7 @@ public class RuntimeAssemblyReferences
+         Il2CppObjectBase_TryCast = new Lazy<IMethodDefOrRef>(() =>
+         {
+             var gp0 = new GenericParameterSignature(GenericParameterType.Method, 0);
+-            var signature = MethodSignature.CreateInstance(gp0, 1);
++            var signature = MethodSignatureCompat.CreateInstance(gp0, 1);
+             var mr = new MemberReference(ResolveType("Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase").ToTypeDefOrRef(), "TryCast", signature);
+             return mr;
+         });
+@@ -282,7 +282,7 @@ public class RuntimeAssemblyReferences
+         Il2CppObjectPool_Get = new Lazy<IMethodDefOrRef>(() =>
+         {
+             var gp0 = new GenericParameterSignature(GenericParameterType.Method, 0);
+-            var signature = MethodSignature.CreateStatic(gp0, 1, ResolveType("System.IntPtr"));
++            var signature = MethodSignatureCompat.CreateStatic(gp0, 1, ResolveType("System.IntPtr"));
+             var mr = new MemberReference(ResolveType("Il2CppInterop.Runtime.Runtime.Il2CppObjectPool").ToTypeDefOrRef(), "Get", signature);
+             return mr;
+         });
+@@ -290,7 +290,7 @@ public class RuntimeAssemblyReferences
+         IL2CPP_ResolveICall = new Lazy<IMethodDefOrRef>(() =>
+         {
+             var gp0 = new GenericParameterSignature(GenericParameterType.Method, 0);
+-            var signature = MethodSignature.CreateStatic(gp0, 1, ResolveType("System.String"));
++            var signature = MethodSignatureCompat.CreateStatic(gp0, 1, ResolveType("System.String"));
+             var mr = new MemberReference(ResolveType("Il2CppInterop.Runtime.IL2CPP").ToTypeDefOrRef(), "ResolveICall", signature);
+             return mr;
+         });
+@@ -467,7 +467,7 @@ public class RuntimeAssemblyReferences
+         IL2CPP_PointerToValueGeneric = new Lazy<IMethodDefOrRef>(() =>
+         {
+             var gp0 = new GenericParameterSignature(GenericParameterType.Method, 0);
+-            var signature = MethodSignature.CreateStatic(gp0, 1, ResolveType("System.IntPtr"), ResolveType("System.Boolean"), ResolveType("System.Boolean"));
++            var signature = MethodSignatureCompat.CreateStatic(gp0, 1, ResolveType("System.IntPtr"), ResolveType("System.Boolean"), ResolveType("System.Boolean"));
+             var mr = new MemberReference(ResolveType("Il2CppInterop.Runtime.IL2CPP").ToTypeDefOrRef(), "PointerToValueGeneric", signature);
+             return mr;
+         });
+@@ -475,7 +475,7 @@ public class RuntimeAssemblyReferences
+         IL2CPP_RenderTypeName = new Lazy<IMethodDefOrRef>(() =>
+         {
+             var gp0 = new GenericParameterSignature(GenericParameterType.Method, 0);
+-            var signature = MethodSignature.CreateStatic(ResolveType("System.String"), 1, ResolveType("System.Boolean"));
++            var signature = MethodSignatureCompat.CreateStatic(ResolveType("System.String"), 1, ResolveType("System.Boolean"));
+             var mr = new MemberReference(ResolveType("Il2CppInterop.Runtime.IL2CPP").ToTypeDefOrRef(), "RenderTypeName", signature);
+             return mr;
+         });
+@@ -508,7 +508,7 @@ public class RuntimeAssemblyReferences
+             var declaringTypeRef = RuntimeReflectionHelper;
+             var returnTypeRef = Module.DefaultImporter.ImportType(globalCtx.GetAssemblyByName("mscorlib").NewAssembly.ManifestModule!
+                 .GetType("Il2CppSystem.RuntimeTypeHandle"));
+-            var signature = MethodSignature.CreateStatic(returnTypeRef.ToTypeSignature(), 1);
++            var signature = MethodSignatureCompat.CreateStatic(returnTypeRef.ToTypeSignature(), 1);
+             var methodReference = new MemberReference(declaringTypeRef.ToTypeDefOrRef(), "GetRuntimeTypeHandle", signature);
+             return Module.DefaultImporter.ImportMethod(methodReference);
+         });
+diff --git a/Il2CppInterop.Generator/Utils/UnstripGenerator.cs b/Il2CppInterop.Generator/Utils/UnstripGenerator.cs
+index 2b7fb54..7c47878 100644
+--- a/Il2CppInterop.Generator/Utils/UnstripGenerator.cs
++++ b/Il2CppInterop.Generator/Utils/UnstripGenerator.cs
+@@ -20,13 +20,13 @@ public static class UnstripGenerator
+ 
+         var constructor = new MethodDefinition(".ctor",
+             MethodAttributes.HideBySig | MethodAttributes.SpecialName | MethodAttributes.RuntimeSpecialName |
+-            MethodAttributes.Public, MethodSignature.CreateInstance(imports.Module.Void(), imports.Module.Object(), imports.Module.IntPtr()));
++            MethodAttributes.Public, MethodSignatureCompat.CreateInstance(imports.Module.Void(), imports.Module.Object(), imports.Module.IntPtr()));
+         constructor.ImplAttributes = MethodImplAttributes.CodeTypeMask;
+         delegateType.Methods.Add(constructor);
+ 
+         var invokeMethod = new MethodDefinition("Invoke",
+             MethodAttributes.HideBySig | MethodAttributes.Virtual | MethodAttributes.NewSlot | MethodAttributes.Public,
+-            MethodSignature.CreateInstance(imports.Module.Void())); // todo
++            MethodSignatureCompat.CreateInstance(imports.Module.Void()));
+         invokeMethod.ImplAttributes = MethodImplAttributes.CodeTypeMask;
+         delegateType.Methods.Add(invokeMethod);
+ 
+diff --git a/Il2CppInterop.Generator/Utils/UnstripTranslator.cs b/Il2CppInterop.Generator/Utils/UnstripTranslator.cs
+index a65934b..a53c238 100644
+--- a/Il2CppInterop.Generator/Utils/UnstripTranslator.cs
++++ b/Il2CppInterop.Generator/Utils/UnstripTranslator.cs
+@@ -144,7 +144,7 @@ public static class UnstripTranslator
+                 var fieldArg = (IFieldDescriptor)bodyInstruction.Operand;
+                 var useSystemCorlibType = fieldArg.Signature?.HasThis ?? true;
+                 var fieldDeclarer =
+-                    Pass80UnstripMethods.ResolveTypeInNewAssembliesRaw(globalContext, fieldArg.DeclaringType!.ToTypeSignature(), imports, useSystemCorlibType);
++                    Pass80UnstripMethods.ResolveTypeInNewAssembliesRaw(globalContext, AsmResolverCompat.ToTypeSignature((ITypeDescriptor)fieldArg.DeclaringType!), imports, useSystemCorlibType);
+                 if (fieldDeclarer == null)
+                     return false;
+                 var fieldDeclarerDefinition = fieldDeclarer.Resolve();
+@@ -202,7 +202,7 @@ public static class UnstripTranslator
+                 var methodArg = (IMethodDescriptor)bodyInstruction.Operand;
+                 var useSystemCorlibType = methodArg.Signature?.HasThis ?? true;
+                 var methodDeclarer =
+-                    Pass80UnstripMethods.ResolveTypeInNewAssemblies(globalContext, methodArg.DeclaringType?.ToTypeSignature(), imports, useSystemCorlibType);
++                    Pass80UnstripMethods.ResolveTypeInNewAssemblies(globalContext, (methodArg.DeclaringType == null ? null : AsmResolverCompat.ToTypeSignature((ITypeDescriptor)methodArg.DeclaringType)), imports, useSystemCorlibType);
+                 if (methodDeclarer == null)
+                     return false;
+ 
+@@ -212,8 +212,8 @@ public static class UnstripTranslator
+                     return false;
+ 
+                 var newMethodSignature = methodArg.Signature!.HasThis
+-                    ? MethodSignature.CreateInstance(newReturnType, methodArg.Signature.GenericParameterCount)
+-                    : MethodSignature.CreateStatic(newReturnType, methodArg.Signature.GenericParameterCount);
++                    ? MethodSignatureCompat.CreateInstance(newReturnType, methodArg.Signature.GenericParameterCount)
++                    : MethodSignatureCompat.CreateStatic(newReturnType, methodArg.Signature.GenericParameterCount);
+                 foreach (var methodArgParameter in methodArg.Signature.ParameterTypes)
+                 {
+                     var newParamType = Pass80UnstripMethods.ResolveTypeInNewAssemblies(globalContext,
+diff --git a/Il2CppInterop.Runtime/Injection/ClassInjector.cs b/Il2CppInterop.Runtime/Injection/ClassInjector.cs
+index b9fb648..b38986b 100644
+--- a/Il2CppInterop.Runtime/Injection/ClassInjector.cs
++++ b/Il2CppInterop.Runtime/Injection/ClassInjector.cs
+@@ -480,13 +480,17 @@ public static unsafe partial class ClassInjector
+             }
+         }
+ 
++        var mergedInterfaces = classPointer is IMergedInterfaceOffsets;
+         var interfaceCount = baseClassPointer.InterfaceCount + interfaces.Count;
+-        classPointer.InterfaceCount = (ushort)interfaceCount;
+-        classPointer.ImplementedInterfaces = (Il2CppClass**)Marshal.AllocHGlobal(interfaceCount * IntPtr.Size);
+-        for (var i = 0; i < baseClassPointer.InterfaceCount; i++)
+-            classPointer.ImplementedInterfaces[i] = baseClassPointer.ImplementedInterfaces[i];
+-        for (int i = baseClassPointer.InterfaceCount; i < interfaceCount; i++)
+-            classPointer.ImplementedInterfaces[i] = interfaces[i - baseClassPointer.InterfaceCount].ClassPointer;
++        if (!mergedInterfaces)
++        {
++            classPointer.InterfaceCount = (ushort)interfaceCount;
++            classPointer.ImplementedInterfaces = (Il2CppClass**)Marshal.AllocHGlobal(interfaceCount * IntPtr.Size);
++            for (var i = 0; i < baseClassPointer.InterfaceCount; i++)
++                classPointer.ImplementedInterfaces[i] = baseClassPointer.ImplementedInterfaces[i];
++            for (int i = baseClassPointer.InterfaceCount; i < interfaceCount; i++)
++                classPointer.ImplementedInterfaces[i] = interfaces[i - baseClassPointer.InterfaceCount].ClassPointer;
++        }
+ 
+         var interfaceOffsetsCount = baseClassPointer.InterfaceOffsetsCount + interfaces.Count;
+         classPointer.InterfaceOffsetsCount = (ushort)interfaceOffsetsCount;
+@@ -503,6 +507,11 @@ public static unsafe partial class ClassInjector
+                 offset = offsets[i - baseClassPointer.InterfaceOffsetsCount]
+             };
+ 
++        if (mergedInterfaces)
++        {
++            classPointer.InterfaceCount = (ushort)interfaceOffsetsCount;
++        }
++
+         for (var i = 0; i < abstractMethods.Length; i++)
+         {
+             vTablePointer[index++] = default;
+diff --git a/Il2CppInterop.Runtime/Injection/LayoutProbe.cs b/Il2CppInterop.Runtime/Injection/LayoutProbe.cs
+new file mode 100644
+index 0000000..99532ed
+--- /dev/null
++++ b/Il2CppInterop.Runtime/Injection/LayoutProbe.cs
+@@ -0,0 +1,123 @@
++using System;
++using System.IO;
++using System.Runtime.InteropServices;
++using System.Text;
++
++namespace Il2CppInterop.Runtime.Injection;
++
++internal static unsafe class LayoutProbe
++{
++    private static bool s_done;
++
++    public static void Run()
++    {
++        if (s_done) return;
++        s_done = true;
++        var sb = new StringBuilder();
++        try
++        {
++            var domain = IL2CPP.il2cpp_domain_get();
++            uint count = 0;
++            var assemblies = IL2CPP.il2cpp_domain_get_assemblies(domain, ref count);
++            IntPtr mscorlib = IntPtr.Zero, core = IntPtr.Zero;
++            for (var i = 0; i < count; i++)
++            {
++                var img = IL2CPP.il2cpp_assembly_get_image(assemblies[i]);
++                var name = IL2CPP.il2cpp_image_get_name_(img);
++                if (name == "mscorlib.dll") mscorlib = img;
++                if (name == "UnityEngine.CoreModule.dll") core = img;
++            }
++            sb.AppendLine($"mscorlib={mscorlib:X} core={core:X} sizeof(IntPtr)={IntPtr.Size}");
++            (IntPtr img, string ns, string n)[] targets =
++            {
++                (mscorlib, "System", "Object"), (mscorlib, "System", "Int32"), (mscorlib, "System", "String"),
++                (mscorlib, "System", "ValueType"), (mscorlib, "System", "DayOfWeek"), (mscorlib, "System", "Exception"),
++                (mscorlib, "System.Collections.Generic", "List`1"), (mscorlib, "System", "Nullable`1"),
++                (core, "UnityEngine", "Vector3"), (core, "UnityEngine", "Object"), (core, "UnityEngine", "MonoBehaviour"),
++            };
++            foreach (var (img, ns, n) in targets)
++            {
++                if (img == IntPtr.Zero) continue;
++                var k = IL2CPP.il2cpp_class_from_name(img, ns, n);
++                if (k == IntPtr.Zero) { sb.AppendLine($"## {ns}.{n}: not found"); continue; }
++                DumpClass(sb, k, $"{ns}.{n}", false);
++                IL2CPP.il2cpp_runtime_class_init(k);
++                DumpClass(sb, k, $"{ns}.{n} (after runtime_class_init)", true);
++            }
++        }
++        catch (Exception e)
++        {
++            sb.AppendLine("PROBE ERROR: " + e);
++        }
++        try { File.WriteAllText(Path.Combine(Environment.CurrentDirectory, "il2cpp_layout_probe.txt"), sb.ToString()); }
++        catch {  }
++    }
++
++    private static void DumpClass(StringBuilder sb, IntPtr k, string label, bool withMembers)
++    {
++        uint align = 0;
++        var known = new (string, long)[]
++        {
++            ("image", (long)IL2CPP.il2cpp_class_get_image(k)),
++            ("name", (long)IL2CPP.il2cpp_class_get_name(k)),
++            ("namespace", (long)IL2CPP.il2cpp_class_get_namespace(k)),
++            ("parent", (long)IL2CPP.il2cpp_class_get_parent(k)),
++            ("element_class", (long)IL2CPP.il2cpp_class_get_element_class(k)),
++            ("declaring", (long)IL2CPP.il2cpp_class_get_declaring_type(k)),
++            ("self", (long)k),
++        };
++        var typePtr = (long)IL2CPP.il2cpp_class_get_type(k);
++        sb.AppendLine($"## {label} @ {k:X}");
++        sb.AppendLine($"   byval_arg offset = 0x{typePtr - (long)k:X}");
++        var instSize = IL2CPP.il2cpp_class_instance_size(k);
++        var valSize = IL2CPP.il2cpp_class_value_size(k, ref align);
++        var flags = IL2CPP.il2cpp_class_get_flags(k);
++        var token = IL2CPP.il2cpp_class_get_type_token(k);
++        var nFields = IL2CPP.il2cpp_class_num_fields(k);
++        var rank = IL2CPP.il2cpp_class_get_rank(k);
++        sb.AppendLine($"   instance_size={instSize} value_size={valSize} align={align} flags=0x{flags:X} token=0x{token:X} num_fields={nFields} rank={rank}");
++        sb.AppendLine($"   valuetype={IL2CPP.il2cpp_class_is_valuetype(k)} enum={IL2CPP.il2cpp_class_is_enum(k)} generic={IL2CPP.il2cpp_class_is_generic(k)} blittable={IL2CPP.il2cpp_class_is_blittable(k)} has_refs={IL2CPP.il2cpp_class_has_references(k)}");
++        var b = (byte*)k;
++        for (var off = 0; off < 0x140; off += 8)
++        {
++            var q = *(long*)(b + off);
++            var u0 = *(uint*)(b + off);
++            var u1 = *(uint*)(b + off + 4);
++            var tags = new StringBuilder();
++            foreach (var (kn, kv) in known)
++                if (kv != 0 && q == kv) tags.Append(' ').Append(kn);
++            if (off == typePtr - (long)k) tags.Append(" <byval_arg>");
++            foreach (var (half, v, o) in new[] { ("lo", u0, off), ("hi", u1, off + 4) })
++            {
++                if (v == (uint)instSize && instSize != 0) tags.Append($" {half}:instance_size@0x{o:X}");
++                if (v == (uint)flags && flags != 0) tags.Append($" {half}:flags@0x{o:X}");
++                if (v == token && token != 0) tags.Append($" {half}:token@0x{o:X}");
++            }
++            sb.AppendLine($"   +0x{off:X3}: {q:X16}  [{u0,10} {u1,10}]  bytes={BitConverter.ToString(new ReadOnlySpan<byte>(b + off, 8).ToArray())}{tags}");
++        }
++        if (!withMembers) return;
++        var iter = IntPtr.Zero;
++        var methods = 0;
++        IntPtr m, first = IntPtr.Zero;
++        while ((m = IL2CPP.il2cpp_class_get_methods(k, ref iter)) != IntPtr.Zero) { if (first == IntPtr.Zero) first = m; methods++; }
++        sb.AppendLine($"   method_count(api)={methods}");
++        if (first != IntPtr.Zero)
++        {
++            uint iflags = 0;
++            var mflags = IL2CPP.il2cpp_method_get_flags(first, ref iflags);
++            sb.AppendLine($"   first method {IL2CPP.il2cpp_method_get_name_(first)} @ {first:X}: name={(long)IL2CPP.il2cpp_method_get_name(first):X} class={(long)IL2CPP.il2cpp_method_get_class(first):X} ret={(long)IL2CPP.il2cpp_method_get_return_type(first):X} params={IL2CPP.il2cpp_method_get_param_count(first)} flags=0x{mflags:X} iflags=0x{iflags:X} token=0x{IL2CPP.il2cpp_method_get_token(first):X}");
++            var mb = (byte*)first;
++            for (var off = 0; off < 0x60; off += 8)
++                sb.AppendLine($"     m+0x{off:X2}: {*(long*)(mb + off):X16}  [{*(uint*)(mb + off),10} {*(uint*)(mb + off + 4),10}]");
++        }
++        iter = IntPtr.Zero;
++        var f = IL2CPP.il2cpp_class_get_fields(k, ref iter);
++        if (f != IntPtr.Zero)
++        {
++            sb.AppendLine($"   first field {IL2CPP.il2cpp_field_get_name_(f)} @ {f:X}: name={(long)IL2CPP.il2cpp_field_get_name(f):X} type={(long)IL2CPP.il2cpp_field_get_type(f):X} parent={(long)IL2CPP.il2cpp_field_get_parent(f):X} offset={IL2CPP.il2cpp_field_get_offset(f)}");
++            var fb = (byte*)f;
++            for (var off = 0; off < 0x28; off += 8)
++                sb.AppendLine($"     f+0x{off:X2}: {*(long*)(fb + off):X16}  [{*(uint*)(fb + off),10} {*(uint*)(fb + off + 4),10}]");
++        }
++    }
++}
+diff --git a/Il2CppInterop.Runtime/Runtime/StructHandlerInterfaces.cs b/Il2CppInterop.Runtime/Runtime/StructHandlerInterfaces.cs
+index 2a07901..bb3e8b0 100644
+--- a/Il2CppInterop.Runtime/Runtime/StructHandlerInterfaces.cs
++++ b/Il2CppInterop.Runtime/Runtime/StructHandlerInterfaces.cs
+@@ -11,3 +11,7 @@ public interface INativeStruct
+ {
+     IntPtr Pointer { get; }
+ }
++
++public interface IMergedInterfaceOffsets
++{
++}
+diff --git a/Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_6000_6.cs b/Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_6000_6.cs
+new file mode 100644
+index 0000000..eb1c767
+--- /dev/null
++++ b/Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_6000_6.cs
+@@ -0,0 +1,202 @@
++using System;
++using System.Runtime.InteropServices;
++using Il2CppInterop.Runtime.Runtime.VersionSpecific.Type;
++namespace Il2CppInterop.Runtime.Runtime.VersionSpecific.Class
++{
++    [ApplicableToUnityVersionsSince("6000.6.0")]
++    public unsafe class NativeClassStructHandler_6000_6 : INativeClassStructHandler
++    {
++        public int Size() => sizeof(Il2CppClass_6000_6);
++        public INativeClassStruct CreateNewStruct(int vTableSlots)
++        {
++            IntPtr ptr = Marshal.AllocHGlobal(Size() + sizeof(VirtualInvokeData) * vTableSlots);
++            Il2CppClass_6000_6* _ = (Il2CppClass_6000_6*)ptr;
++            *_ = default;
++            return new NativeStructWrapper(ptr);
++        }
++        public INativeClassStruct Wrap(Il2CppClass* ptr)
++        {
++            if (ptr == null) return null;
++            return new NativeStructWrapper((IntPtr)ptr);
++        }
++        internal unsafe struct Il2CppClass_6000_6
++        {
++            public Il2CppImage* image;
++            public void* gc_desc;
++            public byte* name;
++            public byte* namespaze;
++            public NativeTypeStructHandler_27_0.Il2CppType_27_0 byval_arg;
++            public NativeTypeStructHandler_27_0.Il2CppType_27_0 this_arg;
++            public Il2CppClass* element_class;
++            public Il2CppClass* castClass;
++            public Il2CppClass* declaringType;
++            public Il2CppClass* parent;
++            public void* generic_class;
++            public Il2CppMetadataTypeHandle typeMetadataHandle;
++            public void* interopData;
++            public Il2CppClass* klass;
++            public Il2CppFieldInfo* fields;
++            public Il2CppMethodInfo** methods;
++            public Il2CppRuntimeInterfaceOffsetPair* interfaceOffsets;
++            public void* static_fields;
++            public void* rgctx_data;
++            public Il2CppClass** typeHierarchy;
++            public Il2CppEventInfo* events;
++            public Il2CppPropertyInfo* properties;
++            public Il2CppClass** nestedTypes;
++            public void* unity_user_data;
++            public Il2CppGCHandle initializationExceptionGCHandle;
++            public uint cctor_started;
++            public uint cctor_finished_or_no_cctor;
++            public IntPtr cctor_thread;
++            public Il2CppMetadataGenericContainerHandle genericContainerHandle;
++            public uint instance_size;
++            public uint stack_slot_size;
++            public uint actualSize;
++            public uint element_size;
++            public int native_size;
++            public uint static_fields_size;
++            public uint thread_static_fields_size;
++            public int thread_static_fields_offset;
++            public uint flags;
++            public uint token;
++            public ushort method_count;
++            public ushort property_count;
++            public ushort field_count;
++            public ushort event_count;
++            public ushort nested_type_count;
++            public ushort vtable_count;
++            public ushort interfaces_count;
++            public ushort interface_offsets_count;
++            public byte typeHierarchyDepth;
++            public byte genericRecursionDepth;
++            public byte rank;
++            public byte minimumAlignment;
++            public byte packingSize;
++            public Bitfield0 _bitfield0;
++            public Bitfield1 _bitfield1;
++            internal enum Bitfield0 : byte
++            {
++                BIT_initialized_and_no_error = 0,
++                initialized_and_no_error = (1 << BIT_initialized_and_no_error),
++                BIT_initialized = 1,
++                initialized = (1 << BIT_initialized),
++                BIT_enumtype = 2,
++                enumtype = (1 << BIT_enumtype),
++                BIT_nullabletype = 3,
++                nullabletype = (1 << BIT_nullabletype),
++                BIT_is_generic = 4,
++                is_generic = (1 << BIT_is_generic),
++                BIT_has_references = 5,
++                has_references = (1 << BIT_has_references),
++                BIT_init_pending = 6,
++                init_pending = (1 << BIT_init_pending),
++                BIT_size_init_pending = 7,
++                size_init_pending = (1 << BIT_size_init_pending),
++            }
++
++            internal enum Bitfield1 : byte
++            {
++                BIT_size_inited = 0,
++                size_inited = (1 << BIT_size_inited),
++                BIT_has_finalize = 1,
++                has_finalize = (1 << BIT_has_finalize),
++                BIT_has_cctor = 2,
++                has_cctor = (1 << BIT_has_cctor),
++                BIT_is_blittable = 3,
++                is_blittable = (1 << BIT_is_blittable),
++                BIT_is_import_or_windows_runtime = 4,
++                is_import_or_windows_runtime = (1 << BIT_is_import_or_windows_runtime),
++                BIT_is_vtable_initialized = 5,
++                is_vtable_initialized = (1 << BIT_is_vtable_initialized),
++                BIT_is_byref_like = 6,
++                is_byref_like = (1 << BIT_is_byref_like),
++            }
++
++        }
++
++        internal class NativeStructWrapper : INativeClassStruct, IMergedInterfaceOffsets
++        {
++            public NativeStructWrapper(IntPtr ptr) => Pointer = ptr;
++            private static int _bitfield0offset = Marshal.OffsetOf<Il2CppClass_6000_6>(nameof(Il2CppClass_6000_6._bitfield0)).ToInt32();
++            private static int _bitfield1offset = Marshal.OffsetOf<Il2CppClass_6000_6>(nameof(Il2CppClass_6000_6._bitfield1)).ToInt32();
++            public IntPtr Pointer { get; }
++            private Il2CppClass_6000_6* _ => (Il2CppClass_6000_6*)Pointer;
++            public IntPtr VTable => IntPtr.Add(Pointer, sizeof(Il2CppClass_6000_6));
++            public Il2CppClass* ClassPointer => (Il2CppClass*)Pointer;
++            public INativeTypeStruct ByValArg => UnityVersionHandler.Wrap((Il2CppTypeStruct*)&_->byval_arg);
++            public INativeTypeStruct ThisArg => UnityVersionHandler.Wrap((Il2CppTypeStruct*)&_->this_arg);
++            public ref uint InstanceSize => ref _->instance_size;
++            public ref ushort VtableCount => ref _->vtable_count;
++            public ref ushort InterfaceCount => ref _->interfaces_count;
++            public ref ushort InterfaceOffsetsCount => ref _->interface_offsets_count;
++            public ref byte TypeHierarchyDepth => ref _->typeHierarchyDepth;
++            public ref int NativeSize => ref _->native_size;
++            public ref uint ActualSize => ref _->actualSize;
++            public ref ushort MethodCount => ref _->method_count;
++            public ref ushort FieldCount => ref _->field_count;
++            public ref Il2CppClassAttributes Flags => ref *(Il2CppClassAttributes*)&_->flags;
++            public ref IntPtr Name => ref *(IntPtr*)&_->name;
++            public ref IntPtr Namespace => ref *(IntPtr*)&_->namespaze;
++            public ref Il2CppImage* Image => ref _->image;
++            public ref Il2CppClass* Parent => ref _->parent;
++            public ref Il2CppClass* ElementClass => ref _->element_class;
++            public ref Il2CppClass* CastClass => ref _->castClass;
++            public ref Il2CppClass* DeclaringType => ref _->declaringType;
++            public ref Il2CppClass* Class => ref _->klass;
++            public ref Il2CppFieldInfo* Fields => ref _->fields;
++            public ref Il2CppMethodInfo** Methods => ref _->methods;
++            private Il2CppClass** _implementedInterfacesDummy;
++            public ref Il2CppClass** ImplementedInterfaces => ref _implementedInterfacesDummy;
++            public ref Il2CppRuntimeInterfaceOffsetPair* InterfaceOffsets => ref _->interfaceOffsets;
++            public ref Il2CppClass** TypeHierarchy => ref _->typeHierarchy;
++            public bool ValueType
++            {
++                get => ByValArg.ValueType && ThisArg.ValueType;
++                set { }
++            }
++            public bool Initialized
++            {
++                get => this.CheckBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_initialized);
++                set => this.SetBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_initialized, value);
++            }
++            public bool EnumType
++            {
++                get => this.CheckBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_enumtype);
++                set => this.SetBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_enumtype, value);
++            }
++            public bool IsGeneric
++            {
++                get => this.CheckBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_is_generic);
++                set => this.SetBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_is_generic, value);
++            }
++            public bool HasReferences
++            {
++                get => this.CheckBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_has_references);
++                set => this.SetBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_has_references, value);
++            }
++            public bool SizeInited
++            {
++                get => this.CheckBit(_bitfield1offset, (int)Il2CppClass_6000_6.Bitfield1.BIT_size_inited);
++                set => this.SetBit(_bitfield1offset, (int)Il2CppClass_6000_6.Bitfield1.BIT_size_inited, value);
++            }
++            public bool HasFinalize
++            {
++                get => this.CheckBit(_bitfield1offset, (int)Il2CppClass_6000_6.Bitfield1.BIT_has_finalize);
++                set => this.SetBit(_bitfield1offset, (int)Il2CppClass_6000_6.Bitfield1.BIT_has_finalize, value);
++            }
++            public bool IsVtableInitialized
++            {
++                get => this.CheckBit(_bitfield1offset, (int)Il2CppClass_6000_6.Bitfield1.BIT_is_vtable_initialized);
++                set => this.SetBit(_bitfield1offset, (int)Il2CppClass_6000_6.Bitfield1.BIT_is_vtable_initialized, value);
++            }
++            public bool InitializedAndNoError
++            {
++                get => this.CheckBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_initialized_and_no_error);
++                set => this.SetBit(_bitfield0offset, (int)Il2CppClass_6000_6.Bitfield0.BIT_initialized_and_no_error, value);
++            }
++        }
++
++    }
++
++}

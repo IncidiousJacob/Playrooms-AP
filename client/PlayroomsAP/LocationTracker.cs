@@ -1,0 +1,40 @@
+namespace PlayroomsAP;
+
+public static class LocationTracker
+{
+    public static void Poll()
+    {
+        foreach (var (roomId, collected, total) in GameBridge.RoomProgress())
+        {
+            if (total <= 0) continue;
+            double pct = 100.0 * collected / total;
+            foreach (var step in ApClient.RoomSteps)
+                if (pct >= step) ApClient.Check($"room:{roomId}:{step}");
+        }
+
+        int fullPits = 0;
+        foreach (var kv in GameBridge.StatToLocation)
+        {
+            if (!(kv.Value.StartsWith("pit:") || kv.Value.StartsWith("find:"))) continue;
+            if (GameBridge.GetStatistic(kv.Key) <= 0) continue;
+            if (kv.Value.StartsWith("pit:")) fullPits++;
+            ApClient.Check(kv.Value);
+        }
+
+        var st = SaveState.Current;
+        if (st.GoalSent) return;
+        bool done = ApClient.Goal switch
+        {
+            0 or 1 => fullPits >= 8,
+            2 => fullPits >= ApClient.PitsRequired,
+            _ => GameBridge.BallsTakenFromRooms() >= ApClient.GoalBalls,
+        };
+        if (done)
+        {
+            st.GoalSent = true;
+            SaveState.Save();
+            ApClient.SendGoal();
+            GameBridge.Notify("Goal complete!");
+        }
+    }
+}

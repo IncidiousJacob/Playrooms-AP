@@ -1,0 +1,254 @@
+from dataclasses import dataclass
+
+from Options import (Choice, DeathLink, OptionGroup, PerGameCommonOptions, Range, Toggle)
+
+
+class Goal(Choice):
+    """
+    What you need to do to finish.
+    final_pit: fill Ball Pit 8 (80,000), the game's own ending.
+    all_pits: fill all eight ball pits. (Pits fill in order, so this ends at the same moment as final_pit.)
+    pit_count: fill the first X ball pits, see Pits Required.
+    ball_percentage: collect X% of all balls from the rooms, see Ball Percentage.
+    """
+    display_name = "Goal"
+    option_final_pit = 0
+    option_all_pits = 1
+    option_pit_count = 2
+    option_ball_percentage = 3
+    default = 0
+
+
+class PitsRequired(Range):
+    """Number of ball pits that must be full for the pit_count goal."""
+    display_name = "Pits Required"
+    range_start = 1
+    range_end = 8
+    default = 6
+
+
+class BallPercentage(Range):
+    """Percentage of all balls (272,000) that must be collected from the rooms for the ball_percentage goal."""
+    display_name = "Ball Percentage"
+    range_start = 1
+    range_end = 100
+    default = 75
+
+
+class RoomPercentStep(Range):
+    """
+    Each room sends a check every time this percentage of its balls has been collected.
+    10 = checks at 10%, 20%, ... 100% (10 per room). 100 = one check per room at 100%.
+    """
+    display_name = "Room Percent Step"
+    range_start = 1
+    range_end = 100
+    default = 10
+
+
+class LogicDifficulty(Choice):
+    """
+    easy: big ball pits and the upper half of big rooms expect collection tools.
+      Ball Pit 5 (20k): Push Broom or Hand Vacuum.
+      Ball Pits 6-7 (40k): additionally Ball Vacuum and 2 levels of Big Pockets.
+      Ball Pit 8 (80k): additionally Hand Vacuum, 2 Robot Vacuums and a Charging Station.
+      Room checks above 50% in Backroom, Poolroom, School and Office: Push Broom or Hand Vacuum.
+      Hotel checks above 50%: additionally Ball Vacuum.
+    hard: only enough reachable balls are required.
+    """
+    display_name = "Logic Difficulty"
+    option_easy = 0
+    option_hard = 1
+    default = 0
+
+
+class FlashlightMode(Choice):
+    """
+    start_with: you start with the Flashlight and it is not in the item pool.
+    randomized: the Flashlight is in the item pool (it is only needed for the Flashlight upgrades in skills.exe).
+    """
+    display_name = "Flashlight"
+    option_start_with = 0
+    option_randomized = 1
+    default = 1
+
+
+class Sparrowsanity(Toggle):
+    """Finding each of the 20 sparrows sends a check."""
+    display_name = "Sparrowsanity"
+
+
+class BallPalette(Choice):
+    """Colours of the balls (cosmetic only).
+    vanilla: the game's own colours.
+    random_theme: one of the themes below, picked by the randomizer.
+    random_colors: completely random colours.
+    Or pick a theme by name."""
+    display_name = "Ball Palette"
+    option_vanilla = 0
+    option_random_theme = 1
+    option_random_colors = 2
+    option_pastel = 3
+    option_neon = 4
+    option_sunset = 5
+    option_ocean = 6
+    option_forest = 7
+    option_candy = 8
+    option_monochrome = 9
+    option_autumn = 10
+    option_galaxy = 11
+    option_retro = 12
+    option_rainbow = 13
+    option_ice = 14
+    option_fire = 15
+    option_halloween = 16
+    option_festive = 17
+    option_earth = 18
+    option_royal = 19
+    option_bubblegum = 20
+    option_toxic = 21
+    option_vaporwave = 22
+    default = 1
+
+
+class EarlyHandVacuum(Choice):
+    """Force the Hand Vacuum into the first sphere of the multiworld.
+    off: placed normally.
+    early: in sphere 1, in any player's world.
+    local_early: in sphere 1, in your own world."""
+    display_name = "Early Hand Vacuum"
+    option_off = 0
+    option_early = 1
+    option_local_early = 2
+    default = 0
+
+
+class StartWithHandUpgrades(Toggle):
+    """Start with level 1 of each hand upgrade: Quick Hands, Big Pockets, Quick Grab,
+    Vacuum Collect, Long Arms and Ball Magnet. Those levels are removed from the item pool;
+    the purchase checks for them stay in the game."""
+    display_name = "Start With Hand Upgrades"
+
+
+class BallVacuumCount(Range):
+    """How many Ball Vacuums are placed in the item pool (vanilla: 3)."""
+    display_name = "Ball Vacuum Count"
+    range_start = 1
+    range_end = 3
+    default = 3
+
+
+class RobotVacuumCount(Range):
+    """How many Robot Vacuums are placed in the item pool (vanilla: 8)."""
+    display_name = "Robot Vacuum Count"
+    range_start = 0
+    range_end = 8
+    default = 8
+
+
+class ChargingStationCount(Range):
+    """How many Charging Stations are placed in the item pool (vanilla: 3). Robots need at least one."""
+    display_name = "Charging Station Count"
+    range_start = 1
+    range_end = 3
+    default = 3
+
+
+class PriceScale(Range):
+    """
+    Percentage of vanilla prices for everything bought in shop.exe, skills.exe, ball vents and wall clocks.
+    Logic expects you to have collected enough balls to afford purchases. If the rooms in your seed don't
+    hold enough balls to pay for everything at this scale, prices are lowered automatically until they do.
+    """
+    display_name = "Price Scale"
+    range_start = 25
+    range_end = 200
+    default = 50
+
+
+class TrapPercentage(Range):
+    """Percentage of filler items that are replaced by traps."""
+    display_name = "Trap Percentage"
+    range_start = 0
+    range_end = 100
+    default = 10
+
+
+class CashWeight(Range):
+    """Relative weight of Cash Bundle filler."""
+    display_name = "Cash Bundle Weight"
+    range_start = 0
+    range_end = 100
+    default = 40
+
+
+class BonusBallsWeight(Range):
+    """Relative weight of Bonus Balls filler."""
+    display_name = "Bonus Balls Weight"
+    range_start = 0
+    range_end = 100
+    default = 30
+
+
+class BallPickUpWeight(Range):
+    """Relative weight of Ball Pick Up filler: picks up 20 balls from a random room and deposits them
+    into the ball pit the game would fill next (they pay out and count like a normal deposit)."""
+    display_name = "Ball Pick Up Weight"
+    range_start = 0
+    range_end = 100
+    default = 20
+
+
+class BuffWeight(Range):
+    """Relative weight of Coffee Break / Fruit Snack buff filler."""
+    display_name = "Buff Weight"
+    range_start = 0
+    range_end = 100
+    default = 30
+
+
+class GameMode(Choice):
+    """
+    Game mode forced on the save. Hardcore is not allowed because a deleted save would lose randomizer progress.
+    cozy: no horror; lights out ends the day.
+    normal: getting caught restarts the day.
+    """
+    display_name = "Game Mode"
+    option_cozy = 0
+    option_normal = 1
+    default = 1
+
+
+@dataclass
+class PlayroomsOptions(PerGameCommonOptions):
+    goal: Goal
+    pits_required: PitsRequired
+    ball_percentage: BallPercentage
+    room_percent_step: RoomPercentStep
+    logic_difficulty: LogicDifficulty
+    flashlight: FlashlightMode
+    start_with_hand_upgrades: StartWithHandUpgrades
+    early_hand_vacuum: EarlyHandVacuum
+    ball_palette: BallPalette
+    sparrowsanity: Sparrowsanity
+    ball_vacuum_count: BallVacuumCount
+    robot_vacuum_count: RobotVacuumCount
+    charging_station_count: ChargingStationCount
+    price_scale: PriceScale
+    trap_percentage: TrapPercentage
+    cash_weight: CashWeight
+    bonus_balls_weight: BonusBallsWeight
+    buff_weight: BuffWeight
+    ball_pick_up_weight: BallPickUpWeight
+    game_mode: GameMode
+    death_link: DeathLink
+
+
+option_groups = [
+    OptionGroup("Goal", [Goal, PitsRequired, BallPercentage]),
+    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity]),
+    OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale]),
+    OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,
+                              TrapPercentage, CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),
+    OptionGroup("Game", [GameMode, DeathLink, BallPalette]),
+]
