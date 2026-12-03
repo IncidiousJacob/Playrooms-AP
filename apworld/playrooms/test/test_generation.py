@@ -59,3 +59,32 @@ class TestSmallSeedTrimsRooms(PlayroomsTestBase):
         for _, disp, _, key in __import__("worlds.playrooms.data", fromlist=["ROOMS"]).ROOMS:
             if key and disp not in kept:
                 self.assertNotIn(key, pool)
+
+
+class TestScaresFillerOnly(PlayroomsTestBase):
+    options = {"scaresanity": "both"}
+
+    def test_scares_are_excluded(self) -> None:
+        from BaseClasses import LocationProgressType
+        scares = [loc for loc in self.multiworld.get_locations(self.player)
+                  if loc.name.startswith(("Scare: ", "Jumpscare: "))]
+        self.assertEqual(len(scares), 95)
+        for loc in scares:
+            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED, loc.name)
+
+
+class TestScaresAnyItem(PlayroomsTestBase):
+    options = {"scaresanity": "horror_cues", "scare_items": "any_item"}
+
+    def test_only_cues(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertFalse(any(n.startswith("Jumpscare: ") for n in names))
+        self.assertIn("Scare: Playroom Monitor Face", names)
+
+
+class TestScaresCozy(PlayroomsTestBase):
+    options = {"scaresanity": "both", "game_mode": "cozy"}
+
+    def test_no_scares_in_cozy(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertFalse(any(n.startswith(("Scare: ", "Jumpscare: ")) for n in names))

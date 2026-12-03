@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.3.9";
+    public const string Version = "0.4.0";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;

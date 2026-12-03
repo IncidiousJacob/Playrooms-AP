@@ -21,6 +21,12 @@ public static class LocationTracker
             ApClient.Check(kv.Value);
         }
 
+        foreach (var gameRef in ApClient.Locations.Keys)
+        {
+            if (!gameRef.StartsWith("scare:")) continue;
+            if (GameBridge.GetStatistic("horror_cue_" + gameRef.Substring(6)) > 0) ApClient.Check(gameRef);
+        }
+
         var st = SaveState.Current;
         if (st.GoalSent) return;
         bool done = ApClient.Goal switch

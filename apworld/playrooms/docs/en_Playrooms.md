@@ -12,6 +12,10 @@ Every purchase and milestone sends a check instead of giving its vanilla reward:
   the Playroom sells nothing; access only comes from the multiworld.
 - **Ball vents and day clocks:** unlocking each of the 9 vents and 9 clocks. Each is its own item.
 - **Finds:** picking up each of the 14 furniture collectables (furniture becomes filler). Optional: the 20 sparrows.
+- **Scares (optional, *Scaresanity*):** the first time each horror event happens to you. *jumpscares* covers being
+  caught by the night monster (Grip, Fall, Behind), the Weeping Puppet and Susanne (hall monitor, office): 6 locations.
+  *horror_cues* covers 81 smaller horror events plus the 8 ball pit watchers: 89 locations. Off by default, and
+  never in the cozy game mode.
 
 Buying something in game never gives you the vanilla item; it only comes from the multiworld.
 
@@ -35,6 +39,13 @@ shop.exe slots that the game ties to a removed room's door are kept; the mod lif
 are lowered automatically until they do.
 
 *Early Hand Vacuum* can force the Hand Vacuum into sphere 1, either anywhere in the multiworld or in your own world.
+
+## Scares
+
+Scares happen at random, a few per in-game day, and some only at night or in one spot. A full playthrough
+usually shows only a fraction of them. *Scare Items* decides what they can hold: **filler_only** (default) puts
+only filler and traps there, so nobody waits on a scare. **any_item** lets them hold anything, which can leave
+players stuck for a long time. Scares whose room isn't known yet (the "Cleanroom" ones) are always filler only.
 
 ## Ball colours
 

@@ -1,12 +1,12 @@
 import math
 from typing import Any, Callable, Dict, List
 
-from BaseClasses import CollectionState, Item, ItemClassification as IC, Region, Tutorial
+from BaseClasses import CollectionState, Item, ItemClassification as IC, LocationProgressType, Region, Tutorial
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from .data import (CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, KEY_BOARD, PIT_INDEX, PITS, ROOMS, SHOP, SKILLS,
-                   fixture_name,
+from .data import (CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
+                   ROOMS, SHOP, SKILLS, fixture_name,
                    SPARROWS, TOTAL_BALLS, VENTS, pit_location)
 from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, TRAPS, PlayroomsItem, classification, item_table,
                     skill_item)
@@ -16,6 +16,8 @@ from .options import PlayroomsOptions, option_groups
 from .palettes import PALETTES, random_colors
 from .tables import STARTER_SKILLS
 
+PIT_WATCHER_BY_REF = {"scare:" + cid: i for cid, _, i in PIT_WATCHERS}
+UNKNOWN_ROOM_CUES = {"scare:" + cid for cid, _, room in HORROR_CUES if room is None}
 PIT_CUMULATIVE = [sum(p[2] for p in PITS[:i + 1]) for i in range(len(PITS))]
 BIG_ROOMS = {"Backroom", "Poolroom", "School", "Office"}
 UNPLACED_ROOM_KEYS = [k[1] for k in KEY_BOARD]
@@ -132,9 +134,26 @@ class PlayroomsWorld(World):
             return PIT_INDEX[d.game_ref[4:]] < self.kept_pits
         if d.kind == "sparrow" and not self.options.sparrowsanity:
             return False
+        if d.kind in ("scare", "jumpscare"):
+            return self._scare_enabled(name, d)
         if d.kind in ("vent", "clock", "find", "sparrow"):
             return d.room in self.kept_rooms if d.room else not self.cut_keys
         return True
+
+    def _scare_enabled(self, name: str, d) -> bool:
+        o = self.options
+        if o.game_mode == o.game_mode.option_cozy or o.scaresanity == o.scaresanity.option_off:
+            return False
+        want_jump = o.scaresanity in (o.scaresanity.option_jumpscares, o.scaresanity.option_both)
+        want_cues = o.scaresanity in (o.scaresanity.option_horror_cues, o.scaresanity.option_both)
+        if d.kind == "jumpscare":
+            return want_jump and (d.room is None or d.room in self.kept_rooms)
+        if not want_cues:
+            return False
+        watcher = PIT_WATCHER_BY_REF.get(d.game_ref)
+        if watcher is not None:
+            return watcher < self.kept_pits
+        return d.room is None or d.room in self.kept_rooms
 
     def _room_access(self, room: str) -> Callable[[CollectionState], bool]:
         key = next(r[3] for r in ROOMS if r[1] == room)
@@ -213,7 +232,11 @@ class PlayroomsWorld(World):
                 continue
             region = desk if d.room is None and d.kind not in ("find", "sparrow") else \
                 regions.get(d.room, late if d.kind in ("find", "sparrow") else desk)
-            add(region, name)
+            loc = add(region, name)
+            if d.kind in ("scare", "jumpscare") and (
+                    self.options.scare_items == self.options.scare_items.option_filler_only
+                    or d.game_ref in UNKNOWN_ROOM_CUES):
+                loc.progress_type = LocationProgressType.EXCLUDED
 
         goal = PlayroomsLocation(p, "Goal", None, desk)
         desk.locations.append(goal)
@@ -343,6 +366,10 @@ class PlayroomsWorld(World):
             if self._location_enabled(name):
                 set_(name, lambda st: st.has_all(UNPLACED_ROOM_KEYS, p))
 
+        for cid, name, i in PIT_WATCHERS:
+            if self._location_enabled(f"Scare: {name}"):
+                set_(f"Scare: {name}", self._pit_rule(max(i - 1, 0)) if i > 0 else (lambda st: True))
+
         for name in self.money_needed:
             set_(name, self._money_rule(name))
 
@@ -368,7 +395,7 @@ class PlayroomsWorld(World):
         enabled = {loc.name for loc in self.multiworld.get_locations(self.player) if loc.address is not None}
         return {
             **self.options.as_dict("goal", "pits_required", "ball_percentage", "room_percent_step",
-                                   "logic_difficulty", "flashlight", "sparrowsanity", "price_scale", "game_mode",
+                                   "logic_difficulty", "flashlight", "sparrowsanity", "scaresanity", "scare_items", "price_scale", "game_mode",
                                    "death_link"),
             "goal_balls": math.ceil(TOTAL_BALLS * self.options.ball_percentage.value / 100),
             "room_steps": self.room_steps,

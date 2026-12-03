@@ -73,6 +73,40 @@ class FlashlightMode(Choice):
     default = 1
 
 
+class Scaresanity(Choice):
+    """
+    Horror events send checks the first time they happen to you.
+    off: no scare locations.
+    jumpscares: being caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet and
+    Susanne (hall monitor and office). 6 locations.
+    horror_cues: the smaller horror events (faces, hands, footsteps, lights going dark...) and the eight
+    ball pit watchers. 89 locations.
+    both: all of the above.
+    Scares never happen in the cozy game mode, so this option does nothing there.
+    """
+    display_name = "Scaresanity"
+    option_off = 0
+    option_jumpscares = 1
+    option_horror_cues = 2
+    option_both = 3
+    default = 0
+
+
+class ScareItems(Choice):
+    """
+    What scare locations may hold.
+    filler_only: only filler and traps. Recommended.
+    any_item: anything, including items other players need to progress.
+    WARNING: scares happen at random. In a full playthrough a player may see only a small part of them,
+    and some may never happen at all. With any_item, important items can end up locked behind scares that
+    you can't make happen, which can leave you or other players stuck for a very long time or for good.
+    """
+    display_name = "Scare Items"
+    option_filler_only = 0
+    option_any_item = 1
+    default = 0
+
+
 class Sparrowsanity(Toggle):
     """Finding each of the 20 sparrows sends a check."""
     display_name = "Sparrowsanity"
@@ -231,6 +265,8 @@ class PlayroomsOptions(PerGameCommonOptions):
     early_hand_vacuum: EarlyHandVacuum
     ball_palette: BallPalette
     sparrowsanity: Sparrowsanity
+    scaresanity: Scaresanity
+    scare_items: ScareItems
     ball_vacuum_count: BallVacuumCount
     robot_vacuum_count: RobotVacuumCount
     charging_station_count: ChargingStationCount
@@ -246,7 +282,7 @@ class PlayroomsOptions(PerGameCommonOptions):
 
 option_groups = [
     OptionGroup("Goal", [Goal, PitsRequired, BallPercentage]),
-    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity]),
+    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems]),
     OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,
                               TrapPercentage, CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),

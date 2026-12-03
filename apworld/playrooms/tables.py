@@ -87,8 +87,8 @@ ITEM_GROUPS["Ball Vent"] = set(ITEM_GROUPS["Ball Vents"])
 ALL_VENTS: List[str] = sorted(ITEM_GROUPS["Ball Vents"])
 
 
-from .data import (CLOCKS, FINDS, KEY_BOARD, PITS, ROOMS, SHOP, SKILLS, SPARROWS, VENTS, fixture_name,
-                   pit_location)
+from .data import (CLOCKS, FINDS, HORROR_CUES, JUMPSCARES, KEY_BOARD, PIT_WATCHERS, PITS, ROOMS, SHOP, SKILLS,
+                   SPARROWS, VENTS, fixture_name, pit_location)
 
 LOCATION_BASE = 0x504C_1000
 
@@ -141,6 +141,12 @@ for gid, name, room in FINDS:
     _add(f"Find {name}", "find", "find:" + gid, room, 0)
 for gid, room in SPARROWS:
     _add(f"Find Sparrow {gid[-2:]}", "sparrow", "find:" + gid, room, 0)
+for cid, name, room in HORROR_CUES:
+    _add(f"Scare: {name}", "scare", "scare:" + cid, room, 0)
+for cid, name, _ in PIT_WATCHERS:
+    _add(f"Scare: {name}", "scare", "scare:" + cid, None, 0)
+for jid, name, room in JUMPSCARES:
+    _add(f"Jumpscare: {name}", "jumpscare", "jump:" + jid, room, 0)
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 

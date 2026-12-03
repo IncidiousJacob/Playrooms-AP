@@ -29,6 +29,11 @@ Playrooms:
 
   # Finding each sparrow sends a check
   sparrowsanity: false
+  # Horror events send checks: off | jumpscares (6) | horror_cues (89) | both. Never in cozy mode.
+  scaresanity: off
+  # filler_only (recommended) | any_item
+  # WARNING: scares are random and many may never happen; any_item can leave players stuck.
+  scare_items: filler_only
 
   # How many of each tool are in the pool
   ball_vacuum_count: 3       # 1-3

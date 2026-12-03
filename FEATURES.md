@@ -1,0 +1,63 @@
+# Playrooms Archipelago: Items, Locations and Goals
+
+## Item types
+
+| Type | Items | What it does |
+|---|---|---|
+| **Room Access** | Waiting Area, Backroom, Poolroom, School, Office and Hotel Access | Opens that room's door. The key board in the Playroom sells nothing. |
+| **Tools** | Flashlight, Push Broom, Ball Vacuum (up to 3), Hand Vacuum, Scanner, Charging Station (up to 3), Robot Vacuum (up to 8) | Gives you the tool, the same as buying it in shop.exe. |
+| **Pit rewards** | Sprint, Coffee Machine, Crouch, Fruit Basket | The rewards the game normally gives for filling ball pits. |
+| **Skill upgrades** | 44 *Progressive* skills, such as Progressive Ball Magnet or Progressive Hand Vacuum Suction Power | Each copy raises that skill by one level (214 levels in total). |
+| **Ball Vents** | One per vent, such as Ball Vent (Backroom) or Ball Vent (Hotel 2) | Unlocks that vent. |
+| **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
+| **Furniture** | 14 pieces, such as Toy Block or Telescope | Filler. No effect in game. |
+| **Filler** | Cash Bundle (+250 cash), Bonus Balls (+100 cash), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
+| **Traps** | Butterfingers Trap, Lights Out Trap | Butterfingers drops the balls you're carrying. Lights Out's effect is still being finalized. |
+
+## Location types
+
+| Type | Count | How you send it |
+|---|---|---|
+| **Room %** | 10 per room by default (100 ÷ *Room Percent Step*) | Collect each step of a room's balls (10%, 20% … 100% by default). |
+| **Ball pits** | Up to 8 | Fill a ball pit. |
+| **shop.exe** | 18 | Buy each tool copy in the in-game shop. |
+| **skills.exe** | 214 | Buy each level of each skill. |
+| **Ball vents** | 9 | Unlock a ball vent. |
+| **Day clocks** | 9 | Unlock a day clock. |
+| **Furniture finds** | 14 | Pick up a furniture collectable. |
+| **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. |
+| **Jumpscares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
+| **Horror cues** | 89 | The first time each smaller horror event happens (81 events plus 8 ball pit watchers). Only with *Scaresanity*. |
+
+Each seed only includes the Playroom plus enough random rooms to reach the goal, then one extra room. Locations in
+rooms that aren't in the seed are removed, along with ball pits beyond the goal. Prices scale down automatically so
+the kept rooms can pay for everything.
+
+## Goal options
+
+| Goal | You win when… |
+|---|---|
+| **final_pit** *(default)* | You fill Ball Pit 8 (80,000 balls), the game's own ending. |
+| **all_pits** | You fill all 8 ball pits. |
+| **pit_count** | You fill the first *Pits Required* ball pits (1–8, default 6). |
+| **ball_percentage** | You collect *Ball Percentage* % of all balls from the rooms (1–100, default 75). |
+
+## Other yaml options
+
+| Option | Choices |
+|---|---|
+| Room Percent Step | 1–100 (default 10) |
+| Sparrowsanity | on / off |
+| Scaresanity | off / jumpscares / horror_cues / both (never in cozy mode) |
+| Scare Items | filler_only / any_item. Scares are random, so any_item can leave players stuck. |
+| Logic Difficulty | easy / hard |
+| Flashlight | start_with / randomized |
+| Start With Hand Upgrades | on / off |
+| Early Hand Vacuum | off / early / local_early |
+| Price Scale | 25–200% (default 50) |
+| Ball Vacuum / Robot Vacuum / Charging Station Count | How many of each are in the item pool |
+| Trap Percentage | 0–100 (default 10) |
+| Filler weights | Cash Bundle, Bonus Balls, Buff, Ball Pick Up |
+| Game Mode | cozy / normal |
+| Death Link | on / off |
+| Ball Palette | vanilla, random_theme, random_colors, or one of 20 named themes |
