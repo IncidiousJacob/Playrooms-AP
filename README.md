@@ -3,7 +3,7 @@ An archipelago implementation for Playrooms
 
 Installing the mod
 
-Unzip Playrooms_AP_0.3.9.zip.
+Unzip Playrooms_AP_0.4.0.zip.
 Open the game folder inside it and copy everything into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
