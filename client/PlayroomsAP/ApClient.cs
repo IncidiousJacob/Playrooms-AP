@@ -123,6 +123,10 @@ public static class ApClient
         Plugin.Logger.LogInfo(sd.ContainsKey("ball_palette")
             ? $"Seed ball palette: {PaletteName} ({Palette.Count} colours)"
             : "Seed has no ball palette (generated with an older apworld)");
+        BuffMode = sd.TryGetValue("buff_duration_mode", out var bm) ? Convert.ToInt32(bm) : 2;
+        BuffSeconds = sd.TryGetValue("buff_duration", out var bd) ? Convert.ToInt32(bd) : 180;
+        VanillaSkills = sd.TryGetValue("vanilla_skills", out var vs) ? new HashSet<string>(((JArray)vs).ToObject<List<string>>()) : new HashSet<string>();
+        BoostedSkills = sd.TryGetValue("skill_progression", out var sp) && Convert.ToInt32(sp) == 1;
         SkillRoomGates = !sd.TryGetValue("skill_room_gates", out var srg) || Convert.ToBoolean(srg);
         CutGates = sd.TryGetValue("cut_gates", out var cg) ? new HashSet<string>(((JArray)cg).ToObject<List<string>>()) : new HashSet<string>();
     }
@@ -137,6 +141,10 @@ public static class ApClient
     }
 
     static readonly HashSet<(ArchipelagoSession, long)> _sent = new();
+    public static HashSet<string> VanillaSkills = new();
+    public static bool BoostedSkills;
+    public static bool IsVanillaSkill(string id) => id != null && VanillaSkills.Contains(id);
+    public static int BuffMode = 2, BuffSeconds = 180;
 
     public static bool IsChecked(string gameRef) =>
         Locations.TryGetValue(gameRef, out var id) && Session.Locations.AllLocationsChecked.Contains(id);

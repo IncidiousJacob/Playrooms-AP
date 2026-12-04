@@ -88,3 +88,56 @@ class TestScaresCozy(PlayroomsTestBase):
     def test_no_scares_in_cozy(self) -> None:
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
         self.assertFalse(any(n.startswith(("Scare: ", "Jumpscare: ")) for n in names))
+
+
+class TestBuffSkillsVanilla(PlayroomsTestBase):
+    options = {"buff_duration_mode": "seconds"}
+
+    def test_buff_skills_not_randomized(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertFalse(any("Coffee Strong Brew" in n or "Fruit Fresh Picked" in n for n in names))
+        items = {i.name for i in self.multiworld.itempool if i.player == self.player}
+        self.assertNotIn("Progressive Coffee Strong Brew", items)
+        self.assertNotIn("Progressive Fruit Fresh Picked", items)
+
+
+class TestBuffSkillsRandomized(PlayroomsTestBase):
+    options = {"buff_duration_mode": "skills"}
+
+    def test_buff_skills_randomized(self) -> None:
+        items = [i.name for i in self.multiworld.itempool if i.player == self.player]
+        self.assertEqual(items.count("Progressive Coffee Strong Brew"), 5)
+        self.assertEqual(items.count("Progressive Fruit Fresh Picked"), 5)
+
+
+class TestEarlySparrows(PlayroomsTestBase):
+    options = {"sparrowsanity": True}
+
+    def test_sparrows_reachable_from_start(self) -> None:
+        state = self.multiworld.get_all_state(False)
+        state = type(state)(self.multiworld)
+        for name in ("Find Sparrow 04", "Find Sparrow 13"):
+            self.assertTrue(self.multiworld.get_location(name, self.player).can_reach(state), name)
+
+
+class TestBackroomCrouch(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_backroom_90_needs_crouch(self) -> None:
+        if "Backroom" not in self.world.kept_rooms:
+            return
+        self.collect_all_but(["Crouch"])
+        self.assertFalse(self.can_reach_location("Backroom 90% Collected"))
+        self.assertTrue(self.can_reach_location("Backroom 80% Collected"))
+
+
+class TestRoomTimeCopies(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_rooms_need_longer_days_and_slow_blackout(self) -> None:
+        copies = self.world.room_time_copies
+        order = list(copies)
+        self.assertEqual(copies[order[0]], 1)
+        self.assertEqual([copies[r] for r in order], [min(i + 1, 5) for i in range(len(order))])
+        self.collect_all_but(["Progressive Longer Days"])
+        self.assertFalse(self.can_reach_region(order[0]))

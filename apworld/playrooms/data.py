@@ -474,10 +474,10 @@ FINDS = [
 ]
 SPARROWS = [
     ("sparrow_01", "Hotel"), ("sparrow_02", "Playroom"), ("sparrow_03", "Waiting Area"),
-    ("sparrow_04", "Backroom"), ("sparrow_05", "Hotel"), ("sparrow_06", "Office"),
+    ("sparrow_04", "Playroom"), ("sparrow_05", "Hotel"), ("sparrow_06", "Office"),
     ("sparrow_07", "Office"), ("sparrow_08", "Office"), ("sparrow_09", "Hotel"),
     ("sparrow_10", "Backroom"), ("sparrow_11", "Backroom"), ("sparrow_12", "Poolroom"),
-    ("sparrow_13", "School"), ("sparrow_14", "School"), ("sparrow_15", None),
+    ("sparrow_13", "Playroom"), ("sparrow_14", "School"), ("sparrow_15", None),
     ("sparrow_16", "Waiting Area"), ("sparrow_18", "Backroom"), ("sparrow_19", "Poolroom"),
     ("sparrow_20", "Hotel"), ("sparrow_21", None),
 ]

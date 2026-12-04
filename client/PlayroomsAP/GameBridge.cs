@@ -25,6 +25,7 @@ public static class GameBridge
     public static RoomService Rooms;
     public static ProgressionRewardService Rewards;
     public static StatusService Status;
+    public static TwoPixels.DayTime.DayTimeService DayTime;
     public static BallService Balls;
 
     public static void FillFromServices()
@@ -210,7 +211,7 @@ public static class GameBridge
             if (current >= def.MaxLevel) return true;
             var levels = Skills.SaveData.SkillLevels;
             levels[skillId] = current + 1;
-            Skills.ApplyLevelTemplates(def, current);
+            ApplySkillBonuses(skillId, def, current + 1);
             Skills.OnSkillUnlocked?.Invoke(def, current + 1);
             Skills.NotifyIfSkillListChanged(def);
             return true;
@@ -240,9 +241,52 @@ public static class GameBridge
                     }
                 }
             }
-            if (changed > 0) { Plugin.Logger.LogInfo($"Scaled {changed} skill prices to {ApClient.PriceScale:P0}"); Skills.NotifyIfSkillListChanged(null); }
+            if (changed > 0) { Plugin.Logger.LogInfo($"Scaled {changed} skill prices to {ApClient.PriceScale:P0}"); Skills.NotifyIfSkillListChanged(null); RefreshSkillWindows(); }
         }
         catch (System.Exception e) { Plugin.Logger.LogWarning("Skill price scaling failed: " + e.Message); }
+    }
+
+    public static void RefreshSkillWindows()
+    {
+        try
+        {
+            foreach (var w in FindAll<TwoPixels.Windows95.Windows95SkillsWindow>())
+            {
+                if (!w.gameObject.activeInHierarchy) continue;
+                w.Refresh();
+                w.RefreshDetails();
+            }
+        }
+        catch (System.Exception e) { Plugin.LogOnce("Skill window refresh: " + e.Message); }
+    }
+
+    public static void ApplySkillBonuses(string skillId, TwoPixels.Services.Skill.SkillDefinition def, int level)
+    {
+        Skills.RemoveSkillTemplates(def);
+        if (level <= 0) return;
+        if (ApClient.BoostedSkills && !ApClient.IsVanillaSkill(skillId))
+            for (int i = 0; i < level; i++) Skills.ApplyLevelTemplates(def, i);
+        else
+            Skills.ApplyLevelTemplates(def, level - 1);
+    }
+
+    public static void ReapplySkillTemplates()
+    {
+        if (Skills == null) return;
+        int fixedCount = 0;
+        try
+        {
+            var levels = Skills.SaveData.SkillLevels;
+            foreach (var id in SkillCosts.Levels.Keys)
+            {
+                if (!Skills.Skills.ContainsKey(id)) continue;
+                int lv = levels.ContainsKey(id) ? levels[id] : 0;
+                ApplySkillBonuses(id, Skills.Skills[id], lv);
+                if (lv > 0) fixedCount++;
+            }
+            Plugin.Logger.LogInfo($"Rebuilt skill bonuses for {fixedCount} skills ({(ApClient.BoostedSkills ? "boosted" : "vanilla")})");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning("Rebuilding skill bonuses failed: " + e.Message); }
     }
 
     public static int OwnedSkillLevel(string skillId)
@@ -270,13 +314,12 @@ public static class GameBridge
             var levels = Skills.SaveData.SkillLevels;
             foreach (var id in SkillCosts.Levels.Keys)
             {
-                if (!levels.ContainsKey(id) || !Skills.Skills.ContainsKey(id)) continue;
+                if (!levels.ContainsKey(id) || !Skills.Skills.ContainsKey(id) || ApClient.IsVanillaSkill(id)) continue;
                 int have = levels[id], allowed = st.Get(st.Received, "skill:" + id);
                 if (have <= allowed) continue;
                 var def = Skills.Skills[id];
                 levels[id] = allowed;
-                Skills.RemoveSkillTemplates(def);
-                if (allowed > 0) Skills.ApplyLevelTemplates(def, allowed - 1);
+                ApplySkillBonuses(id, def, allowed);
                 Skills.NotifyIfSkillListChanged(def);
                 Plugin.Logger.LogWarning($"Removed {id} level {have} -> {allowed}: not received from the multiworld");
             }
@@ -306,21 +349,89 @@ public static class GameBridge
 
     public static void ReevaluateRewards() => Rewards?.EvaluateRewards(true);
 
-    public static void ApplyBuff(string effect)
+    public static string ApplyBuff(string effect)
     {
-        if (Status == null) return;
+        if (Status == null) return null;
         if (effect == "fruit_random")
         {
             var fruits = new[] { "FruitBoost_Apple", "FruitBoost_Banana", "FruitBoost_Pear", "FruitBoost_Lemon" };
             effect = fruits[UnityEngine.Random.Range(0, fruits.Length)];
         }
-        else effect = effect.Replace("StatusEffect_", "");
-        Status.ApplyStatusEffect(effect);
+        else
+        {
+            effect = effect.Replace("StatusEffect_", "");
+            if (ApClient.BuffMode == 3 && effect.StartsWith("CoffeeBoost")) effect = CoffeeTierEffect(effect);
+        }
+        return Status.ApplyStatusEffect(effect);
+    }
+
+    public static float Attr(TwoPixels.Services.Status.AttributeType type, float fallback)
+    {
+        try
+        {
+            var st = Status?.Status;
+            if (st == null) return fallback;
+            float v = st.GetAttributeValue(type);
+            return v > 0f ? v : fallback;
+        }
+        catch (System.Exception e) { Plugin.LogOnce("Attr " + type + ": " + e.Message); return fallback; }
+    }
+
+    static string CoffeeTierEffect(string fallback)
+    {
+        try
+        {
+            var ids = TwoPixels.Coffee.CoffeeStation.TierEffectIds;
+            if (ids == null) return fallback;
+            int count = ids.Cast<Il2CppSystem.Collections.Generic.IReadOnlyCollection<string>>().Count;
+            if (count == 0) return fallback;
+            int tier = (int)Attr(TwoPixels.Services.Status.AttributeType.CoffeeEffectTier, 0f);
+            tier = System.Math.Clamp(tier, 0, count - 1);
+            Plugin.LogOnce($"Coffee tiers: {count}, using tier {tier} ({ids[tier]})");
+            return ids[tier];
+        }
+        catch (System.Exception e) { Plugin.LogOnce("Coffee tier: " + e.Message); return fallback; }
+    }
+
+    public static float SkillBuffSeconds(bool coffee)
+    {
+        var type = coffee ? TwoPixels.Services.Status.AttributeType.CoffeeDuration : TwoPixels.Services.Status.AttributeType.FruitDuration;
+        float fallback = 180f;
+        try { fallback = coffee ? TwoPixels.Coffee.CoffeeStation.FallbackDuration : TwoPixels.Coffee.FruitBasketStation.FallbackDuration; } catch { }
+        float d = Attr(type, fallback);
+        Plugin.Logger.LogInfo($"{(coffee ? "Coffee" : "Fruit")} duration from skills: {d} (fallback {fallback})");
+        try { if (coffee && TwoPixels.Coffee.CoffeeStation.IsWholeDay(d)) return float.PositiveInfinity; } catch { }
+        return d;
     }
 
     public static void GrantBonusBalls(int amount)
     {
         GrantCash(amount);
+    }
+
+    static void SkipToNight()
+    {
+        var d = DayTime;
+        if (d == null) { Plugin.Logger.LogWarning("Lights Out: day service not found"); return; }
+        try
+        {
+            if (d.CurrentDayTime != TwoPixels.DayTime.DayTimeType.Day || d.IsTransitioning)
+            {
+                Plugin.Logger.LogInfo($"Lights Out: already {d.CurrentDayTime}{(d.IsTransitioning ? " (transitioning)" : "")}, nothing to do");
+                return;
+            }
+            float before = d.RemainingTime;
+            d._timer = d._currentDayDuration;
+            float after = d.RemainingTime;
+            Plugin.Logger.LogInfo($"Lights Out: day time left {before:0}s -> {after:0}s");
+            if (after > 1f)
+            {
+                d.EnterPhase(TwoPixels.DayTime.DayTimeService.CyclePhase.ToNight, new Il2CppSystem.Nullable<TwoPixels.DayTime.DayTimeType>(TwoPixels.DayTime.DayTimeType.Night));
+                Plugin.Logger.LogInfo("Lights Out: forced the switch to night");
+            }
+            Notify("Lights Out! Night is falling.");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning("Lights Out failed: " + e.Message); }
     }
 
     public static void Trap(string trap)
@@ -332,7 +443,7 @@ public static class GameBridge
                     Balls.TransferCarriedBalls(Balls.CarriedBalls, new BallColorTally());
                 break;
             case "lights_out":
-                Status?.ApplyStatusEffect("DayDuration_1");
+                SkipToNight();
                 break;
         }
     }

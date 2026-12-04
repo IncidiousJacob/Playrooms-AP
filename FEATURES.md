@@ -6,13 +6,13 @@
 |---|---|---|
 | **Room Access** | Waiting Area, Backroom, Poolroom, School, Office and Hotel Access | Opens that room's door. The key board in the Playroom sells nothing. |
 | **Tools** | Flashlight, Push Broom, Ball Vacuum (up to 3), Hand Vacuum, Scanner, Charging Station (up to 3), Robot Vacuum (up to 8) | Gives you the tool, the same as buying it in shop.exe. |
-| **Pit rewards** | Sprint, Coffee Machine, Crouch, Fruit Basket | The rewards the game normally gives for filling ball pits. |
+| **Pit rewards** | Sprint, Coffee Machine, Crouch, Fruit Basket | The rewards the game normally gives for filling ball pits. Crouch is needed for Backroom checks above 80%. |
 | **Skill upgrades** | 44 *Progressive* skills, such as Progressive Ball Magnet or Progressive Hand Vacuum Suction Power | Each copy raises that skill by one level (214 levels in total). |
 | **Ball Vents** | One per vent, such as Ball Vent (Backroom) or Ball Vent (Hotel 2) | Unlocks that vent. |
 | **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
 | **Furniture** | 14 pieces, such as Toy Block or Telescope | Filler. No effect in game. |
 | **Filler** | Cash Bundle (+250 cash), Bonus Balls (+100 cash), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
-| **Traps** | Butterfingers Trap, Lights Out Trap | Butterfingers drops the balls you're carrying. Lights Out's effect is still being finalized. |
+| **Traps** | Butterfingers Trap, Lights Out Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. |
 
 ## Location types
 
@@ -29,7 +29,9 @@
 | **Jumpscares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
 | **Horror cues** | 89 | The first time each smaller horror event happens (81 events plus 8 ball pit watchers). Only with *Scaresanity*. |
 
-Each seed only includes the Playroom plus enough random rooms to reach the goal, then one extra room. Locations in
+Each seed only includes the Playroom plus enough random rooms to reach the goal, then one extra room (earlier rooms
+are picked more often). Each room after the Playroom needs one more copy of Progressive Longer Days and Progressive Slow
+Blackout (1 to 5, in door order). Locations in
 rooms that aren't in the seed are removed, along with ball pits beyond the goal. Prices scale down automatically so
 the kept rooms can pay for everything.
 
@@ -50,6 +52,9 @@ the kept rooms can pay for everything.
 | Sparrowsanity | on / off |
 | Scaresanity | off / jumpscares / horror_cues / both (never in cozy mode) |
 | Scare Items | filler_only / any_item. Scares are random, so any_item can leave players stuck. |
+| Skill Progression | vanilla (normal strength) / boosted (each level re-adds all earlier levels) |
+| Buff Duration Mode | seconds / end_of_day / permanent / skills (Coffee Strong Brew and Fruit Fresh Picked are only randomized with skills) |
+| Buff Duration | 10–1800 seconds (default 180) |
 | Logic Difficulty | easy / hard |
 | Flashlight | start_with / randomized |
 | Start With Hand Upgrades | on / off |

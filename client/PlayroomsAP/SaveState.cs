@@ -4,6 +4,15 @@ using Newtonsoft.Json;
 
 namespace PlayroomsAP;
 
+public class TimedBuff
+{
+    public string Id;
+    public string Name;
+    public float Remaining;
+    public int Day = -1;
+    public bool UntilDayEnd;
+}
+
 public class SaveState
 {
     public Dictionary<string, int> PurchaseChecks = new();
@@ -13,6 +22,7 @@ public class SaveState
     public int AppliedItemIndex;
     public int ConsumedCount = -1;
     public bool GoalSent;
+    public List<TimedBuff> Buffs = new();
 
     public static SaveState Current = new();
     static string _path;

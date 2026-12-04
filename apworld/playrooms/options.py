@@ -224,6 +224,47 @@ class BonusBallsWeight(Range):
     default = 30
 
 
+class SkillProgression(Choice):
+    """
+    How strong each skills.exe upgrade level from the multiworld is.
+    vanilla: the same as the normal game (Big Pockets: 50 -> 100 -> 200 -> 350 ...).
+    boosted: every level adds all earlier levels' bonuses again, so upgrades grow much faster
+    (Big Pockets: 50 -> 100 -> 250 -> 550 ...). Applies to every randomized skill.
+    """
+    display_name = "Skill Progression"
+    option_vanilla = 0
+    option_boosted = 1
+    default = 0
+
+
+class BuffDurationMode(Choice):
+    """
+    How long Coffee Break and Fruit Snack buffs from the multiworld last.
+    seconds: they wear off after Buff Duration seconds of play.
+    end_of_day: they wear off when the in-game day ends.
+    permanent: they never wear off.
+    skills: like the coffee machine and fruit basket. Coffee lasts as long as your Coffee Strong Brew level allows
+    (all day once maxed) and gets stronger with Coffee Special Blend; fruit lasts as long as your Fruit Fresh Picked
+    level allows. These are the Progressive skills.exe items, so buffs grow as you receive them.
+    In every mode except skills, Coffee Strong Brew and Fruit Fresh Picked are not randomized: they are not in the
+    item pool, have no checks, and skills.exe sells them normally for the real coffee machine and fruit basket.
+    """
+    display_name = "Buff Duration Mode"
+    option_seconds = 0
+    option_end_of_day = 1
+    option_permanent = 2
+    option_skills = 3
+    default = 0
+
+
+class BuffDuration(Range):
+    """With Buff Duration Mode set to seconds: how many seconds each buff lasts. Each buff has its own timer."""
+    display_name = "Buff Duration"
+    range_start = 10
+    range_end = 1800
+    default = 180
+
+
 class BallPickUpWeight(Range):
     """Relative weight of Ball Pick Up filler: picks up 20 balls from a random room and deposits them
     into the ball pit the game would fill next (they pay out and count like a normal deposit)."""
@@ -276,6 +317,9 @@ class PlayroomsOptions(PerGameCommonOptions):
     bonus_balls_weight: BonusBallsWeight
     buff_weight: BuffWeight
     ball_pick_up_weight: BallPickUpWeight
+    skill_progression: SkillProgression
+    buff_duration_mode: BuffDurationMode
+    buff_duration: BuffDuration
     game_mode: GameMode
     death_link: DeathLink
 
@@ -283,8 +327,9 @@ class PlayroomsOptions(PerGameCommonOptions):
 option_groups = [
     OptionGroup("Goal", [Goal, PitsRequired, BallPercentage]),
     OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems]),
-    OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale]),
+    OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale,
+                          SkillProgression]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,
                               TrapPercentage, CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),
-    OptionGroup("Game", [GameMode, DeathLink, BallPalette]),
+    OptionGroup("Game", [GameMode, DeathLink, BallPalette, BuffDurationMode, BuffDuration]),
 ]

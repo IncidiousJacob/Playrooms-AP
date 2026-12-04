@@ -74,7 +74,7 @@ public static class ItemHandler
         {
             case "cash": GameBridge.GrantCash(int.Parse(arg)); break;
             case "balls": GameBridge.GrantBonusBalls(int.Parse(arg)); break;
-            case "buff": GameBridge.ApplyBuff(arg); break;
+            case "buff": Buffs.Track(GameBridge.ApplyBuff(arg), name); break;
             case "trap": GameBridge.Trap(arg); break;
             case "pickup": GameBridge.BallPickUp(int.Parse(arg)); break;
             default: return;

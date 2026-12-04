@@ -34,6 +34,13 @@ Playrooms:
   # filler_only (recommended) | any_item
   # WARNING: scares are random and many may never happen; any_item can leave players stuck.
   scare_items: filler_only
+  # vanilla (normal game strength) | boosted (each level re-adds every earlier level's bonus)
+  skill_progression: vanilla
+  # How long Coffee Break / Fruit Snack last: seconds | end_of_day | permanent | skills
+  # (skills = like the coffee machine and fruit basket, based on your Coffee/Fruit skills.exe upgrades)
+  buff_duration_mode: seconds
+  # Seconds each buff lasts in seconds mode (10-1800)
+  buff_duration: 180
 
   # How many of each tool are in the pool
   ball_vacuum_count: 3       # 1-3

@@ -16,6 +16,10 @@ from .options import PlayroomsOptions, option_groups
 from .palettes import PALETTES, random_colors
 from .tables import STARTER_SKILLS
 
+BUFF_SKILLS = ("coffee_duration", "fruit_duration")
+ROOM_TIME_ITEMS = (skill_item("Longer Days"), skill_item("Slow Blackout"))
+ROOM_TIME_MAX = 5
+CROUCH_FREE_PCT = 80
 PIT_WATCHER_BY_REF = {"scare:" + cid: i for cid, _, i in PIT_WATCHERS}
 UNKNOWN_ROOM_CUES = {"scare:" + cid for cid, _, room in HORROR_CUES if room is None}
 PIT_CUMULATIVE = [sum(p[2] for p in PITS[:i + 1]) for i in range(len(PITS))]
@@ -93,13 +97,16 @@ class PlayroomsWorld(World):
     def _choose_rooms(self) -> None:
         need = self._goal_balls()
         others = [r for r in ROOMS if r[1] != "Playroom"]
-        self.random.shuffle(others)
+        weights = {r[1]: (len(others) - i) ** 2 for i, r in enumerate(others)}
+        others.sort(key=lambda r: self.random.random() ** (1.0 / weights[r[1]]), reverse=True)
         kept = [next(r for r in ROOMS if r[1] == "Playroom")]
         while others and sum(r[2] for r in kept) < need:
-            kept.append(others.pop())
+            kept.append(others.pop(0))
         if others:
-            kept.append(others.pop())
+            kept.append(others.pop(0))
         self.kept_rooms = {r[1] for r in kept}
+        later = [r[1] for r in ROOMS if r[1] != "Playroom" and r[1] in self.kept_rooms]
+        self.room_time_copies = {disp: min(i + 1, ROOM_TIME_MAX) for i, disp in enumerate(later)}
         self.kept_balls = sum(r[2] for r in kept)
         self.cut_keys = {r[3] for r in ROOMS if r[3] and r[1] not in self.kept_rooms}
         goal = self.options.goal
@@ -124,8 +131,15 @@ class PlayroomsWorld(World):
                 for n in range(pit_from[0] + 1, len(prices) + 1):
                     self.pit_cut_locations.add(f"Shop: {item}" if len(prices) == 1 else f"Shop: {item} #{n}")
 
+    @property
+    def vanilla_skills(self) -> List[str]:
+        mode = self.options.buff_duration_mode
+        return [] if mode == mode.option_skills else list(BUFF_SKILLS)
+
     def _location_enabled(self, name: str) -> bool:
         d = location_table[name]
+        if d.kind == "skill" and d.game_ref.split(":")[1] in self.vanilla_skills:
+            return False
         if d.kind in ("room", "key"):
             return False
         if name in self.pit_cut_locations:
@@ -158,10 +172,19 @@ class PlayroomsWorld(World):
     def _room_access(self, room: str) -> Callable[[CollectionState], bool]:
         key = next(r[3] for r in ROOMS if r[1] == room)
         reqs = [key] if key else []
-        return lambda state: state.has_all(reqs, self.player)
+        n = self.room_time_copies.get(room, 0)
+        p = self.player
+        return lambda state: state.has_all(reqs, p) and all(state.has(t, p, n) for t in ROOM_TIME_ITEMS)
 
     def reachable_balls(self, state: CollectionState) -> int:
-        return sum(r[2] for r in ROOMS if self._room_access(r[1])(state))
+        total = 0
+        for _, disp, balls, _ in ROOMS:
+            if not self._room_access(disp)(state):
+                continue
+            if disp == "Backroom" and not state.has("Crouch", self.player):
+                balls = balls * CROUCH_FREE_PCT // 100
+            total += balls
+        return total
 
     def _tier(self, state: CollectionState, tier: int) -> bool:
         if self.options.logic_difficulty != self.options.logic_difficulty.option_easy or tier <= 0:
@@ -263,6 +286,8 @@ class PlayroomsWorld(World):
         for name in sorted(starters):
             self.multiworld.push_precollected(self.create_item(name))
         for s in SKILLS:
+            if s["id"] in self.vanilla_skills:
+                continue
             copies = len(s["levels"]) - (1 if skill_item(s["name"]) in starters else 0)
             pool += [self.create_item(skill_item(s["name"])) for _ in range(copies)]
         for gid, room, _ in VENTS:
@@ -318,6 +343,12 @@ class PlayroomsWorld(World):
                              lambda s, t=tools: s.has_any(t, p) and s.has("Ball Vacuum", p))
                     else:
                         set_(room_pct_name(disp, pct), lambda s, t=tools: s.has_any(t, p))
+            if disp == "Backroom":
+                for pct in self.room_steps:
+                    if pct > CROUCH_FREE_PCT:
+                        loc = mw.get_location(room_pct_name(disp, pct), p)
+                        old = loc.access_rule
+                        loc.access_rule = lambda s, a=old: a(s) and s.has("Crouch", p)
 
         for i in range(self.kept_pits):
             set_(pit_location(i), self._pit_rule(i))
@@ -395,7 +426,7 @@ class PlayroomsWorld(World):
         enabled = {loc.name for loc in self.multiworld.get_locations(self.player) if loc.address is not None}
         return {
             **self.options.as_dict("goal", "pits_required", "ball_percentage", "room_percent_step",
-                                   "logic_difficulty", "flashlight", "sparrowsanity", "scaresanity", "scare_items", "price_scale", "game_mode",
+                                   "logic_difficulty", "flashlight", "sparrowsanity", "scaresanity", "scare_items", "buff_duration_mode", "buff_duration", "skill_progression", "price_scale", "game_mode",
                                    "death_link"),
             "goal_balls": math.ceil(TOTAL_BALLS * self.options.ball_percentage.value / 100),
             "room_steps": self.room_steps,
@@ -403,6 +434,7 @@ class PlayroomsWorld(World):
             "cut_gates": sorted(gid for gid, name, _, _ in KEY_BOARD if name in self.cut_keys),
             "price_multiplier": self.price_multiplier,
             "skill_room_gates": False,
+            "vanilla_skills": self.vanilla_skills,
             "ball_palette": self.palette,
             "ball_palette_name": self.palette_name,
             "locations": {location_table[n].game_ref: location_table[n].id for n in sorted(enabled)},

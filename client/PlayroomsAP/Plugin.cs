@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.4.0";
+    public const string Version = "0.4.1";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -151,6 +151,7 @@ public static class ApDriver
             GameBridge.EnforceGameMode();
             GameBridge.ApplySkillPriceScale();
             GameBridge.ApplyPalette();
+            GameBridge.ReapplySkillTemplates();
             try { ScareDump.Run(); } catch (System.Exception e) { Plugin.LogOnce("Scare survey: " + e.Message); }
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
             _nextMaps = now + 15f;
@@ -178,7 +179,9 @@ public static class ApDriver
             GameBridge.Notify("Archipelago: " + ApClient.Status);
             return;
         }
-        if (!GameBridge.InGame || now < _nextPoll) return;
+        if (!GameBridge.InGame) return;
+        try { Buffs.Update(); } catch (System.Exception e) { Plugin.LogOnce("Buffs: " + e.Message); }
+        if (now < _nextPoll) return;
         _nextPoll = now + 1f;
         ItemHandler.ApplyPending();
         LocationTracker.Poll();

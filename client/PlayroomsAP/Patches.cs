@@ -32,6 +32,9 @@ static class HookRewardsInit { static void Postfix(ProgressionRewardService __in
 [HarmonyPatch(typeof(StatusService), nameof(StatusService.AllInitialized))]
 static class HookStatusInit { static void Postfix(StatusService __instance) { Once.Hit(nameof(HookStatusInit)); GameBridge.Status = __instance; } }
 
+[HarmonyPatch(typeof(TwoPixels.DayTime.DayTimeService), nameof(TwoPixels.DayTime.DayTimeService.AllInitialized))]
+static class HookDayTimeInit { static void Postfix(TwoPixels.DayTime.DayTimeService __instance) { Once.Hit(nameof(HookDayTimeInit)); GameBridge.DayTime = __instance; } }
+
 [HarmonyPatch(typeof(RoomService), nameof(RoomService.Update))]
 static class HookRoomsUpdate
 {
@@ -138,27 +141,41 @@ static class SkillPatches
 {
     public static bool ShowOwnedLevel;
 
+    public static bool VanillaBuy;
+
     [HarmonyPrefix, HarmonyPatch(typeof(SkillService), nameof(SkillService.UnlockSkill))]
     static bool Unlock(string skillId)
     {
         if (ItemHandler.Granting || !ApClient.Connected) return true;
+        if (ApClient.IsVanillaSkill(skillId)) { VanillaBuy = true; Plugin.Logger.LogInfo($"Vanilla purchase of {skillId}"); return true; }
         var st = SaveState.Current;
         int n = st.Get(st.SkillChecks, skillId) + 1;
-        if (!SkillCosts.Levels.TryGetValue(skillId, out var costs) || n > costs.Length) return false;
-        if (!ApClient.Locations.ContainsKey($"skill:{skillId}:{n}")) return false;
+        if (!SkillCosts.Levels.TryGetValue(skillId, out var costs) || n > costs.Length) { GameBridge.RefreshSkillWindows(); return false; }
+        if (!ApClient.Locations.ContainsKey($"skill:{skillId}:{n}")) { GameBridge.RefreshSkillWindows(); return false; }
         int price = ApClient.Price(costs[n - 1]), had = GameBridge.Cash();
-        if (!GameBridge.SpendCash(price)) { Plugin.Logger.LogInfo($"Can't afford {skillId}:{n} ({price} > {had})"); return false; }
-        Plugin.Logger.LogInfo($"Bought {skillId}:{n} for {price} (balance {had} -> {GameBridge.Cash()})");
+        if (had < price) { Plugin.Logger.LogInfo($"Can't afford {skillId}:{n} ({price} > {had})"); GameBridge.RefreshSkillWindows(); return false; }
         st.Inc(st.SkillChecks, skillId);
+        if (!GameBridge.SpendCash(price))
+        {
+            st.SkillChecks[skillId] = n - 1; SaveState.Save();
+            Plugin.Logger.LogInfo($"Can't afford {skillId}:{n} ({price} > {had})");
+            GameBridge.RefreshSkillWindows();
+            return false;
+        }
+        Plugin.Logger.LogInfo($"Bought {skillId}:{n} for {price} (balance {had} -> {GameBridge.Cash()})");
         ApClient.Check($"skill:{skillId}:{n}");
         GameBridge.Skills?.NotifyIfSkillListChanged(null);
+        GameBridge.RefreshSkillWindows();
         return false;
     }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(SkillService), nameof(SkillService.UnlockSkill))]
+    static void UnlockDone() => VanillaBuy = false;
 
     [HarmonyPostfix, HarmonyPatch(typeof(SkillService), nameof(SkillService.GetSkillLevel))]
     static void Level(string skillId, ref int __result)
     {
-        if (ItemHandler.Granting || ShowOwnedLevel || !ApClient.Connected) return;
+        if (ItemHandler.Granting || ShowOwnedLevel || !ApClient.Connected || ApClient.IsVanillaSkill(skillId)) return;
         var st = SaveState.Current;
         __result = st.Get(st.SkillChecks, skillId);
     }
@@ -167,7 +184,7 @@ static class SkillPatches
     static bool CanAfford(string skillId, ref bool __result)
     {
         if (ItemHandler.Granting) { __result = true; return false; }
-        if (!ApClient.Connected) return true;
+        if (!ApClient.Connected || ApClient.IsVanillaSkill(skillId)) return true;
         var st = SaveState.Current;
         int n = st.Get(st.SkillChecks, skillId) + 1;
         __result = SkillCosts.Levels.TryGetValue(skillId, out var c) && n <= c.Length && GameBridge.Cash() >= ApClient.Price(c[n - 1]);
@@ -178,7 +195,7 @@ static class SkillPatches
     static bool Spend(string currencyId, int amount, CurrencySink sink, ref bool __result)
     {
         if (ItemHandler.Granting) { __result = true; return false; }
-        if (ApClient.Connected && sink == CurrencySink.Skill && !GameBridge.OwnSpend)
+        if (ApClient.Connected && sink == CurrencySink.Skill && !GameBridge.OwnSpend && !VanillaBuy)
         {
             Plugin.Logger.LogInfo($"Refused the game's own skill charge of {amount}");
             __result = false;
@@ -195,7 +212,7 @@ static class CanUnlockUsesChecks
     static void Prefix(string skillId, out int __state)
     {
         __state = -1;
-        if (ItemHandler.Granting || !ApClient.Connected || GameBridge.Skills == null) return;
+        if (ItemHandler.Granting || !ApClient.Connected || GameBridge.Skills == null || ApClient.IsVanillaSkill(skillId)) return;
         try
         {
             var levels = GameBridge.Skills.SaveData.SkillLevels;
@@ -410,7 +427,7 @@ static class CanUnlockCutGateFallback
     [HarmonyPriority(Priority.Last)]
     static void Postfix(SkillService __instance, string skillId, ref bool __result)
     {
-        if (__result || !ApClient.Connected || ItemHandler.Granting || (ApClient.SkillRoomGates && ApClient.CutGates.Count == 0)) return;
+        if (__result || !ApClient.Connected || ItemHandler.Granting || ApClient.IsVanillaSkill(skillId) || (ApClient.SkillRoomGates && ApClient.CutGates.Count == 0)) return;
         try
         {
             if (!__instance.Skills.ContainsKey(skillId)) return;
@@ -465,5 +482,59 @@ static class ShopCutAvailablePatch
         var st = SaveState.Current;
         var gameRef = $"shop:{stat}:{st.Get(st.PurchaseChecks, stat) + 1}";
         if (ApClient.Locations.ContainsKey(gameRef) && !ApClient.IsChecked(gameRef)) __result = true;
+    }
+}
+
+static class SkillButton
+{
+    public static bool? CanBuyCheck(TwoPixels.Windows95.Windows95SkillsWindow w, out string skillId, out int price)
+    {
+        skillId = null; price = 0;
+        if (!ApClient.Connected || ItemHandler.Granting || GameBridge.Skills == null) return null;
+        var def = w._selectedSkill;
+        if (def == null || !w._canPurchase) return null;
+        skillId = def.SkillId;
+        if (ApClient.IsVanillaSkill(skillId) || !SkillCosts.Levels.TryGetValue(skillId, out var costs)) return null;
+        var st = SaveState.Current;
+        int n = st.Get(st.SkillChecks, skillId) + 1;
+        if (n > costs.Length || !ApClient.Locations.ContainsKey($"skill:{skillId}:{n}")) return false;
+        price = ApClient.Price(costs[n - 1]);
+        bool unlocked;
+        try { unlocked = GameBridge.Skills.CanUnlock(skillId); } catch { unlocked = true; }
+        return unlocked && GameBridge.Cash() >= price;
+    }
+}
+
+[HarmonyPatch(typeof(TwoPixels.Windows95.Windows95SkillsWindow), nameof(TwoPixels.Windows95.Windows95SkillsWindow.SetUpgrade))]
+static class SkillButtonState
+{
+    static void Prefix(TwoPixels.Windows95.Windows95SkillsWindow __instance, ref bool enabled)
+    {
+        try
+        {
+            var want = SkillButton.CanBuyCheck(__instance, out var id, out _);
+            if (want == null || want.Value == enabled) return;
+            Plugin.LogOnce($"skills.exe: {id} button {(enabled ? "on" : "off")} by the game, {(want.Value ? "on" : "off")} by the mod " +
+                           $"(checks {SaveState.Current.Get(SaveState.Current.SkillChecks, id)}, owned level {GameBridge.OwnedSkillLevel(id)})");
+            enabled = want.Value;
+        }
+        catch (Exception e) { Plugin.LogOnce("SetUpgrade: " + e.Message); }
+    }
+}
+
+[HarmonyPatch(typeof(TwoPixels.Windows95.Windows95SkillsWindow), nameof(TwoPixels.Windows95.Windows95SkillsWindow.OnUpgradeClicked))]
+static class SkillButtonClick
+{
+    static bool Prefix(TwoPixels.Windows95.Windows95SkillsWindow __instance)
+    {
+        try
+        {
+            var can = SkillButton.CanBuyCheck(__instance, out var id, out _);
+            if (can == null) return true;
+            if (can.Value) GameBridge.Skills.UnlockSkill(id);
+            GameBridge.RefreshSkillWindows();
+            return false;
+        }
+        catch (Exception e) { Plugin.LogOnce("OnUpgradeClicked: " + e.Message); return true; }
     }
 }

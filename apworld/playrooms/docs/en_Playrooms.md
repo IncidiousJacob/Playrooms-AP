@@ -6,6 +6,9 @@ Every purchase and milestone sends a check instead of giving its vanilla reward:
 
 - **Rooms:** collecting each *Room Percent Step* % of a room's balls (Playroom, Waiting Area, Backroom, Poolroom, School, Office, Hotel).
 - **Ball pits:** filling each of the 8 ball pits. The vanilla pit rewards (Sprint, Coffee Machine, Crouch, Fruit Basket) are items.
+  Each room after the Playroom also needs one more copy of both Progressive Longer Days and Progressive Slow Blackout,
+  in door order (Waiting Area 1, Backroom 2, Poolroom 3, School 4, Office and Hotel 5; only rooms in the seed count).
+  Crouch is needed for the Backroom's checks above 80%, since its last balls are in spots you have to crouch into.
 - **shop.exe:** every tool purchase (Flashlight, Push Broom, 3 Ball Vacuums, Hand Vacuum, Scanner, 3 Charging Stations, 8 Robot Vacuums).
 - **skills.exe:** every level of every skill (214 levels). Skills come back as *Progressive* items.
 - **Rooms are items:** each door opens with its room's *Access* item (e.g. *Waiting Area Access*). The key board in
@@ -30,6 +33,7 @@ Configurable: fill the final pit, fill all pits, fill X pits, or collect X% of a
 ## Only the rooms the goal needs
 
 Each seed keeps the Playroom plus random rooms until they hold enough balls for the goal, and then one more room.
+Rooms earlier in door order need less, so they're picked more often (the Waiting Area most, the Hotel least).
 The other rooms leave the seed completely: no Access item, no room % checks, and none of their vents, clocks,
 furniture or sparrows. Their doors stay shut. Pits the goal doesn't need (e.g. pits 6-8 for a 5-pit goal) are
 removed too, together with shop and skill slots that need those pits filled.
@@ -39,6 +43,22 @@ shop.exe slots that the game ties to a removed room's door are kept; the mod lif
 are lowered automatically until they do.
 
 *Early Hand Vacuum* can force the Hand Vacuum into sphere 1, either anywhere in the multiworld or in your own world.
+
+## Skill strength
+
+*Skill Progression* `vanilla` (default) makes each skills.exe level as strong as in the normal game. `boosted` makes
+every level re-add all earlier levels' bonuses, so upgrades grow much faster (Big Pockets 50 -> 100 -> 250 -> 550
+instead of 50 -> 100 -> 200 -> 350).
+
+## Buffs
+
+Coffee Break and Fruit Snack items wear off after *Buff Duration* seconds (180 by default) with *Buff Duration
+Mode* `seconds`, at the end of the in-game day with `end_of_day`, or never with `permanent`. With `skills` they work like the
+coffee machine and fruit basket: their length (and coffee's strength) follows your Progressive Coffee Strong Brew,
+Coffee Special Blend and Fruit Fresh Picked levels. Each buff has its own timer.
+
+In every mode except `skills`, Coffee Strong Brew and Fruit Fresh Picked aren't randomized: they have no items or
+checks, and skills.exe sells them normally (they then only affect the real coffee machine and fruit basket).
 
 ## Scares
 
