@@ -6,11 +6,15 @@ Playrooms-AP (the mod and the apworld) is released under the MIT License, see LI
 The release zip also contains the third-party components below. They are unmodified unless noted, and each
 stays under its own license. Their source code and full license texts are available at the links given.
 
-BepInEx 6 (IL2CPP, bleeding edge)
+BepInEx 6.0.0-be.793 (bleeding edge build #793, commit dbc82f0), Unity IL2CPP, Windows x64
   Files:   BepInEx\core\BepInEx.*.dll, BepInEx\core\*.xml, winhttp.dll, doorstop_config.ini, .doorstop_version
   License: GNU Lesser General Public License v2.1
-  Source:  https://github.com/BepInEx/BepInEx
-  winhttp.dll / doorstop_config.ini come from UnityDoorstop (LGPL-2.1): https://github.com/NeighTools/UnityDoorstop
+  Build:   https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip
+  Source:  https://github.com/BepInEx/BepInEx/commit/dbc82f05b8ea34833de5b6a723eb60dd8398e0b1
+  winhttp.dll / doorstop_config.ini come from UnityDoorstop 4.6.0 (LGPL-2.1), as included in that build:
+           https://github.com/NeighTools/UnityDoorstop
+  BepInEx\core, dotnet\ and the loader files above all come from that build, unchanged, except the
+  Il2CppInterop DLLs (below), which were replaced with a patched build.
 
 Il2CppInterop (MODIFIED)
   Files:   BepInEx\core\Il2CppInterop.*.dll
@@ -34,7 +38,7 @@ Unity base libraries
   Files:   BepInEx\unity-libs\*
   Note:    downloaded by BepInEx from https://unity.bepinex.dev for the game's Unity version.
 
-.NET 6 runtime
+.NET 6 runtime (as included in the BepInEx build above)
   Files:   dotnet\*
   License: MIT
   Source:  https://github.com/dotnet/runtime
