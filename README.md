@@ -29,3 +29,10 @@ Sending logs
 
 Close the game, then double-click Collect AP Logs.cmd in your Playrooms folder.
 It saves one PlayroomsAP_report_<date>.txt file next to Playrooms.exe. Send that file with your bug report.
+
+Credits
+
+Built on BepInEx (https://github.com/BepInEx/BepInEx) and Il2CppInterop (https://github.com/BepInEx/Il2CppInterop), with HarmonyX, Archipelago.MultiClient.Net and Newtonsoft.Json.
+The release zip bundles these libraries under their own licenses. Il2CppInterop is patched for Unity 6000.6; the patch is in tools/Il2CppInterop-Unity6000.6.patch.
+See THIRD-PARTY-NOTICES.txt for the full list, licenses and source links.
+Playrooms is a game by Two Pixels. This is a fan-made mod and isn't affiliated with or endorsed by its developers.

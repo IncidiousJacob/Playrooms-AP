@@ -1,0 +1,56 @@
+Playrooms-AP third-party notices
+================================
+
+Playrooms-AP (the mod and the apworld) is released under the MIT License, see LICENSE.
+
+The release zip also contains the third-party components below. They are unmodified unless noted, and each
+stays under its own license. Their source code and full license texts are available at the links given.
+
+BepInEx 6 (IL2CPP, bleeding edge)
+  Files:   BepInEx\core\BepInEx.*.dll, BepInEx\core\*.xml, winhttp.dll, doorstop_config.ini, .doorstop_version
+  License: GNU Lesser General Public License v2.1
+  Source:  https://github.com/BepInEx/BepInEx
+  winhttp.dll / doorstop_config.ini come from UnityDoorstop (LGPL-2.1): https://github.com/NeighTools/UnityDoorstop
+
+Il2CppInterop (MODIFIED)
+  Files:   BepInEx\core\Il2CppInterop.*.dll
+  License: GNU Lesser General Public License v3.0
+  Source:  https://github.com/BepInEx/Il2CppInterop
+  Changes: patched to support Unity 6000.6 / IL2CPP metadata v108. The full patch is in this repository at
+           tools/Il2CppInterop-Unity6000.6.patch and can be applied to the upstream source to rebuild these files.
+
+HarmonyX
+  Files:   BepInEx\core\0Harmony.dll
+  License: MIT
+  Source:  https://github.com/BepInEx/HarmonyX
+
+Other libraries shipped with BepInEx
+  Files:   the remaining DLLs in BepInEx\core (Cpp2IL, LibCpp2IL, AsmResolver, Mono.Cecil, MonoMod, Iced,
+           Gee.External.Capstone, Disarm, dobby, TerraFX.Interop.Windows, SemanticVersioning, AssetRipper.*,
+           StableNameDotNet, WasmDisassembler)
+  License: each under its own license, as distributed with BepInEx; see the BepInEx repository above.
+
+Unity base libraries
+  Files:   BepInEx\unity-libs\*
+  Note:    downloaded by BepInEx from https://unity.bepinex.dev for the game's Unity version.
+
+.NET 6 runtime
+  Files:   dotnet\*
+  License: MIT
+  Source:  https://github.com/dotnet/runtime
+
+Archipelago.MultiClient.Net
+  Files:   BepInEx\plugins\PlayroomsAP\Archipelago.MultiClient.Net.dll
+  License: MIT
+  Source:  https://github.com/ArchipelagoMW/Archipelago.MultiClient.Net
+
+Newtonsoft.Json
+  Files:   BepInEx\plugins\PlayroomsAP\Newtonsoft.Json.dll
+  License: MIT
+  Source:  https://github.com/JamesNK/Newtonsoft.Json
+
+Archipelago
+  The apworld is built for the Archipelago multiworld randomizer (MIT): https://github.com/ArchipelagoMW/Archipelago
+
+Playrooms is a game by Two Pixels. This project is a fan-made mod and is not affiliated with or endorsed by
+the developers. No game files are included.
