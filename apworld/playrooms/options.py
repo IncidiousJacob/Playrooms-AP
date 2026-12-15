@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from Options import (Choice, DeathLink, OptionGroup, PerGameCommonOptions, Range, Toggle)
+from Options import (Choice, DeathLink, DefaultOnToggle, OptionGroup, PerGameCommonOptions, Range, Toggle)
 
 
 class Goal(Choice):
@@ -145,6 +145,26 @@ class BallPalette(Choice):
     default = 1
 
 
+class BallieRequired(DefaultOnToggle):
+    """Ballie, the mascot on the in-game computer, is an item and stays hidden until it is received.
+    On: Ballie is a progression item and the goal is only sent once he has been received.
+    Off: Ballie is a filler item and the goal does not need him."""
+    display_name = "Ballie Required for Goal"
+
+
+class EquipmentColors(Choice):
+    """Colours of the equipment: robot vacuums, charging stations, ball vacuums and the hand vacuum (cosmetic only).
+    Every copy gets its own colour, and a seed always uses the same colours.
+    vanilla: the game's own colours.
+    random_colors: random colours.
+    match_ball_palette: colours from the seed's ball palette (vanilla if the ball palette is vanilla)."""
+    display_name = "Equipment Colors"
+    option_vanilla = 0
+    option_random_colors = 1
+    option_match_ball_palette = 2
+    default = 1
+
+
 class EarlyHandVacuum(Choice):
     """Force the Hand Vacuum into the first sphere of the multiworld.
     off: placed normally.
@@ -217,7 +237,7 @@ class CashWeight(Range):
 
 
 class BonusBallsWeight(Range):
-    """Relative weight of Bonus Balls filler."""
+    """Relative weight of Bonus Balls filler (fills 10% of the empty space in your carried balls)."""
     display_name = "Bonus Balls Weight"
     range_start = 0
     range_end = 100
@@ -297,6 +317,7 @@ class GameMode(Choice):
 @dataclass
 class PlayroomsOptions(PerGameCommonOptions):
     goal: Goal
+    ballie_required: BallieRequired
     pits_required: PitsRequired
     ball_percentage: BallPercentage
     room_percent_step: RoomPercentStep
@@ -305,6 +326,7 @@ class PlayroomsOptions(PerGameCommonOptions):
     start_with_hand_upgrades: StartWithHandUpgrades
     early_hand_vacuum: EarlyHandVacuum
     ball_palette: BallPalette
+    equipment_colors: EquipmentColors
     sparrowsanity: Sparrowsanity
     scaresanity: Scaresanity
     scare_items: ScareItems
@@ -325,11 +347,11 @@ class PlayroomsOptions(PerGameCommonOptions):
 
 
 option_groups = [
-    OptionGroup("Goal", [Goal, PitsRequired, BallPercentage]),
+    OptionGroup("Goal", [Goal, PitsRequired, BallPercentage, BallieRequired]),
     OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems]),
     OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale,
                           SkillProgression]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,
                               TrapPercentage, CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),
-    OptionGroup("Game", [GameMode, DeathLink, BallPalette, BuffDurationMode, BuffDuration]),
+    OptionGroup("Game", [GameMode, DeathLink, BallPalette, EquipmentColors, BuffDurationMode, BuffDuration]),
 ]

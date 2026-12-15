@@ -42,8 +42,16 @@ public class ApGui : MonoBehaviour
         Visible = !ApClient.Connected;
     }
 
+    static bool _openFromMenu, _closeFromMenu;
+    public static void ShowFromMenu() { _openFromMenu = true; }
+    public static void HideFromMenu() { _closeFromMenu = true; }
+
     void Update()
     {
+        try { Plugin.PatchMenu(); } catch (Exception e) { Plugin.LogOnce("Menu hooks: " + e.Message); }
+        try { if (ApSaves.AtMenu) { ApSaves.Migrate(); ApSaves.RestoreAmount(); ApSaves.EnsureMenuButton(); ApSaves.LogSlotPaths(); ApClient.ProcessMainThreadQueue(); } } catch (Exception e) { Plugin.LogOnce("Menu: " + e.Message); }
+        if (_openFromMenu) { _openFromMenu = false; SetVisible(true); }
+        if (_closeFromMenu) { _closeFromMenu = false; SetVisible(false); }
         if (_hideAt >= 0 && Time.unscaledTime >= _hideAt) { _hideAt = -1; SetVisible(false); }
         try { Glow.Update(); } catch (Exception e) { Plugin.LogOnce("Glow: " + e.Message); }
     }
@@ -85,7 +93,9 @@ public class ApGui : MonoBehaviour
         float x = 20, y = 20, w = 360;
         Plugin.CrumbOnce("gui: drawn");
         HandleTyping(e);
-        Try("Box", () => GUI.Box(new Rect(x, y, w, 250), "Archipelago (F8 to hide)"));
+        bool menu = ApSaves.AtMenu;
+        bool saves = menu && ApClient.Connected;
+        Try("Box", () => GUI.Box(new Rect(x, y, w, saves ? 250 + SavesHeight() : 250), "Archipelago (F8 to hide)"));
         Field(0, "Server:port", ref _server, x, y + 30, w, false);
         Field(1, "Slot name", ref _slot, x, y + 60, w, false);
         Field(2, "Password", ref _password, x, y + 90, w, true);
@@ -100,7 +110,48 @@ public class ApGui : MonoBehaviour
         var status = ApClient.Connected ? $"Connected as {ApClient.SlotName}" : (ApClient.Status ?? "");
         Try("Label", () => GUI.Label(new Rect(x + 10, y + 165, w - 20, 40), status));
         Try("Label", () => GUI.Label(new Rect(x + 10, y + 205, w - 20, 40),
-            "Click a box, then type. Tab = next box, Enter = connect, Ctrl+V = paste."));
+            menu ? "Connect here, then pick your AP save below." : "Click a box, then type. Tab = next box, Enter = connect, Ctrl+V = paste."));
+        if (saves) DrawSaves(x, y + 250, w);
+    }
+
+    [HideFromIl2Cpp] static string Hours(float s) => s <= 0 ? "" : $" ({(int)(s / 3600)}h {(int)(s / 60) % 60}m)";
+
+    [HideFromIl2Cpp] float SavesHeight()
+    {
+        var cur = ApSaves.Current;
+        if (cur != null && ApSaves.Exists(cur.Slot)) return 45;
+        int n = 0;
+        for (int i = 0; i < ApSaves.VanillaSlotCount; i++) if (ApSaves.Exists(i)) n++;
+        return 65 + (n > 0 ? 20 + 35 * n : 0);
+    }
+
+    [HideFromIl2Cpp] void DrawSaves(float x, float y, float w)
+    {
+        var cur = ApSaves.Current;
+        if (cur != null && ApSaves.Exists(cur.Slot))
+        {
+            if (Try("Button", () => GUI.Button(new Rect(x + 10, y, w - 20, 30), "Play AP save" + Hours(ApSaves.PlayTime(cur.Slot))), false)) ApSaves.PlayExisting();
+            return;
+        }
+        Try("Label", () => GUI.Label(new Rect(x + 10, y, w - 20, 22), "No AP save for this seed yet."));
+        if (Try("Button", () => GUI.Button(new Rect(x + 10, y + 25, w - 20, 30), "Start new AP save"), false)) ApSaves.StartNew();
+        float yy = y + 65;
+        bool header = false;
+        for (int i = 0; i < ApSaves.VanillaSlotCount; i++)
+        {
+            if (!ApSaves.Exists(i)) continue;
+            if (!header)
+            {
+                header = true;
+                float hy = yy;
+                Try("Label", () => GUI.Label(new Rect(x + 10, hy, w - 20, 22), "Or copy an existing save (the original is kept):"));
+                yy += 20;
+            }
+            int slot = i;
+            float by = yy;
+            if (Try("Button", () => GUI.Button(new Rect(x + 10, by, w - 20, 30), $"Copy save {slot + 1}" + Hours(ApSaves.PlayTime(slot))), false)) ApSaves.Import(slot);
+            yy += 35;
+        }
     }
 
     [HideFromIl2Cpp]
@@ -165,13 +216,28 @@ public class ApGui : MonoBehaviour
 
     [HideFromIl2Cpp] void DoConnect()
     {
+        if (!ApSaves.AtMenu && !ApSaves.OnApSlot)
+        {
+            ApClient.Status = "This is a normal save. Use the Archipelago button on the main menu.";
+            return;
+        }
         Plugin.Server.Value = (_server ?? "").Trim();
         Plugin.Slot.Value = (_slot ?? "").Trim();
         Plugin.Password.Value = _password ?? "";
         Plugin.Instance.Config.Save();
         ApClient.Status = "Connecting...";
         ApClient.Connect(Plugin.Server.Value, Plugin.Slot.Value, Plugin.Password.Value);
-        if (ApClient.Connected) { _hideAt = Time.unscaledTime + 2f; GameBridge.ApplySkillPriceScale(); }
+        if (ApClient.Connected && !ApSaves.AtMenu)
+        {
+            var cur = ApSaves.Current;
+            if (cur == null || cur.Slot != ApSaves.ActiveSlot)
+            {
+                ApClient.Disconnect();
+                ApClient.Status = "This AP save belongs to a different seed or slot.";
+                return;
+            }
+            _hideAt = Time.unscaledTime + 2f; GameBridge.ApplySkillPriceScale();
+        }
     }
 }
 

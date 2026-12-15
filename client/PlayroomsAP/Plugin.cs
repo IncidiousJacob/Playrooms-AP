@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.4.1";
+    public const string Version = "0.4.2";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -34,8 +34,28 @@ public class Plugin : BasePlugin
         return System.Array.IndexOf(only.Split(','), t.Name) >= 0;
     }
 
+    static readonly System.Collections.Generic.HashSet<System.Type> _patched = new();
+    static bool _menuPatched;
+
+    internal static void PatchMenu()
+    {
+        if (_menuPatched) return;
+        _menuPatched = true;
+        foreach (var cls in new[]
+        {
+            Il2CppInterop.Runtime.Il2CppClassPointerStore<TwoPixels.UserInterfaces.MainMenuCanvas>.NativeClassPtr,
+            Il2CppInterop.Runtime.Il2CppClassPointerStore<TwoPixels.BackroomCleaner.GameManager>.NativeClassPtr,
+            Il2CppInterop.Runtime.Il2CppClassPointerStore<TwoPixels.Utilities.TwoPixelsEasyAutoSaveHelper>.NativeClassPtr,
+        })
+        {
+            if (cls != System.IntPtr.Zero) Il2CppInterop.Runtime.IL2CPP.il2cpp_runtime_class_init(cls);
+        }
+        PatchClass(typeof(MenuPatches));
+    }
+
     internal static void PatchClass(System.Type t)
     {
+        lock (_patched) if (!_patched.Add(t)) return;
         if (!Allowed(t)) { Crumb("skip " + t.Name); return; }
         Crumb("patch " + t.Name);
         try
@@ -61,6 +81,7 @@ public class Plugin : BasePlugin
     {
         if (_gameplayPatched) return;
         _gameplayPatched = true;
+        PatchMenu();
         foreach (var cls in new[]
         {
             Il2CppInterop.Runtime.Il2CppClassPointerStore<TwoPixels.Interactables.PurchaseInteractable>.NativeClassPtr,
@@ -151,6 +172,7 @@ public static class ApDriver
             GameBridge.EnforceGameMode();
             GameBridge.ApplySkillPriceScale();
             GameBridge.ApplyPalette();
+            Equipment.Reset();
             GameBridge.ReapplySkillTemplates();
             try { ScareDump.Run(); } catch (System.Exception e) { Plugin.LogOnce("Scare survey: " + e.Message); }
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
@@ -165,9 +187,11 @@ public static class ApDriver
         ApClient.ProcessMainThreadQueue();
         var now = Time.unscaledTime;
         try { WatchForLoad(now); } catch (System.Exception e) { Plugin.Logger.LogError(e); }
+        try { ApSaves.Guard(); } catch (System.Exception e) { Plugin.LogOnce("Save guard: " + e.Message); }
+        if (ApSaves.AtMenu) return;
         if (!ApClient.Connected)
         {
-            if (ApClient.UserDisconnected) return;
+            if (ApClient.UserDisconnected || !ApSaves.OnApSlot) return;
             if (string.IsNullOrWhiteSpace(Plugin.Slot.Value))
             {
                 if (!_announced) { GameBridge.Notify("Archipelago: press F8 to open the connection window."); _announced = true; }
@@ -179,7 +203,9 @@ public static class ApDriver
             GameBridge.Notify("Archipelago: " + ApClient.Status);
             return;
         }
-        if (!GameBridge.InGame) return;
+        if (!GameBridge.InGame || !ApSaves.OnMatchingSave) return;
+        try { Ballie.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ballie: " + e.Message); }
+        try { Equipment.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Equipment: " + e.Message); }
         try { Buffs.Update(); } catch (System.Exception e) { Plugin.LogOnce("Buffs: " + e.Message); }
         if (now < _nextPoll) return;
         _nextPoll = now + 1f;

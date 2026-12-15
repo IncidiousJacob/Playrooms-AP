@@ -62,4 +62,8 @@ Playrooms:
   # vanilla | random_theme | random_colors | pastel | neon | sunset | ocean | forest | candy | monochrome |
   # autumn | galaxy | retro | rainbow | ice | fire | halloween | festive | earth | royal | bubblegum | toxic | vaporwave
   ball_palette: random_theme
+  # vanilla | random_colors | match_ball_palette  (recolours robot vacuums, stations, ball vacuums, hand vacuum)
+  equipment_colors: random_colors
+  # Ballie (the computer mascot) is an item; true = he's required for the goal (progression), false = filler
+  ballie_required: true
   death_link: false

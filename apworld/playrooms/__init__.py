@@ -8,12 +8,13 @@ from worlds.AutoWorld import WebWorld, World
 from .data import (CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
                    ROOMS, SHOP, SKILLS, fixture_name,
                    SPARROWS, TOTAL_BALLS, VENTS, pit_location)
+from .tables import SCARE_TRAP, BALLIE
 from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, TRAPS, PlayroomsItem, classification, item_table,
                     skill_item)
 from .locations import (LOCATION_GROUPS, LOCATION_NAME_TO_ID, PlayroomsLocation, location_table, room_pct_name,
                         room_pct_steps)
 from .options import PlayroomsOptions, option_groups
-from .palettes import PALETTES, random_colors
+from .palettes import PALETTES, random_colors, equipment_colors
 from .tables import STARTER_SKILLS
 
 BUFF_SKILLS = ("coffee_duration", "fruit_duration")
@@ -35,10 +36,6 @@ class PlayroomsWeb(WebWorld):
 
 
 class PlayroomsWorld(World):
-    """
-    Playrooms is a cozy-horror game about collecting hundreds of thousands of plastic balls,
-    filling ball pits and spending your pay on tools and upgrades - until the lights go out.
-    """
     game = GAME
     web = PlayroomsWeb()
     options_dataclass = PlayroomsOptions
@@ -52,6 +49,7 @@ class PlayroomsWorld(World):
     def generate_early(self) -> None:
         self.room_steps = room_pct_steps(self.options.room_percent_step.value)
         self._choose_palette()
+        self._choose_equipment_colors()
         early = self.options.early_hand_vacuum
         if early == early.option_early:
             self.multiworld.early_items[self.player]["Hand Vacuum"] = 1
@@ -85,6 +83,15 @@ class PlayroomsWorld(World):
         else:
             name = self.random.choice(sorted(PALETTES)) if opt == opt.option_random_theme else opt.current_key
             self.palette_name, self.palette = name, list(PALETTES[name])
+
+    def _choose_equipment_colors(self) -> None:
+        opt = self.options.equipment_colors
+        if opt == opt.option_random_colors:
+            self.equipment_colors = equipment_colors(self.random)
+        elif opt == opt.option_match_ball_palette:
+            self.equipment_colors = list(self.palette)
+        else:
+            self.equipment_colors = []
 
     def _goal_balls(self) -> int:
         goal = self.options.goal
@@ -279,6 +286,10 @@ class PlayroomsWorld(World):
             self.multiworld.push_precollected(self.create_item("Flashlight"))
         for name in ("Push Broom", "Hand Vacuum", "Scanner", "Coffee Machine", "Fruit Basket", "Sprint", "Crouch"):
             pool.append(self.create_item(name))
+        ballie = self.create_item(BALLIE)
+        if not self.options.ballie_required:
+            ballie.classification = IC.filler
+        pool.append(ballie)
         pool += [self.create_item("Ball Vacuum") for _ in range(self.options.ball_vacuum_count.value)]
         pool += [self.create_item("Charging Station") for _ in range(self.options.charging_station_count.value)]
         pool += [self.create_item("Robot Vacuum") for _ in range(self.robot_count)]
@@ -303,7 +314,8 @@ class PlayroomsWorld(World):
         slots = len(self.multiworld.get_unfilled_locations(self.player))
         if len(pool) > slots:
             drop = len(pool) - slots
-            pool.sort(key=lambda i: ({IC.filler: 0, IC.useful: 1}.get(i.classification, 2), self.random.random()))
+            pool.sort(key=lambda i: (3 if i.name == BALLIE else {IC.filler: 0, IC.useful: 1}.get(i.classification, 2),
+                                     self.random.random()))
             if pool[drop - 1].classification & IC.progression:
                 raise OptionError("Playrooms: not enough locations for the item pool; lower room_percent_step.")
             pool = pool[drop:]
@@ -313,7 +325,10 @@ class PlayroomsWorld(World):
 
     def get_filler_item_name(self) -> str:
         if self.random.randint(1, 100) <= self.options.trap_percentage.value:
-            return self.random.choice(sorted(TRAPS))
+            traps = sorted(TRAPS)
+            if self.options.game_mode != self.options.game_mode.option_cozy:
+                traps.append(SCARE_TRAP)
+            return self.random.choice(traps)
         weights = {"Cash Bundle": self.options.cash_weight.value,
                    "Bonus Balls": self.options.bonus_balls_weight.value,
                    "Coffee Break": self.options.buff_weight.value / 2,
@@ -419,6 +434,9 @@ class PlayroomsWorld(World):
             need = math.ceil(TOTAL_BALLS * self.options.ball_percentage.value / 100)
             tier = self._tier_for_balls(need)
             goal_rule = lambda s: self.reachable_balls(s) >= need and self._tier(s, tier)
+        if self.options.ballie_required:
+            base_rule = goal_rule
+            goal_rule = lambda s: s.has(BALLIE, p) and base_rule(s)
         set_("Goal", goal_rule)
         mw.completion_condition[p] = lambda s: s.has("Victory", p)
 
@@ -437,6 +455,8 @@ class PlayroomsWorld(World):
             "vanilla_skills": self.vanilla_skills,
             "ball_palette": self.palette,
             "ball_palette_name": self.palette_name,
+            "equipment_colors": self.equipment_colors,
+            "ballie_required": bool(self.options.ballie_required),
             "locations": {location_table[n].game_ref: location_table[n].id for n in sorted(enabled)},
             "items": {str(d.id): d.game_ref for d in item_table.values()},
         }

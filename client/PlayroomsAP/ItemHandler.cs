@@ -14,7 +14,7 @@ public static class ItemHandler
 
     public static void ApplyPending()
     {
-        if (!GameBridge.InGame || !ApClient.Connected) return;
+        if (!GameBridge.InGame || !ApClient.Connected || !ApSaves.OnMatchingSave) return;
         Archipelago.MultiClient.Net.Models.ItemInfo[] all;
         try { all = System.Linq.Enumerable.ToArray(ApClient.Session.Items.AllItemsReceived); }
         catch { return; }
@@ -46,6 +46,11 @@ public static class ItemHandler
                 if (kind == "reward")
                 {
                     if (st.Rewards.Add(arg)) { GameBridge.ReevaluateRewards(); Plugin.Logger.LogInfo($"Applied {names[kv.Key]}"); }
+                    continue;
+                }
+                if (kind == "ballie")
+                {
+                    if (st.Get(st.Received, kv.Key) == 0) { st.Received[kv.Key] = 1; Plugin.Logger.LogInfo("Applied Ballie"); GameBridge.Notify("Ballie is back on the computer!"); }
                     continue;
                 }
                 if (kind is not ("key" or "tool" or "skill" or "vent" or "clock")) continue;

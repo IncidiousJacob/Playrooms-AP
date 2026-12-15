@@ -2,6 +2,7 @@ namespace PlayroomsAP;
 
 public static class LocationTracker
 {
+    static bool _waitingForBallie;
     public static void Poll()
     {
         foreach (var (roomId, collected, total) in GameBridge.RoomProgress())
@@ -35,6 +36,11 @@ public static class LocationTracker
             2 => fullPits >= ApClient.PitsRequired,
             _ => GameBridge.BallsTakenFromRooms() >= ApClient.GoalBalls,
         };
+        if (done && Ballie.InSeed && Ballie.RequiredForGoal && !Ballie.Received)
+        {
+            if (!_waitingForBallie) { _waitingForBallie = true; GameBridge.Notify("Goal reached, but Ballie hasn't arrived yet. The goal is sent once he does."); }
+            return;
+        }
         if (done)
         {
             st.GoalSent = true;

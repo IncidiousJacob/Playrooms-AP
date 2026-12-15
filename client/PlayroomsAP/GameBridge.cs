@@ -406,7 +406,26 @@ public static class GameBridge
 
     public static void GrantBonusBalls(int amount)
     {
-        GrantCash(amount);
+        if (Balls == null) { Plugin.Logger.LogWarning("Bonus Balls: game not ready"); return; }
+        try
+        {
+            int carried = Balls.CarriedBalls, cap = Balls.CarryCapacity, space = cap - carried;
+            if (space <= 0) { Notify("Bonus Balls: your pockets are already full!"); return; }
+            int add = (int)System.Math.Ceiling(space * 0.1);
+            var byColor = new System.Collections.Generic.Dictionary<int, int>();
+            for (int i = 0; i < add; i++)
+            {
+                int c = Balls.GetRandomColorIndex();
+                byColor[c] = byColor.TryGetValue(c, out var n) ? n + 1 : 1;
+            }
+            var tally = Balls._carriedColors;
+            foreach (var kv in byColor) tally.Add(kv.Key, kv.Value);
+            Balls._carriedBalls = carried + add;
+            try { Balls.OnCarriedBallsChanged?.Invoke(Balls.CarriedBalls, cap); } catch (System.Exception e) { Plugin.Logger.LogWarning("Bonus Balls HUD: " + e.Message); }
+            Plugin.Logger.LogInfo($"Bonus Balls: carried {carried} -> {Balls.CarriedBalls} of {cap} (tally {tally.Total})");
+            Notify($"Bonus Balls: +{add} balls!");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogError("Bonus Balls: " + e); }
     }
 
     static void SkipToNight()
@@ -445,12 +464,15 @@ public static class GameBridge
             case "lights_out":
                 SkipToNight();
                 break;
+            case "scare":
+                Scares.Trap();
+                break;
         }
     }
 
     static readonly System.Random Rng = new();
 
-    static UnityEngine.Color Hex(string hex)
+    internal static UnityEngine.Color Hex(string hex)
     {
         hex = hex.TrimStart('#');
         float C(int i) => System.Convert.ToInt32(hex.Substring(i, 2), 16) / 255f;
@@ -562,7 +584,15 @@ public static class GameBridge
         try
         {
             var want = ApClient.GameMode == 0 ? GameModeType.Cozy : GameModeType.Normal;
-            if (GameMode.Current == GameModeType.Hardcore) GameMode.Current = want;
+            var cur = GameMode.Current;
+            int saved = ApSaves.SavedMode(ApSaves.ActiveSlot);
+            var target = saved >= 0 ? (GameModeType)saved : cur;
+            if (target == GameModeType.Hardcore) target = want;
+            if (cur != target)
+            {
+                Plugin.Logger.LogInfo($"Game mode {cur} -> {target}");
+                GameMode.Current = target;
+            }
         }
         catch (Exception e) { Plugin.Logger.LogWarning("GameMode: " + e.Message); }
     }

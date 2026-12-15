@@ -95,10 +95,11 @@ public static class ApClient
             {
                 DeathLink = Session.CreateDeathLinkService();
                 DeathLink.EnableDeathLink();
-                DeathLink.OnDeathLinkReceived += d => RunOnMainThread(() => GameBridge.KillPlayer(d.Source));
+                DeathLink.OnDeathLinkReceived += d => RunOnMainThread(() => { if (ApSaves.OnMatchingSave) GameBridge.KillPlayer(d.Source); });
             }
+            Ballie.Reset();
             SaveState.Load(Session.RoomState.Seed, slot);
-            Status = "Connected. Start or load the save for this slot.";
+            Status = "Connected.";
         }
         catch (Exception e)
         {
@@ -120,6 +121,11 @@ public static class ApClient
         PriceScale = sd.TryGetValue("price_multiplier", out var pm) ? Convert.ToDouble(pm) : Convert.ToInt32(sd["price_scale"]) / 100.0;
         Palette = sd.TryGetValue("ball_palette", out var bp) ? ((JArray)bp).ToObject<List<string>>() : new List<string>();
         PaletteName = sd.TryGetValue("ball_palette_name", out var bpn) ? Convert.ToString(bpn) : "";
+        Ballie.RequiredForGoal = !sd.TryGetValue("ballie_required", out var br) || Convert.ToBoolean(br);
+        Equipment.Colors = sd.TryGetValue("equipment_colors", out var ec) ? ((JArray)ec).ToObject<List<string>>() : new List<string>();
+        Plugin.Logger.LogInfo(sd.ContainsKey("equipment_colors")
+            ? $"Equipment colours: {Equipment.Colors.Count} from the seed"
+            : "Equipment colours: the seed has none (generated with an apworld older than 0.4.2)");
         Plugin.Logger.LogInfo(sd.ContainsKey("ball_palette")
             ? $"Seed ball palette: {PaletteName} ({Palette.Count} colours)"
             : "Seed has no ball palette (generated with an older apworld)");
@@ -133,7 +139,7 @@ public static class ApClient
 
     public static void Check(string gameRef)
     {
-        if (!Connected || !Locations.TryGetValue(gameRef, out var id)) return;
+        if (!Connected || !ApSaves.OnMatchingSave || !Locations.TryGetValue(gameRef, out var id)) return;
         if (Session.Locations.AllLocationsChecked.Contains(id)) return;
         if (!_sent.Add((Session, id))) return;
         Plugin.Logger.LogInfo($"Check {gameRef}");
@@ -151,13 +157,13 @@ public static class ApClient
 
     public static void SendGoal()
     {
-        if (!Connected) return;
+        if (!Connected || !ApSaves.OnMatchingSave) return;
         Session.Socket.SendPacket(new StatusUpdatePacket { Status = ArchipelagoClientState.ClientGoal });
     }
 
     public static void SendDeath(string cause)
     {
-        if (DeathLink == null || ItemHandler.ApplyingDeath) return;
+        if (DeathLink == null || ItemHandler.ApplyingDeath || !ApSaves.OnMatchingSave) return;
         DeathLink.SendDeathLink(new DeathLink(SlotName, cause));
     }
 

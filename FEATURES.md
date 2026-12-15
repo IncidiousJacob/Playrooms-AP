@@ -11,8 +11,9 @@
 | **Ball Vents** | One per vent, such as Ball Vent (Backroom) or Ball Vent (Hotel 2) | Unlocks that vent. |
 | **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
 | **Furniture** | 14 pieces, such as Toy Block or Telescope | Filler. No effect in game. |
-| **Filler** | Cash Bundle (+250 cash), Bonus Balls (+100 cash), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
-| **Traps** | Butterfingers Trap, Lights Out Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. |
+| **Ballie** | Ballie | The mascot on the in-game computer. Until you receive him he doesn't appear at all: not on the desktop, not on the lock screen, and his Locker (costume program) is hidden. With *Ballie Required for Goal* on (default) he's progression and your goal is only sent once you have him; off, he's filler. |
+| **Filler** | Cash Bundle (+250 cash), Bonus Balls (fills 10% of the empty space in your carried balls, rounded up; the hand vacuum tank is untouched), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
+| **Traps** | Butterfingers Trap, Lights Out Trap, Scare Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. Scare Trap fires a scare event in the room you're in, preferring one you haven't seen yet (not in cozy mode). |
 
 ## Location types
 
@@ -66,3 +67,12 @@ the kept rooms can pay for everything.
 | Game Mode | cozy / normal |
 | Death Link | on / off |
 | Ball Palette | vanilla, random_theme, random_colors, or one of 20 named themes |
+| Equipment Colors | vanilla / random_colors / match_ball_palette. Recolours every robot vacuum, charging station, ball vacuum and the hand vacuum; each copy gets its own colour, fixed per seed. |
+| Ballie Required for Goal | on / off (default on) |
+
+## AP saves
+
+Each seed + slot gets its own save file, separate from the game's normal save slots (AP saves use slot 10000 and
+up, so they never collide with the normal slots or the seasonal event runs). Use the **Archipelago** button on the
+main menu to connect and then play, start, or copy in an AP save. While you're on a normal save the mod stays
+completely vanilla: it doesn't connect and doesn't send checks.

@@ -79,6 +79,10 @@ for _name, _ref in TRAPS.items():
     _add(_name, IC.trap, "Traps", _ref)
 FILLER["Ball Pick Up"] = "pickup:20"
 _add("Ball Pick Up", IC.filler, "Filler", "pickup:20")
+SCARE_TRAP = "Scare Trap"
+_add(SCARE_TRAP, IC.trap, "Traps", "trap:scare")
+BALLIE = "Ballie"
+_add(BALLIE, IC.progression, "Ballie", "ballie")
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}
