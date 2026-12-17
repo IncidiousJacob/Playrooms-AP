@@ -164,7 +164,8 @@ static class SkillPatches
         }
         Plugin.Logger.LogInfo($"Bought {skillId}:{n} for {price} (balance {had} -> {GameBridge.Cash()})");
         ApClient.Check($"skill:{skillId}:{n}");
-        GameBridge.Skills?.NotifyIfSkillListChanged(null);
+        try { var sk = GameBridge.Skills; if (sk != null && sk.Skills.ContainsKey(skillId)) sk.NotifyIfSkillListChanged(sk.Skills[skillId]); }
+        catch (Exception e) { Plugin.LogOnce("NotifyIfSkillListChanged: " + e.Message); }
         GameBridge.RefreshSkillWindows();
         return false;
     }
@@ -536,5 +537,21 @@ static class SkillButtonClick
             return false;
         }
         catch (Exception e) { Plugin.LogOnce("OnUpgradeClicked: " + e.Message); return true; }
+    }
+}
+
+[HarmonyPatch(typeof(TwoPixels.Windows95.Windows95SkillsWindow), nameof(TwoPixels.Windows95.Windows95SkillsWindow.OnSkillChanged))]
+static class SkillWindowShowsChecks
+{
+    static void Prefix(TwoPixels.Services.Skill.SkillDefinition skill, ref int level)
+    {
+        try
+        {
+            if (!ApClient.Connected) return;
+            var id = skill?.SkillId;
+            if (id == null || ApClient.IsVanillaSkill(id) || !SkillCosts.Levels.ContainsKey(id)) return;
+            level = SaveState.Current.Get(SaveState.Current.SkillChecks, id);
+        }
+        catch (Exception e) { Plugin.LogOnce("Skill window: " + e.Message); }
     }
 }

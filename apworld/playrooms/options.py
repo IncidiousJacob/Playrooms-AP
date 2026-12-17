@@ -10,12 +10,15 @@ class Goal(Choice):
     all_pits: fill all eight ball pits. (Pits fill in order, so this ends at the same moment as final_pit.)
     pit_count: fill the first X ball pits, see Pits Required.
     ball_percentage: collect X% of all balls from the rooms, see Ball Percentage.
+    ball_hunt: one ball in each of the seven rooms is replaced by a Rainbow Ball that slowly changes colour.
+               Collect the number set in Rainbow Balls Required. Each Rainbow Ball is also a check.
     """
     display_name = "Goal"
     option_final_pit = 0
     option_all_pits = 1
     option_pit_count = 2
     option_ball_percentage = 3
+    option_ball_hunt = 4
     default = 0
 
 
@@ -143,6 +146,14 @@ class BallPalette(Choice):
     option_toxic = 21
     option_vaporwave = 22
     default = 1
+
+
+class RainbowBallsRequired(Range):
+    """Ball Hunt goal: how many of the seven Rainbow Balls (one per room) you need to collect."""
+    display_name = "Rainbow Balls Required"
+    range_start = 1
+    range_end = 7
+    default = 5
 
 
 class BallieRequired(DefaultOnToggle):
@@ -318,6 +329,7 @@ class GameMode(Choice):
 class PlayroomsOptions(PerGameCommonOptions):
     goal: Goal
     ballie_required: BallieRequired
+    rainbow_balls_required: RainbowBallsRequired
     pits_required: PitsRequired
     ball_percentage: BallPercentage
     room_percent_step: RoomPercentStep
@@ -347,7 +359,7 @@ class PlayroomsOptions(PerGameCommonOptions):
 
 
 option_groups = [
-    OptionGroup("Goal", [Goal, PitsRequired, BallPercentage, BallieRequired]),
+    OptionGroup("Goal", [Goal, PitsRequired, BallPercentage, RainbowBallsRequired, BallieRequired]),
     OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems]),
     OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale,
                           SkillProgression]),

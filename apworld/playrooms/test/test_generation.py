@@ -141,3 +141,65 @@ class TestRoomTimeCopies(PlayroomsTestBase):
         self.assertEqual([copies[r] for r in order], [min(i + 1, 5) for i in range(len(order))])
         self.collect_all_but(["Progressive Longer Days"])
         self.assertFalse(self.can_reach_region(order[0]))
+
+
+class TestBallHunt(PlayroomsTestBase):
+    options = {"goal": "ball_hunt", "rainbow_balls_required": 5}
+
+    def test_rainbow_locations(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        rainbows = sorted(n for n in names if n.endswith(" Rainbow Ball"))
+        self.assertEqual(len(rainbows), 7)
+        self.assertEqual(len(self.world.kept_rooms), 7)
+
+    def test_backroom_rainbow_needs_crouch(self) -> None:
+        self.collect_all_but(["Crouch"])
+        self.assertFalse(self.can_reach_location("Backroom Rainbow Ball"))
+        self.assertTrue(self.can_reach_location("Playroom Rainbow Ball"))
+
+    def test_goal_needs_enough_rainbows(self) -> None:
+        self.collect_all_but(["Ballie"])
+        self.assertFalse(self.can_reach_location("Goal"))
+        self.collect_by_name(["Ballie"])
+        self.assertTrue(self.can_reach_location("Goal"))
+
+
+class TestBallHuntNoBallie(PlayroomsTestBase):
+    options = {"goal": "ball_hunt", "rainbow_balls_required": 7, "ballie_required": False}
+
+    def test_goal_without_ballie(self) -> None:
+        self.collect_all_but(["Ballie"])
+        self.assertTrue(self.can_reach_location("Goal"))
+
+
+class TestNoRainbowsOutsideBallHunt(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_no_rainbow_locations(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertFalse(any(n.endswith(" Rainbow Ball") for n in names))
+
+
+class TestRainbowScanner(PlayroomsTestBase):
+    options = {"goal": "ball_hunt", "rainbow_balls_required": 7}
+
+    def test_item_in_pool(self) -> None:
+        names = [i.name for i in self.multiworld.itempool if i.player == self.player]
+        self.assertEqual(names.count("Rainbow Scanner Mod"), 1)
+
+    def test_rooms_needing_the_mod(self) -> None:
+        self.collect_all_but(["Rainbow Scanner Mod"])
+        for room in ("Backroom", "Poolroom", "Office", "School", "Hotel"):
+            self.assertFalse(self.can_reach_location(f"{room} Rainbow Ball"), room)
+        for room in ("Playroom", "Waiting Area"):
+            self.assertTrue(self.can_reach_location(f"{room} Rainbow Ball"), room)
+        self.collect_by_name(["Rainbow Scanner Mod"])
+        self.assertTrue(self.can_reach_location("Hotel Rainbow Ball"))
+
+
+class TestNoRainbowScannerOutsideBallHunt(PlayroomsTestBase):
+    options = {"goal": "final_pit"}
+
+    def test_item_not_in_pool(self) -> None:
+        names = [i.name for i in self.multiworld.itempool if i.player == self.player]
+        self.assertNotIn("Rainbow Scanner Mod", names)

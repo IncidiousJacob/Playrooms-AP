@@ -241,7 +241,7 @@ public static class GameBridge
                     }
                 }
             }
-            if (changed > 0) { Plugin.Logger.LogInfo($"Scaled {changed} skill prices to {ApClient.PriceScale:P0}"); Skills.NotifyIfSkillListChanged(null); RefreshSkillWindows(); }
+            if (changed > 0) { Plugin.Logger.LogInfo($"Scaled {changed} skill prices to {ApClient.PriceScale:P0}"); RefreshSkillWindows(); }
         }
         catch (System.Exception e) { Plugin.Logger.LogWarning("Skill price scaling failed: " + e.Message); }
     }
@@ -532,7 +532,7 @@ public static class GameBridge
         var room = candidates[Rng.Next(candidates.Count)];
 
         var open = new List<BallSpot>();
-        foreach (var spot in room._ballSpots) if (spot != null && !spot.IsCollected) open.Add(spot);
+        foreach (var spot in room._ballSpots) if (spot != null && !spot.IsCollected && !RainbowHunt.IsRainbowSpot(room, spot)) open.Add(spot);
         for (int i = open.Count - 1; i > 0; i--) { int j = Rng.Next(i + 1); (open[i], open[j]) = (open[j], open[i]); }
 
         int cashBefore = Cash(), roomBefore = room.CollectedBallCount, moved = 0;

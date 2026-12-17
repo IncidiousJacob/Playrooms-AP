@@ -34,7 +34,11 @@ public static class ItemHandler
                 if (!ApClient.Items.TryGetValue(all[i].ItemId, out var gameRef)) continue;
                 counts[gameRef] = (counts.TryGetValue(gameRef, out var c) ? c : 0) + 1;
                 names[gameRef] = all[i].ItemName;
-                if (i >= st.ConsumedCount) ApplyOneShot(gameRef, all[i].ItemName);
+                if (i >= st.ConsumedCount)
+                {
+                    try { ApplyOneShot(gameRef, all[i].ItemName); }
+                    catch (System.Exception e) { Plugin.LogOnce($"Item {all[i].ItemName} ({gameRef}) failed and was skipped: {e.Message}"); }
+                }
             }
             if (all.Length > st.ConsumedCount) st.ConsumedCount = all.Length;
 
@@ -46,6 +50,11 @@ public static class ItemHandler
                 if (kind == "reward")
                 {
                     if (st.Rewards.Add(arg)) { GameBridge.ReevaluateRewards(); Plugin.Logger.LogInfo($"Applied {names[kv.Key]}"); }
+                    continue;
+                }
+                if (kind == "rainbowscanner")
+                {
+                    if (st.Get(st.Received, kv.Key) == 0) { st.Received[kv.Key] = 1; Plugin.Logger.LogInfo("Applied Rainbow Scanner Mod"); GameBridge.Notify("Rainbow Scanner Mod installed: the scanner now marks Rainbow Balls in gold."); }
                     continue;
                 }
                 if (kind == "ballie")

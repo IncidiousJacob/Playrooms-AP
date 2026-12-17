@@ -3,6 +3,7 @@ namespace PlayroomsAP;
 public static class LocationTracker
 {
     static bool _waitingForBallie;
+    public static int FullPits;
     public static void Poll()
     {
         foreach (var (roomId, collected, total) in GameBridge.RoomProgress())
@@ -21,6 +22,7 @@ public static class LocationTracker
             if (kv.Value.StartsWith("pit:")) fullPits++;
             ApClient.Check(kv.Value);
         }
+        FullPits = fullPits;
 
         foreach (var gameRef in ApClient.Locations.Keys)
         {
@@ -34,6 +36,7 @@ public static class LocationTracker
         {
             0 or 1 => fullPits >= 8,
             2 => fullPits >= ApClient.PitsRequired,
+            RainbowHunt.GoalId => RainbowHunt.Found() >= RainbowHunt.Required,
             _ => GameBridge.BallsTakenFromRooms() >= ApClient.GoalBalls,
         };
         if (done && Ballie.InSeed && Ballie.RequiredForGoal && !Ballie.Received)

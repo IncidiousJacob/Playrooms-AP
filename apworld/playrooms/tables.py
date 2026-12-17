@@ -83,6 +83,8 @@ SCARE_TRAP = "Scare Trap"
 _add(SCARE_TRAP, IC.trap, "Traps", "trap:scare")
 BALLIE = "Ballie"
 _add(BALLIE, IC.progression, "Ballie", "ballie")
+RAINBOW_SCANNER = "Rainbow Scanner Mod"
+_add(RAINBOW_SCANNER, IC.progression, "Ball Hunt", "rainbowscanner")
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}
@@ -107,6 +109,10 @@ class LocDef(NamedTuple):
 
 
 location_table: Dict[str, LocDef] = {}
+
+
+def rainbow_location(room: str) -> str:
+    return f"{room} Rainbow Ball"
 
 
 def room_pct_name(room: str, pct: int) -> str:
@@ -152,6 +158,8 @@ for cid, name, _ in PIT_WATCHERS:
     _add(f"Scare: {name}", "scare", "scare:" + cid, None, 0)
 for jid, name, room in JUMPSCARES:
     _add(f"Jumpscare: {name}", "jumpscare", "jump:" + jid, room, 0)
+for gid, disp, _, _ in ROOMS:
+    _add(rainbow_location(disp), "rainbow", "rainbow:" + gid, disp, 0)
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 

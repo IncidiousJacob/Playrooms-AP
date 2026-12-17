@@ -8,7 +8,7 @@ from worlds.AutoWorld import WebWorld, World
 from .data import (CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
                    ROOMS, SHOP, SKILLS, fixture_name,
                    SPARROWS, TOTAL_BALLS, VENTS, pit_location)
-from .tables import SCARE_TRAP, BALLIE
+from .tables import SCARE_TRAP, BALLIE, RAINBOW_SCANNER, rainbow_location
 from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, TRAPS, PlayroomsItem, classification, item_table,
                     skill_item)
 from .locations import (LOCATION_GROUPS, LOCATION_NAME_TO_ID, PlayroomsLocation, location_table, room_pct_name,
@@ -26,6 +26,9 @@ UNKNOWN_ROOM_CUES = {"scare:" + cid for cid, _, room in HORROR_CUES if room is N
 PIT_CUMULATIVE = [sum(p[2] for p in PITS[:i + 1]) for i in range(len(PITS))]
 BIG_ROOMS = {"Backroom", "Poolroom", "School", "Office"}
 UNPLACED_ROOM_KEYS = [k[1] for k in KEY_BOARD]
+
+
+RAINBOW_SCANNER_ROOMS = ("Backroom", "Poolroom", "Office", "School", "Hotel")
 
 
 class PlayroomsWeb(WebWorld):
@@ -99,6 +102,8 @@ class PlayroomsWorld(World):
             return PIT_CUMULATIVE[self.options.pits_required.value - 1]
         if goal == goal.option_ball_percentage:
             return math.ceil(TOTAL_BALLS * self.options.ball_percentage.value / 100)
+        if goal == goal.option_ball_hunt:
+            return TOTAL_BALLS
         return PIT_CUMULATIVE[-1]
 
     def _choose_rooms(self) -> None:
@@ -149,6 +154,8 @@ class PlayroomsWorld(World):
             return False
         if d.kind in ("room", "key"):
             return False
+        if d.kind == "rainbow":
+            return self.options.goal == self.options.goal.option_ball_hunt and d.room in self.kept_rooms
         if name in self.pit_cut_locations:
             return False
         if d.kind == "pit":
@@ -290,6 +297,8 @@ class PlayroomsWorld(World):
         if not self.options.ballie_required:
             ballie.classification = IC.filler
         pool.append(ballie)
+        if self.options.goal == self.options.goal.option_ball_hunt:
+            pool.append(self.create_item(RAINBOW_SCANNER))
         pool += [self.create_item("Ball Vacuum") for _ in range(self.options.ball_vacuum_count.value)]
         pool += [self.create_item("Charging Station") for _ in range(self.options.charging_station_count.value)]
         pool += [self.create_item("Robot Vacuum") for _ in range(self.robot_count)]
@@ -314,7 +323,7 @@ class PlayroomsWorld(World):
         slots = len(self.multiworld.get_unfilled_locations(self.player))
         if len(pool) > slots:
             drop = len(pool) - slots
-            pool.sort(key=lambda i: (3 if i.name == BALLIE else {IC.filler: 0, IC.useful: 1}.get(i.classification, 2),
+            pool.sort(key=lambda i: (3 if i.name in (BALLIE, RAINBOW_SCANNER) else {IC.filler: 0, IC.useful: 1}.get(i.classification, 2),
                                      self.random.random()))
             if pool[drop - 1].classification & IC.progression:
                 raise OptionError("Playrooms: not enough locations for the item pool; lower room_percent_step.")
@@ -425,8 +434,23 @@ class PlayroomsWorld(World):
                 continue
             set_(nxt, mw.get_location(prev, p).access_rule)
 
+        rainbow_locs = []
+        if self.options.goal == self.options.goal.option_ball_hunt:
+            for _, disp, _, _ in ROOMS:
+                name = rainbow_location(disp)
+                if name not in enabled:
+                    continue
+                if disp == "Backroom":
+                    set_(name, lambda s: s.has("Crouch", p))
+                if disp in RAINBOW_SCANNER_ROOMS:
+                    set_(name, lambda s: s.has_all(("Scanner", RAINBOW_SCANNER), p))
+                rainbow_locs.append(mw.get_location(name, p))
+
         goal = self.options.goal
-        if goal in (goal.option_final_pit, goal.option_all_pits):
+        if goal == goal.option_ball_hunt:
+            need_rainbows = self.options.rainbow_balls_required.value
+            goal_rule = lambda s: sum(1 for loc in rainbow_locs if loc.can_reach(s)) >= need_rainbows
+        elif goal in (goal.option_final_pit, goal.option_all_pits):
             goal_rule = self._pit_rule(len(PITS) - 1)
         elif goal == goal.option_pit_count:
             goal_rule = self._pit_rule(self.options.pits_required.value - 1)
@@ -457,6 +481,7 @@ class PlayroomsWorld(World):
             "ball_palette_name": self.palette_name,
             "equipment_colors": self.equipment_colors,
             "ballie_required": bool(self.options.ballie_required),
+            "rainbow_balls_required": self.options.rainbow_balls_required.value,
             "locations": {location_table[n].game_ref: location_table[n].id for n in sorted(enabled)},
             "items": {str(d.id): d.game_ref for d in item_table.values()},
         }

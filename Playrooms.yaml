@@ -6,12 +6,14 @@ game: Playrooms
 description: Playrooms Archipelago
 
 Playrooms:
-  # What finishes your game: final_pit | all_pits | pit_count | ball_percentage
+  # What finishes your game: final_pit | all_pits | pit_count | ball_percentage | ball_hunt
   goal: final_pit
   # For goal: pit_count - how many ball pits to fill (1-8)
   pits_required: 6
   # For goal: ball_percentage - percent of all balls to collect (1-100)
   ball_percentage: 75
+  # For goal: ball_hunt - how many of the seven Rainbow Balls (one per room) to collect (1-7)
+  rainbow_balls_required: 5
 
   # Each room sends a check every X% of its balls collected (1-100)
   room_percent_step: 10

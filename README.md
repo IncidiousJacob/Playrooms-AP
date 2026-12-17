@@ -1,11 +1,11 @@
 # Playrooms-AP
 An archipelago implementation for Playrooms
 
-Works with Playrooms 1.0.5 (the Christmas update) and earlier versions.
+Works with Playrooms 1.0.5 (the Christmas update) and its later patch, and with earlier versions. The Ball Hunt goal needs 1.0.5 or newer.
 
 Installing the mod
 
-Unzip Playrooms_AP_0.4.2.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
+Unzip Playrooms_AP_0.4.3.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
 Setting up the multiworld
@@ -21,9 +21,10 @@ Enter the server address and port (for example archipelago.gg:12345), your slot 
 Then pick Start new AP save, Play AP save, or Copy save N to bring an existing save into AP.
 Your AP save is kept separate from the normal save slots, and normal saves stay vanilla. Next time, Continue reconnects and loads your AP save.
 
-Updating from 0.4.1
+Updating from an earlier version
 
-Your existing AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
+Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_043.dll is left. Seeds made with an older apworld keep working, but new options (like the Ball Hunt goal) need a seed generated with the 0.4.3 apworld.
+Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
 
 Sending logs
 

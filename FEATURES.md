@@ -12,6 +12,7 @@
 | **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
 | **Furniture** | 14 pieces, such as Toy Block or Telescope | Filler. No effect in game. |
 | **Ballie** | Ballie | The mascot on the in-game computer. Until you receive him he doesn't appear at all: not on the desktop, not on the lock screen, and his Locker (costume program) is hidden. With *Ballie Required for Goal* on (default) he's progression and your goal is only sent once you have him; off, he's filler. |
+| **Rainbow Scanner Mod** | Rainbow Scanner Mod | Only with the *ball_hunt* goal (progression). Once received, the scanner outlines Rainbow Balls in gold and plays the shop's purchase sound when its wave reaches one. Needed (with the Scanner) for the Rainbow Balls in the Backroom, Poolroom, School, Office and Hotel. |
 | **Filler** | Cash Bundle (+250 cash), Bonus Balls (fills 10% of the empty space in your carried balls, rounded up; the hand vacuum tank is untouched), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
 | **Traps** | Butterfingers Trap, Lights Out Trap, Scare Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. Scare Trap fires a scare event in the room you're in, preferring one you haven't seen yet (not in cozy mode). |
 
@@ -26,6 +27,7 @@
 | **Ball vents** | 9 | Unlock a ball vent. |
 | **Day clocks** | 9 | Unlock a day clock. |
 | **Furniture finds** | 14 | Pick up a furniture collectable. |
+| **Rainbow Balls** | 7 | Pick up a room's Rainbow Ball. Only with the *ball_hunt* goal. |
 | **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. |
 | **Jumpscares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
 | **Horror cues** | 89 | The first time each smaller horror event happens (81 events plus 8 ball pit watchers). Only with *Scaresanity*. |
@@ -44,6 +46,9 @@ the kept rooms can pay for everything.
 | **all_pits** | You fill all 8 ball pits. |
 | **pit_count** | You fill the first *Pits Required* ball pits (1–8, default 6). |
 | **ball_percentage** | You collect *Ball Percentage* % of all balls from the rooms (1–100, default 75). |
+| **ball_hunt** | You pick up *Rainbow Balls Required* Rainbow Balls (1–7, default 5). One ball in each of the seven rooms is a Rainbow Ball that slowly cycles through colours; its spot is fixed per seed, and every room stays in the seed. A toast tells you when you enter a room whose Rainbow Ball you haven't found. Needs Playrooms 1.0.5 or newer. |
+
+If *Ballie Required for Goal* is on, every goal also needs Ballie.
 
 ## Other yaml options
 
@@ -69,6 +74,17 @@ the kept rooms can pay for everything.
 | Ball Palette | vanilla, random_theme, random_colors, or one of 20 named themes |
 | Equipment Colors | vanilla / random_colors / match_ball_palette. Recolours every robot vacuum, charging station, ball vacuum and the hand vacuum; each copy gets its own colour, fixed per seed. |
 | Ballie Required for Goal | on / off (default on) |
+
+## archipelago.exe
+
+While you're connected on an AP save, the in-game computer has an **archipelago.exe** program (desktop icon and
+Start menu entry). Its tabs show:
+
+- **Goal:** your goal, a progress bar, items received, locations checked, Ballie and (for Ball Hunt) which rooms'
+  Rainbow Balls you've found.
+- **Rooms:** which rooms you have access to and how much of each is cleaned.
+- **Equipment:** tools and upgrades received, plus how many vents, clocks and furniture pieces you have.
+- **Skills:** levels received for every randomized skill.
 
 ## AP saves
 
