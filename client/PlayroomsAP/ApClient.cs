@@ -122,6 +122,7 @@ public static class ApClient
         PriceScale = sd.TryGetValue("price_multiplier", out var pm) ? Convert.ToDouble(pm) : Convert.ToInt32(sd["price_scale"]) / 100.0;
         Palette = sd.TryGetValue("ball_palette", out var bp) ? ((JArray)bp).ToObject<List<string>>() : new List<string>();
         PaletteName = sd.TryGetValue("ball_palette_name", out var bpn) ? Convert.ToString(bpn) : "";
+        HotelLocks.Enabled = sd.TryGetValue("hotel_room_locks", out var hrl) && Convert.ToBoolean(hrl);
         RainbowHunt.Required = sd.TryGetValue("rainbow_balls_required", out var rbr) ? Convert.ToInt32(rbr) : 5;
         Ballie.RequiredForGoal = !sd.TryGetValue("ballie_required", out var br) || Convert.ToBoolean(br);
         Equipment.Colors = sd.TryGetValue("equipment_colors", out var ec) ? ((JArray)ec).ToObject<List<string>>() : new List<string>();

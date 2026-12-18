@@ -310,7 +310,16 @@ public static class ArchipelagoExe
             l.AppendLine($"{room}: {Got(Count(counts, re) > 0)}{Pct(room)}");
         }
         _left.text = l.ToString();
-        _right.text = "";
+        var r = new StringBuilder();
+        int hotelKeys = ApClient.Items.Values.Count(v => v.StartsWith("hotelkey:"));
+        if (hotelKeys > 0)
+        {
+            int held = HotelLocks.KeysHeld();
+            r.AppendLine($"<b>Hotel room keys</b>: {held} / {hotelKeys}");
+            int cleaned = ApClient.Locations.Keys.Count(k => k.StartsWith("hotelroom:") && ApClient.IsChecked(k));
+            r.AppendLine($"Hotel rooms cleaned: {cleaned} / {hotelKeys}");
+        }
+        _right.text = r.ToString();
     }
 
     static void EquipmentTab(Dictionary<string, int> counts)

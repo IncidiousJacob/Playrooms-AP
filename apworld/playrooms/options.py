@@ -148,6 +148,13 @@ class BallPalette(Choice):
     default = 1
 
 
+class HotelRoomLocks(DefaultOnToggle):
+    """Locks the door of each of the Hotel's 56 rooms. Each room has a key item named after its door number
+    (Hotel Room 684 Key), and a "Hotel: Clean Room 684" check for picking up every ball in it. The hallways and
+    lobby only need Hotel Access."""
+    display_name = "Hotel Room Locks"
+
+
 class RainbowBallsRequired(Range):
     """Ball Hunt goal: how many of the seven Rainbow Balls (one per room) you need to collect."""
     display_name = "Rainbow Balls Required"
@@ -340,6 +347,7 @@ class PlayroomsOptions(PerGameCommonOptions):
     ball_palette: BallPalette
     equipment_colors: EquipmentColors
     sparrowsanity: Sparrowsanity
+    hotel_room_locks: HotelRoomLocks
     scaresanity: Scaresanity
     scare_items: ScareItems
     ball_vacuum_count: BallVacuumCount
@@ -360,7 +368,7 @@ class PlayroomsOptions(PerGameCommonOptions):
 
 option_groups = [
     OptionGroup("Goal", [Goal, PitsRequired, BallPercentage, RainbowBallsRequired, BallieRequired]),
-    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems]),
+    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems, HotelRoomLocks]),
     OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale,
                           SkillProgression]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,

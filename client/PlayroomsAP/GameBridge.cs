@@ -532,7 +532,7 @@ public static class GameBridge
         var room = candidates[Rng.Next(candidates.Count)];
 
         var open = new List<BallSpot>();
-        foreach (var spot in room._ballSpots) if (spot != null && !spot.IsCollected && !RainbowHunt.IsRainbowSpot(room, spot)) open.Add(spot);
+        foreach (var spot in room._ballSpots) if (spot != null && !spot.IsCollected && !RainbowHunt.IsRainbowSpot(room, spot) && !HotelLocks.IsLockedSpot(room, spot)) open.Add(spot);
         for (int i = open.Count - 1; i > 0; i--) { int j = Rng.Next(i + 1); (open[i], open[j]) = (open[j], open[i]); }
 
         int cashBefore = Cash(), roomBefore = room.CollectedBallCount, moved = 0;
