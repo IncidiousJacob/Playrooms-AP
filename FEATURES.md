@@ -73,7 +73,7 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Trap Percentage | 0–100 (default 10) |
 | Filler weights | Cash Bundle, Bonus Balls, Buff, Ball Pick Up |
 | Game Mode | cozy / normal |
-| Death Link | on / off |
+| Death Link | on / off. A death from another player turns the lights out (like the Lights Out Trap). You send one when you get caught in normal mode, or in cozy mode when you are locked out of the office at night and sent back (once per night). |
 | Ball Palette | vanilla, random_theme, random_colors, or one of 20 named themes |
 | Equipment Colors | vanilla / random_colors / match_ball_palette. Recolours every robot vacuum, charging station, ball vacuum and the hand vacuum; each copy gets its own colour, fixed per seed. |
 | Ballie Required for Goal | on / off (default on) |

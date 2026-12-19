@@ -39,7 +39,10 @@ public static class Ballie
     static float _next;
     static bool _logged;
 
-    public static void Reset() { _hidden.Clear(); _received = false; _nextCheck = 0; _logged = false; _next = 0; }
+    static readonly List<GameObject> _helpers = new();
+    static float _nextSearch;
+
+    public static void Reset() { _hidden.Clear(); _helpers.Clear(); _received = false; _nextCheck = 0; _logged = false; _next = 0; _nextSearch = 0; }
 
     public static void Tick()
     {
@@ -49,8 +52,15 @@ public static class Ballie
         try
         {
             bool hide = Hidden;
-            foreach (var h in UnityEngine.Object.FindObjectsOfType<Win95Helper>(true)) Set(h.gameObject, hide);
-            foreach (var h in UnityEngine.Object.FindObjectsOfType<Win95LockHelper>(true)) Set(h.gameObject, hide);
+            if (!hide && _hidden.Count == 0) return;
+            if (Time.unscaledTime >= _nextSearch)
+            {
+                _nextSearch = Time.unscaledTime + 10f;
+                _helpers.Clear();
+                foreach (var h in UnityEngine.Object.FindObjectsOfType<Win95Helper>(true)) _helpers.Add(h.gameObject);
+                foreach (var h in UnityEngine.Object.FindObjectsOfType<Win95LockHelper>(true)) _helpers.Add(h.gameObject);
+            }
+            foreach (var go in _helpers) if (go != null) Set(go, hide);
             if (hide && !_logged) { _logged = true; Plugin.Logger.LogInfo("Ballie is hidden until his item arrives"); }
         }
         catch (Exception e) { Plugin.LogOnce("Ballie: " + e.Message); }

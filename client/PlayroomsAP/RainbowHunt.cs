@@ -51,6 +51,9 @@ public static class RainbowHunt
         return n;
     }
 
+    public static int SpotIndexFor(string roomId) =>
+        Active && roomId != null && SaveState.Current.RainbowSpots.TryGetValue(roomId, out var i) ? i : -1;
+
     public static bool IsRainbowSpot(RoomObject room, BallSpot spot) =>
         Active && room != null && spot != null && SaveState.Current.RainbowSpots.TryGetValue(room.RoomId ?? "", out var i)
         && spot.SpotIndex == i;

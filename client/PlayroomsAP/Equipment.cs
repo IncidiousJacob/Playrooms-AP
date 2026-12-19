@@ -24,7 +24,7 @@ public static class Equipment
     {
         if (Colors.Count == 0 || !ApSaves.OnMatchingSave) return;
         if (Time.unscaledTime < _next) return;
-        _next = Time.unscaledTime + 3f;
+        _next = Time.unscaledTime + 10f;
         var key = string.Join(",", Colors);
         if (key != _key) { _key = key; _done.Clear(); }
         try
@@ -46,15 +46,29 @@ public static class Equipment
     static GameObject _hand;
     static float _nextHandSearch;
 
+    static bool HasHandVacuum()
+    {
+        try
+        {
+            foreach (var it in ApClient.Session.Items.AllItemsReceived)
+                if (ApClient.Items.TryGetValue(it.ItemId, out var r) && r == "tool:tool_handvac") return true;
+            return !ApClient.Items.ContainsValue("tool:tool_handvac");
+        }
+        catch { return true; }
+    }
+
     static GameObject FindHand()
     {
         if (_hand != null) return _hand;
         if (Time.unscaledTime < _nextHandSearch) return null;
-        _nextHandSearch = Time.unscaledTime + 20f;
+        _nextHandSearch = Time.unscaledTime + 60f;
+        if (!HasHandVacuum()) return null;
         Transform best = null;
         foreach (var t in UnityEngine.Object.FindObjectsOfType<Transform>(true))
         {
-            var n = t.name.Replace(" ", "").Replace("_", "");
+            var raw = t.name;
+            if (raw.IndexOf("hand", StringComparison.OrdinalIgnoreCase) < 0) continue;
+            var n = raw.Replace(" ", "").Replace("_", "");
             if (n.IndexOf("handvac", StringComparison.OrdinalIgnoreCase) < 0) continue;
             if (t.GetComponentInParent<RobotVacuum>(true) != null || t.GetComponentInParent<VacuumDevice>(true) != null) continue;
             if (t.GetComponentsInChildren<MeshRenderer>(true).Length == 0 && t.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length == 0) continue;

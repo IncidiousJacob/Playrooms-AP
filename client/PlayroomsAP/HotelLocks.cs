@@ -32,6 +32,8 @@ public static class HotelLocks
 
     public static bool Active => Enabled && ApClient.Connected && HotelRooms.Active != null;
 
+    public static bool HotelUnknown => Enabled && ApClient.Connected && (HotelRooms.Active == null || _rooms.Count == 0);
+
     public static void Reset()
     {
         _keys.Clear();
@@ -76,19 +78,29 @@ public static class HotelLocks
         try { return HotelRooms.Active.GetNumber(it); } catch { return -1; }
     }
 
+    public static HashSet<System.IntPtr> LockedSpotsFor(string roomId)
+    {
+        if (!Active || roomId != "Room_Hotel") return null;
+        Rebuild();
+        RefreshLocked();
+        return _lockedSpots;
+    }
+
+    static void RefreshLocked()
+    {
+        int held = KeysHeld() * 100003 + _rooms.Count;
+        if (held == _lockedFor) return;
+        _lockedFor = held;
+        _lockedSpots.Clear();
+        foreach (var r in _rooms)
+            if (!HasKey(r.Key))
+                foreach (var s in r.Spots) _lockedSpots.Add(s.Pointer);
+    }
+
     public static bool IsLockedSpot(RoomObject room, BallSpot spot)
     {
         if (!Active || room == null || spot == null || room.RoomId != "Room_Hotel") return false;
-        Rebuild();
-        int held = KeysHeld() * 100003 + _rooms.Count;
-        if (held != _lockedFor)
-        {
-            _lockedFor = held;
-            _lockedSpots.Clear();
-            foreach (var r in _rooms)
-                if (!HasKey(r.Key))
-                    foreach (var s in r.Spots) _lockedSpots.Add(s.Pointer);
-        }
+        RefreshLocked();
         return _lockedSpots.Contains(spot.Pointer);
     }
 
@@ -135,8 +147,12 @@ public static class HotelLocks
         return null;
     }
 
+    static float _nextLayoutCheck;
+
     static void Rebuild()
     {
+        if (_rooms.Count > 0 && Time.unscaledTime < _nextLayoutCheck) return;
+        _nextLayoutCheck = Time.unscaledTime + 5f;
         var hr = HotelRooms.Active;
         string layout;
         try { layout = hr.AppliedDay.ToString(); } catch { layout = "?"; }

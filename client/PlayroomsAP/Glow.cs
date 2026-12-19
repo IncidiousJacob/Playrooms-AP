@@ -23,7 +23,7 @@ static class Glow
     {
         if (!Plugin.GlowEnabled.Value || !ApClient.Connected || !GameBridge.InGame) { ClearAll(); return; }
         float now = Time.unscaledTime;
-        if (now >= _nextScan) { _nextScan = now + 3f; Rescan(); }
+        if (now >= _nextScan) { _nextScan = now + 15f; Rescan(); }
 
         var cam = Camera.main;
         if (cam == null) return;

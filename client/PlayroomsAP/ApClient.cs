@@ -95,7 +95,7 @@ public static class ApClient
             {
                 DeathLink = Session.CreateDeathLinkService();
                 DeathLink.EnableDeathLink();
-                DeathLink.OnDeathLinkReceived += d => RunOnMainThread(() => { if (ApSaves.OnMatchingSave) GameBridge.KillPlayer(d.Source); });
+                DeathLink.OnDeathLinkReceived += d => RunOnMainThread(() => { if (ApSaves.OnMatchingSave) GameBridge.ReceiveDeath(d.Source); });
             }
             Ballie.Reset();
             RainbowHunt.Reset();

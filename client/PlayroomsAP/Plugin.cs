@@ -177,11 +177,10 @@ public static class ApDriver
             ArchipelagoExe.Reset();
             HotelLocks.Reset();
             GameBridge.ReapplySkillTemplates();
-            try { ScareDump.Run(); } catch (System.Exception e) { Plugin.LogOnce("Scare survey: " + e.Message); }
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
             _nextMaps = now + 15f;
         }
-        if (_loadAt < 0 && GameBridge.InGame && now >= _nextMaps) { _nextMaps = now + 15f; GameBridge.RebuildMaps(); try { ScareDump.Run(); } catch (System.Exception e) { Plugin.LogOnce("Scare survey: " + e.Message); } }
+        if (_loadAt < 0 && GameBridge.InGame && now >= _nextMaps) { _nextMaps = now + 15f; GameBridge.RebuildMaps(); }
     }
 
     public static void Tick()

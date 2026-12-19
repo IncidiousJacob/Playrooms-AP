@@ -5,7 +5,7 @@ Works with Playrooms 1.0.5 (the Christmas update) and its later patch, and with 
 
 Installing the mod
 
-Unzip Playrooms_AP_0.4.4-RC.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
+Unzip Playrooms_AP_0.4.4-RC2.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
 Setting up the multiworld

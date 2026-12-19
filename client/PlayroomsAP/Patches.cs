@@ -289,25 +289,10 @@ static class DeathPatches
 {
     static MethodBase TargetMethod() => AccessTools.Method(typeof(EnemyService), "TriggerDeathFlow");
 
-    static EnemyService _service;
-
     static void Postfix(EnemyService __instance)
     {
-        _service = __instance;
-        if (!ItemHandler.ApplyingDeath) ApClient.SendDeath($"{ApClient.SlotName} got caught in the Playrooms.");
-    }
-
-    public static void Kill()
-    {
-        var m = (MethodInfo)TargetMethod();
-        var svc = _service;
-        if (m == null || svc == null) { Plugin.Logger.LogWarning("DeathLink: no EnemyService yet"); return; }
-        var args = m.GetParameters().Select(p => p.HasDefaultValue ? p.DefaultValue :
-            p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null).ToArray();
-        ItemHandler.ApplyingDeath = true;
-        try { m.Invoke(svc, args); }
-        catch (Exception e) { Plugin.Logger.LogWarning("DeathLink kill failed: " + e.Message); }
-        finally { ItemHandler.ApplyingDeath = false; }
+        if (GameBridge.IsCozy) return;
+        ApClient.SendDeath($"{ApClient.SlotName} got caught in the Playrooms.");
     }
 }
 
@@ -553,5 +538,39 @@ static class SkillWindowShowsChecks
             level = SaveState.Current.Get(SaveState.Current.SkillChecks, id);
         }
         catch (Exception e) { Plugin.LogOnce("Skill window: " + e.Message); }
+    }
+}
+
+[HarmonyPatch]
+static class CozyDeathPatches
+{
+    static int _sentForDay = int.MinValue;
+
+    static IEnumerable<MethodBase> TargetMethods()
+    {
+        var t = typeof(TwoPixels.Helper.PlayerTeleport);
+        foreach (var name in new[] { "Move", "MoveTo" })
+        {
+            var m = AccessTools.Method(t, name);
+            if (m != null) yield return m;
+        }
+    }
+
+    static void Postfix(MethodBase __originalMethod)
+    {
+        try
+        {
+            if (!GameBridge.IsCozy || ApClient.DeathLink == null || !ApSaves.OnMatchingSave) return;
+            var d = GameBridge.DayTime;
+            if (d == null) return;
+            var phase = d.CurrentDayTime;
+            Plugin.Logger.LogInfo($"Cozy teleport ({__originalMethod.Name}) during {phase}{(d.IsTransitioning ? " (transitioning)" : "")}, day {d.CurrentDay}");
+            if (phase != TwoPixels.DayTime.DayTimeType.Night) return;
+            if (_sentForDay == d.CurrentDay) return;
+            _sentForDay = d.CurrentDay;
+            ApClient.SendDeath($"{ApClient.SlotName} got locked out of the office.");
+            Plugin.Logger.LogInfo("DeathLink sent: locked out in cozy mode");
+        }
+        catch (Exception e) { Plugin.LogOnce("Cozy DeathLink: " + e.Message); }
     }
 }

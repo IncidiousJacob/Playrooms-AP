@@ -428,7 +428,7 @@ public static class GameBridge
         catch (System.Exception e) { Plugin.Logger.LogError("Bonus Balls: " + e); }
     }
 
-    static void SkipToNight()
+    static void SkipToNight(string toast = "Lights Out! Night is falling.")
     {
         var d = DayTime;
         if (d == null) { Plugin.Logger.LogWarning("Lights Out: day service not found"); return; }
@@ -448,7 +448,7 @@ public static class GameBridge
                 d.EnterPhase(TwoPixels.DayTime.DayTimeService.CyclePhase.ToNight, new Il2CppSystem.Nullable<TwoPixels.DayTime.DayTimeType>(TwoPixels.DayTime.DayTimeType.Night));
                 Plugin.Logger.LogInfo("Lights Out: forced the switch to night");
             }
-            Notify("Lights Out! Night is falling.");
+            Notify(toast);
         }
         catch (System.Exception e) { Plugin.Logger.LogWarning("Lights Out failed: " + e.Message); }
     }
@@ -527,13 +527,31 @@ public static class GameBridge
     {
         if (Rooms?.Rooms == null || Balls == null) { Plugin.Logger.LogWarning("Ball Pick Up: game not ready"); return; }
         var candidates = new List<TwoPixels.Room.RoomObject>();
-        foreach (var r in Rooms.Rooms) if (r != null && r.CollectedBallCount < r.TotalBallCount) candidates.Add(r);
+        bool skipHotel = HotelLocks.HotelUnknown;
+        foreach (var r in Rooms.Rooms)
+            if (r != null && r.CollectedBallCount < r.TotalBallCount && !(skipHotel && r.RoomId == "Room_Hotel")) candidates.Add(r);
         if (candidates.Count == 0) { Toasts.Add("Ball Pick Up", "Every room is already empty"); return; }
         var room = candidates[Rng.Next(candidates.Count)];
 
+        string roomId = room.RoomId;
+        int rainbow = RainbowHunt.SpotIndexFor(roomId);
+        var locked = HotelLocks.LockedSpotsFor(roomId);
+        var all = room._ballSpots;
+        bool Usable(BallSpot s) => s != null && !s.IsCollected && s.SpotIndex != rainbow && (locked == null || !locked.Contains(s.Pointer));
         var open = new List<BallSpot>();
-        foreach (var spot in room._ballSpots) if (spot != null && !spot.IsCollected && !RainbowHunt.IsRainbowSpot(room, spot) && !HotelLocks.IsLockedSpot(room, spot)) open.Add(spot);
-        for (int i = open.Count - 1; i > 0; i--) { int j = Rng.Next(i + 1); (open[i], open[j]) = (open[j], open[i]); }
+        var taken = new HashSet<int>();
+        for (int tries = 0; tries < 4000 && open.Count < count && all.Length > 0; tries++)
+        {
+            int i = Rng.Next(all.Length);
+            if (!taken.Add(i)) continue;
+            if (Usable(all[i])) open.Add(all[i]);
+        }
+        if (open.Count < count)
+        {
+            open.Clear();
+            foreach (var spot in all) if (Usable(spot)) open.Add(spot);
+            for (int i = open.Count - 1; i > 0; i--) { int j = Rng.Next(i + 1); (open[i], open[j]) = (open[j], open[i]); }
+        }
 
         int cashBefore = Cash(), roomBefore = room.CollectedBallCount, moved = 0;
         var pit = Balls.GetDeliveryTargetPit();
@@ -597,10 +615,18 @@ public static class GameBridge
         catch (Exception e) { Plugin.Logger.LogWarning("GameMode: " + e.Message); }
     }
 
-    public static void KillPlayer(string source)
+    public static bool IsCozy
     {
-        Notify($"DeathLink: {source} died");
-        DeathPatches.Kill();
+        get { try { return GameMode.Current == GameModeType.Cozy; } catch { return ApClient.GameMode == 0; } }
+    }
+
+    public static void ReceiveDeath(string source)
+    {
+        Plugin.Logger.LogInfo($"DeathLink from {source}: lights out");
+        var d = DayTime;
+        bool day = d != null && d.CurrentDayTime == TwoPixels.DayTime.DayTimeType.Day && !d.IsTransitioning;
+        if (day) SkipToNight($"DeathLink: {source} died. Lights out!");
+        else Notify($"DeathLink: {source} died (it's already dark).");
     }
 
     public static void Notify(string text) => Toasts.Add("Archipelago", text);
