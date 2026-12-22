@@ -257,7 +257,7 @@ public static class ArchipelagoExe
             case 0: name = "Fill the final ball pit"; cur = LocationTracker.FullPits; max = 8; break;
             case 1: name = "Fill every ball pit"; cur = LocationTracker.FullPits; max = 8; break;
             case 2: name = $"Fill {ApClient.PitsRequired} ball pits"; cur = LocationTracker.FullPits; max = ApClient.PitsRequired; break;
-            case RainbowHunt.GoalId: name = $"Ball Hunt: find {RainbowHunt.Required} Rainbow Balls"; cur = RainbowHunt.Found(); max = RainbowHunt.Required; break;
+            case RainbowHunt.GoalId: name = $"Rainbow Hunt: find {RainbowHunt.Required} Rainbow Balls"; cur = RainbowHunt.Found(); max = RainbowHunt.Required; break;
             default: name = "Collect balls from the rooms"; cur = GameBridge.BallsTakenFromRooms(); max = ApClient.GoalBalls; break;
         }
         max = Mathf.Max(1, max);
@@ -281,6 +281,18 @@ public static class ArchipelagoExe
             {
                 bool found = st.RainbowFound.Contains(id) || ApClient.IsChecked(RainbowHunt.Ref(id));
                 r.AppendLine($"{room}: " + (found ? "<color=#007A00>found</color>" : "-"));
+            }
+        }
+        int schoolKeys = ApClient.Items.Values.Count(v => v.StartsWith("schoolkey:"));
+        if (schoolKeys > 0)
+        {
+            r.AppendLine();
+            r.AppendLine("<b>Classrooms</b>");
+            foreach (var (obj, label) in new[] { ("Classroom_1", "Near Entrance"), ("Classroom_3", "Near Ball Vent"), ("Classroom_2", "Projector") })
+            {
+                bool key = SchoolLocks.HasKey(obj);
+                bool clean = ApClient.IsChecked("schoolroom:" + obj);
+                r.AppendLine($"{label}: {Got(key)}" + (clean ? " (cleaned)" : ""));
             }
         }
         _right.text = r.ToString();

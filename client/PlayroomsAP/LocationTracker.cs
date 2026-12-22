@@ -3,6 +3,8 @@ namespace PlayroomsAP;
 public static class LocationTracker
 {
     static bool _waitingForBallie;
+    static readonly System.Collections.Generic.HashSet<string> HotelSparrows = new()
+        { "find:sparrow_01", "find:sparrow_05", "find:sparrow_09", "find:sparrow_20" };
     public static int FullPits;
     public static void Poll()
     {
@@ -20,6 +22,15 @@ public static class LocationTracker
             if (!(kv.Value.StartsWith("pit:") || kv.Value.StartsWith("find:"))) continue;
             if (GameBridge.GetStatistic(kv.Key) <= 0) continue;
             if (kv.Value.StartsWith("pit:")) fullPits++;
+            if (HotelLocks.Enabled && HotelSparrows.Contains(kv.Value))
+            {
+                if (SaveState.Current.NoCheckToasts.Add(kv.Value))
+                {
+                    SaveState.Save();
+                    GameBridge.Notify("Hotel sparrows have no checks while Hotel Room Locks is on.");
+                }
+                continue;
+            }
             ApClient.Check(kv.Value);
         }
         FullPits = fullPits;

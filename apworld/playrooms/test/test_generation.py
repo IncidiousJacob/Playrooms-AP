@@ -116,8 +116,33 @@ class TestEarlySparrows(PlayroomsTestBase):
     def test_sparrows_reachable_from_start(self) -> None:
         state = self.multiworld.get_all_state(False)
         state = type(state)(self.multiworld)
-        for name in ("Find Sparrow 04", "Find Sparrow 13"):
-            self.assertTrue(self.multiworld.get_location(name, self.player).can_reach(state), name)
+        self.assertTrue(self.multiworld.get_location("Find Sparrow 13", self.player).can_reach(state))
+        self.assertFalse(self.multiworld.get_location("Find Sparrow 04", self.player).can_reach(state))
+
+
+class TestCollectableRooms(PlayroomsTestBase):
+    options = {"goal": "all_pits", "sparrowsanity": True}
+
+    def test_collectables_need_their_rooms(self) -> None:
+        from ..data import FINDS, SPARROWS
+        for gid, name, room in FINDS:
+            self.assertIsNotNone(room, name)
+        for gid, room in SPARROWS:
+            self.assertIsNotNone(room, gid)
+
+    def test_sparrow_04_needs_pit_6(self) -> None:
+        from .. import PIT_SPARROWS
+        self.assertIn("Find Sparrow 04", PIT_SPARROWS)
+        self.assertTrue(self.multiworld.get_location("Find Sparrow 04", self.player).can_reach(
+            self.multiworld.get_all_state(False)))
+
+
+class TestSparrow04CutWithPit6(PlayroomsTestBase):
+    options = {"goal": "pit_count", "pits_required": 3, "sparrowsanity": True}
+
+    def test_sparrow_04_removed(self) -> None:
+        names = {l.name for l in self.multiworld.get_locations(self.player)}
+        self.assertNotIn("Find Sparrow 04", names)
 
 
 class TestBackroomCrouch(PlayroomsTestBase):
@@ -144,7 +169,7 @@ class TestRoomTimeCopies(PlayroomsTestBase):
 
 
 class TestBallHunt(PlayroomsTestBase):
-    options = {"goal": "ball_hunt", "rainbow_balls_required": 5}
+    options = {"goal": "rainbow_hunt", "rainbow_balls_required": 5}
 
     def test_rainbow_locations(self) -> None:
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
@@ -165,7 +190,7 @@ class TestBallHunt(PlayroomsTestBase):
 
 
 class TestBallHuntNoBallie(PlayroomsTestBase):
-    options = {"goal": "ball_hunt", "rainbow_balls_required": 7, "ballie_required": False}
+    options = {"goal": "rainbow_hunt", "rainbow_balls_required": 7, "ballie_required": False}
 
     def test_goal_without_ballie(self) -> None:
         self.collect_all_but(["Ballie"])
@@ -181,7 +206,7 @@ class TestNoRainbowsOutsideBallHunt(PlayroomsTestBase):
 
 
 class TestRainbowScanner(PlayroomsTestBase):
-    options = {"goal": "ball_hunt", "rainbow_balls_required": 7}
+    options = {"goal": "rainbow_hunt", "rainbow_balls_required": 7}
 
     def test_item_in_pool(self) -> None:
         names = [i.name for i in self.multiworld.itempool if i.player == self.player]
@@ -224,7 +249,7 @@ class TestRoomVentsFor100(PlayroomsTestBase):
 
 
 class TestHotelCrouch(PlayroomsTestBase):
-    options = {"goal": "ball_hunt", "room_percent_step": 5}
+    options = {"goal": "rainbow_hunt", "room_percent_step": 5}
 
     def test_hotel_above_95_needs_crouch(self) -> None:
         self.collect_all_but(["Crouch"])
@@ -247,7 +272,7 @@ class TestTelevisionCrouch(PlayroomsTestBase):
 
 
 class TestHotelLocks(PlayroomsTestBase):
-    options = {"goal": "ball_hunt", "room_percent_step": 5}
+    options = {"goal": "rainbow_hunt", "room_percent_step": 5}
 
     def test_keys_and_checks(self) -> None:
         names = [i.name for i in self.multiworld.itempool if i.player == self.player]
@@ -286,3 +311,117 @@ class TestHotelLocksOff(PlayroomsTestBase):
     def test_no_keys(self) -> None:
         names = [i.name for i in self.multiworld.itempool if i.player == self.player]
         self.assertFalse(any(n.startswith("Hotel Room ") for n in names))
+
+
+class TestSchoolLocks(PlayroomsTestBase):
+    options = {"goal": "rainbow_hunt", "room_percent_step": 5}
+
+    def test_keys_and_checks(self) -> None:
+        names = [i.name for i in self.multiworld.itempool if i.player == self.player]
+        for key in ("Classroom Near Entrance Key", "Classroom Near Ball Vent Key", "Projector Classroom Key"):
+            self.assertEqual(names.count(key), 1)
+
+    def test_classroom_needs_key(self) -> None:
+        self.collect_all_but(["Projector Classroom Key"])
+        self.assertFalse(self.can_reach_location("School: Clean Projector Classroom"))
+        self.assertTrue(self.can_reach_location("School: Clean Classroom Near Entrance"))
+        self.assertFalse(self.can_reach_location("School Rainbow Ball"))
+        self.assertFalse(self.can_reach_location("School 100% Collected"))
+        self.collect_by_name(["Projector Classroom Key"])
+        self.assertTrue(self.can_reach_location("School: Clean Projector Classroom"))
+        self.assertTrue(self.can_reach_location("School 100% Collected"))
+
+    def test_hallways_only(self) -> None:
+        self.collect_all_but(["Classroom Near Entrance Key", "Classroom Near Ball Vent Key", "Projector Classroom Key"])
+        self.assertTrue(self.can_reach_location("School 65% Collected"))
+        self.assertFalse(self.can_reach_location("School 70% Collected"))
+
+
+class TestHotelSparrowsWithLocks(PlayroomsTestBase):
+    options = {"sparrowsanity": True, "hotel_room_locks": True}
+
+    def test_hotel_sparrows_removed(self) -> None:
+        if "Hotel" not in self.world.kept_rooms:
+            return
+        names = {l.name for l in self.multiworld.get_locations(self.player)}
+        for n in ("01", "05", "09", "20"):
+            self.assertNotIn(f"Find Sparrow {n}", names)
+        self.assertIn("Find Sparrow 02", names)
+
+
+class TestHotelSparrowsWithoutLocks(PlayroomsTestBase):
+    options = {"sparrowsanity": True, "hotel_room_locks": False}
+
+    def test_hotel_sparrows_kept(self) -> None:
+        if "Hotel" not in self.world.kept_rooms:
+            return
+        names = {l.name for l in self.multiworld.get_locations(self.player)}
+        self.assertIn("Find Sparrow 20", names)
+
+
+class TestNoCoffeeFruitSkillChecks(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_coffee_fruit_skill_locations_removed(self) -> None:
+        names = {l.name for l in self.multiworld.get_locations(self.player)}
+        for n in names:
+            for skill in ("Coffee Strong Brew", "Coffee Special Blend", "Fruit Fresh Picked", "Fruit Mixed Basket"):
+                self.assertFalse(n.startswith(f"Skills: {skill} "), n)
+        items = {i.name for i in self.multiworld.itempool if i.player == self.player}
+        self.assertTrue(any("Coffee" in i for i in items))
+
+
+class TestSculptureNeedsHotelKeys(PlayroomsTestBase):
+    options = {"hotel_room_locks": True}
+
+    def test_sculpture_needs_all_keys(self) -> None:
+        if "Hotel" not in self.world.kept_rooms:
+            return
+        from ..data import HOTEL_ROOMS, hotel_key_item
+        state = self.multiworld.get_all_state(False)
+        loc = self.multiworld.get_location("Find Abstract Sculpture", self.player)
+        self.assertTrue(loc.can_reach(state))
+        key = hotel_key_item(HOTEL_ROOMS[0][1])
+        state.remove(next(i for i in self.multiworld.itempool if i.player == self.player and i.name == key))
+        self.assertFalse(loc.can_reach(state))
+
+
+class TestLeftPoolLock(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_telescope_and_pool_need_unlock(self) -> None:
+        if "Poolroom" not in self.world.kept_rooms:
+            return
+        from ..data import LEFT_POOL_UNLOCK
+        self.assertIn(LEFT_POOL_UNLOCK, {i.name for i in self.multiworld.itempool if i.player == self.player})
+        self.assertTrue(self.world.fill_slot_data()["left_pool_lock"])
+        state = self.multiworld.get_all_state(False)
+        tele = self.multiworld.get_location("Find Telescope", self.player)
+        self.assertTrue(tele.can_reach(state))
+        state.remove(next(i for i in self.multiworld.itempool if i.player == self.player and i.name == LEFT_POOL_UNLOCK))
+        self.assertFalse(tele.can_reach(state))
+
+
+class TestLeftPoolPercent(PlayroomsTestBase):
+    options = {"goal": "all_pits", "room_percent_step": 10}
+
+    def test_poolroom_90_needs_left_unlock(self) -> None:
+        if "Poolroom" not in self.world.kept_rooms:
+            return
+        from ..data import LEFT_POOL_UNLOCK
+        from ..locations import room_pct_name
+        state = self.multiworld.get_all_state(False)
+        state.remove(next(i for i in self.multiworld.itempool if i.player == self.player and i.name == LEFT_POOL_UNLOCK))
+        self.assertTrue(self.multiworld.get_location(room_pct_name("Poolroom", 80), self.player).can_reach(state))
+        self.assertFalse(self.multiworld.get_location(room_pct_name("Poolroom", 90), self.player).can_reach(state))
+
+    def test_open_poolroom_share(self) -> None:
+        if "Poolroom" not in self.world.kept_rooms:
+            return
+        from ..data import POOL_AREAS
+        from ..locations import room_pct_name
+        state = self.multiworld.get_all_state(False)
+        for item, _ in POOL_AREAS:
+            state.remove(next(i for i in self.multiworld.itempool if i.player == self.player and i.name == item))
+        self.assertTrue(self.multiworld.get_location(room_pct_name("Poolroom", 40), self.player).can_reach(state))
+        self.assertFalse(self.multiworld.get_location(room_pct_name("Poolroom", 50), self.player).can_reach(state))

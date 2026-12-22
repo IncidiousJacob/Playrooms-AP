@@ -2,7 +2,7 @@ from typing import Dict, List, NamedTuple, Optional
 
 from enum import IntFlag
 
-from .data import CLOCKS, FINDS, HOTEL_ROOMS, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item
+from .data import CLOCKS, FINDS, HOTEL_ROOMS, SCHOOL_CLASSROOMS, school_clean_location, school_key_item, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item, LEFT_POOL_UNLOCK, CENTRE_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK
 
 GAME = "Playrooms"
 ITEM_BASE = 0x504C_0000
@@ -84,9 +84,15 @@ _add(SCARE_TRAP, IC.trap, "Traps", "trap:scare")
 BALLIE = "Ballie"
 _add(BALLIE, IC.progression, "Ballie", "ballie")
 RAINBOW_SCANNER = "Rainbow Scanner Mod"
-_add(RAINBOW_SCANNER, IC.progression, "Ball Hunt", "rainbowscanner")
+_add(RAINBOW_SCANNER, IC.progression, "Rainbow Hunt", "rainbowscanner")
 for _key, _num, _ in HOTEL_ROOMS:
     _add(hotel_key_item(_num), IC.progression, "Hotel Room Keys", "hotelkey:" + _key)
+for _obj, _name, _ in SCHOOL_CLASSROOMS:
+    _add(school_key_item(_name), IC.progression, "Classroom Keys", "schoolkey:" + _obj)
+
+_add(LEFT_POOL_UNLOCK, IC.progression, "Poolroom", "poollock:left")
+_add(CENTRE_POOL_UNLOCK, IC.progression, "Poolroom", "poollock:centre")
+_add(UPPER_HALLWAY_UNLOCK, IC.progression, "Poolroom", "poollock:upper")
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}
@@ -164,6 +170,8 @@ for gid, disp, _, _ in ROOMS:
     _add(rainbow_location(disp), "rainbow", "rainbow:" + gid, disp, 0)
 for _key, _num, _ in HOTEL_ROOMS:
     _add(hotel_clean_location(_num), "hotelroom", "hotelroom:" + _key, "Hotel", 0)
+for _obj, _name, _ in SCHOOL_CLASSROOMS:
+    _add(school_clean_location(_name), "schoolroom", "schoolroom:" + _obj, "School", 0)
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 

@@ -24,6 +24,7 @@ public class SaveState
     public bool GoalSent;
     public Dictionary<string, int> RainbowSpots = new();
     public HashSet<string> RainbowFound = new();
+    public HashSet<string> NoCheckToasts = new();
     public List<TimedBuff> Buffs = new();
 
     public static SaveState Current = new();

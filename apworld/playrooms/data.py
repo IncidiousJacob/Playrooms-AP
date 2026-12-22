@@ -459,27 +459,27 @@ def fixture_name(kind: str, gid: str, room: str) -> str:
 FINDS = [
     ("armchair", "Armchair", "Poolroom"),
     ("bookshelf", "Bookshelf", "Waiting Area"),
-    ("coffee_table", "Coffee Table", "Waiting Area"),
-    ("copper_icosahedron", "Copper Icosahedron", None),
-    ("couch_three_seat", "Three-Seat Couch", None),
+    ("coffee_table", "Coffee Table", "Backroom"),
+    ("copper_icosahedron", "Copper Icosahedron", "School"),
+    ("couch_three_seat", "Three-Seat Couch", "Backroom"),
     ("feeding_bowl", "Feeding Bowl", "Office"),
-    ("gramophone", "Gramophone", None),
+    ("gramophone", "Gramophone", "Waiting Area"),
     ("plant_desk", "Desk Plant", "Office"),
     ("plant_tall", "Tall Plant", "Office"),
     ("sculpture", "Abstract Sculpture", "Hotel"),
     ("telescope", "Telescope", "Poolroom"),
     ("toy_cube", "Toy Block", "Playroom"),
     ("tv", "Television", "Hotel"),
-    ("wall_clock", "Wall Clock", "Poolroom"),
+    ("wall_clock", "Wall Clock", "School"),
 ]
 SPARROWS = [
     ("sparrow_01", "Hotel"), ("sparrow_02", "Playroom"), ("sparrow_03", "Waiting Area"),
     ("sparrow_04", "Playroom"), ("sparrow_05", "Hotel"), ("sparrow_06", "Office"),
     ("sparrow_07", "Office"), ("sparrow_08", "Office"), ("sparrow_09", "Hotel"),
     ("sparrow_10", "Backroom"), ("sparrow_11", "Backroom"), ("sparrow_12", "Poolroom"),
-    ("sparrow_13", "Playroom"), ("sparrow_14", "School"), ("sparrow_15", None),
+    ("sparrow_13", "Playroom"), ("sparrow_14", "School"), ("sparrow_15", "School"),
     ("sparrow_16", "Waiting Area"), ("sparrow_18", "Backroom"), ("sparrow_19", "Poolroom"),
-    ("sparrow_20", "Hotel"), ("sparrow_21", None),
+    ("sparrow_20", "Hotel"), ("sparrow_21", "School"),
 ]
 
 CATEGORY_TOOL = {
@@ -590,6 +590,16 @@ JUMPSCARES = [
 ]
 
 
+LEFT_POOL_UNLOCK = "Poolroom: Left Pool Unlock"
+CENTRE_POOL_UNLOCK = "Poolroom: Centre Pool Unlock"
+POOL_TOTAL_BALLS = 30000
+POOL_LEFT_BALLS = 5066
+POOL_CENTRE_BALLS = 2843
+UPPER_HALLWAY_UNLOCK = "Poolroom: Upper Hallway Unlock"
+POOL_UPPER_BALLS = 8956
+POOL_AREAS = ((LEFT_POOL_UNLOCK, POOL_LEFT_BALLS), (CENTRE_POOL_UNLOCK, POOL_CENTRE_BALLS),
+              (UPPER_HALLWAY_UNLOCK, POOL_UPPER_BALLS))
+
 HOTEL_ROOMS = [
     ("01_01", 684, 7487),
     ("01_02", 541, 0),
@@ -659,3 +669,20 @@ def hotel_key_item(number: int) -> str:
 
 def hotel_clean_location(number: int) -> str:
     return f"Hotel: Clean Room {number}"
+
+
+SCHOOL_CLASSROOMS = [
+    ("Classroom_1", "Classroom Near Entrance", 3092),
+    ("Classroom_3", "Classroom Near Ball Vent", 3030),
+    ("Classroom_2", "Projector Classroom", 4777),
+]
+SCHOOL_TOTAL_BALLS = 42000
+SCHOOL_HALLWAY_BALLS = 28327 - 500
+
+
+def school_key_item(name: str) -> str:
+    return f"{name} Key"
+
+
+def school_clean_location(name: str) -> str:
+    return f"School: Clean {name}"

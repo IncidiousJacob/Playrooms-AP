@@ -8,12 +8,14 @@
 | **Tools** | Flashlight, Push Broom, Ball Vacuum (up to 3), Hand Vacuum, Scanner, Charging Station (up to 3), Robot Vacuum (up to 8) | Gives you the tool, the same as buying it in shop.exe. |
 | **Pit rewards** | Sprint, Coffee Machine, Crouch, Fruit Basket | The rewards the game normally gives for filling ball pits. Crouch is needed for Backroom checks above 80%, Hotel checks above 95%, the Television and Hotel room 16. |
 | **Hotel Room Keys** | 56, named after the door number, such as Hotel Room 684 Key | Only with *Hotel Room Locks* on (default). Opens that hotel room's door. |
-| **Skill upgrades** | 44 *Progressive* skills, such as Progressive Ball Magnet or Progressive Hand Vacuum Suction Power | Each copy raises that skill by one level (214 levels in total). |
+| **Classroom Keys** | Classroom Near Entrance Key, Classroom Near Ball Vent Key, Projector Classroom Key | Only with *School Classroom Locks* on (default). Opens that classroom's door. |
+| **Poolroom unlocks** | Poolroom: Left Pool Unlock, Poolroom: Centre Pool Unlock, Poolroom: Upper Hallway Unlock | Removes the invisible walls around that part of the Poolroom. |
+| **Skill upgrades** | 44 *Progressive* skills, such as Progressive Ball Magnet or Progressive Hand Vacuum Suction Power | Each copy raises that skill by one level (214 levels in total). The coffee and fruit skills only come from these items. |
 | **Ball Vents** | One per vent, such as Ball Vent (Backroom) or Ball Vent (Hotel 2) | Unlocks that vent. |
 | **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
 | **Furniture** | 14 pieces, such as Toy Block or Telescope | Filler. No effect in game. |
 | **Ballie** | Ballie | The mascot on the in-game computer. Until you receive him he doesn't appear at all: not on the desktop, not on the lock screen, and his Locker (costume program) is hidden. With *Ballie Required for Goal* on (default) he's progression and your goal is only sent once you have him; off, he's filler. |
-| **Rainbow Scanner Mod** | Rainbow Scanner Mod | Only with the *ball_hunt* goal (progression). Once received, the scanner outlines Rainbow Balls in gold and plays the shop's purchase sound when its wave reaches one. Needed (with the Scanner) for the Rainbow Balls in the Backroom, Poolroom, School, Office and Hotel. |
+| **Rainbow Scanner Mod** | Rainbow Scanner Mod | Only with the *rainbow_hunt* goal (progression). Once received, the scanner outlines Rainbow Balls in gold and plays the shop's purchase sound when its wave reaches one. Needed (with the Scanner) for the Rainbow Balls in the Backroom, Poolroom, School, Office and Hotel. |
 | **Filler** | Cash Bundle (+250 cash), Bonus Balls (fills 10% of the empty space in your carried balls, rounded up; the hand vacuum tank is untouched), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
 | **Traps** | Butterfingers Trap, Lights Out Trap, Scare Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. Scare Trap fires a scare event in the room you're in, preferring one you haven't seen yet (not in cozy mode). |
 
@@ -24,13 +26,14 @@
 | **Room %** | 10 per room by default (100 ÷ *Room Percent Step*) | Collect each step of a room's balls (10%, 20% … 100% by default). |
 | **Ball pits** | Up to 8 | Fill a ball pit. |
 | **shop.exe** | 18 | Buy each tool copy in the in-game shop. |
-| **skills.exe** | 214 | Buy each level of each skill. |
+| **skills.exe** | Up to 214 | Buy each level of each skill. The four coffee and fruit skills (Coffee Strong Brew, Coffee Special Blend, Fruit Fresh Picked, Fruit Mixed Basket) have no checks. |
 | **Ball vents** | 9 | Unlock a ball vent. |
 | **Day clocks** | 9 | Unlock a day clock. |
 | **Furniture finds** | 14 | Pick up a furniture collectable. |
 | **Hotel rooms** | 56 | *Hotel: Clean Room N*: pick up every ball in that hotel room. Needs its key. Only with *Hotel Room Locks* on. |
-| **Rainbow Balls** | 7 | Pick up a room's Rainbow Ball. Only with the *ball_hunt* goal. |
-| **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. |
+| **Classrooms** | 3 | *School: Clean [Classroom]*: pick up every ball in that classroom. Needs its key. Only with *School Classroom Locks* on. |
+| **Rainbow Balls** | 7 | Pick up a room's Rainbow Ball. Only with the *rainbow_hunt* goal. |
+| **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. With *Hotel Room Locks* on, the 4 Hotel sparrows have no checks (a toast says so when you catch one). |
 | **Jumpscares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
 | **Horror cues** | 89 | The first time each smaller horror event happens (81 events plus 8 ball pit watchers). Only with *Scaresanity*. |
 
@@ -48,7 +51,7 @@ the kept rooms can pay for everything.
 | **all_pits** | You fill all 8 ball pits. |
 | **pit_count** | You fill the first *Pits Required* ball pits (1–8, default 6). |
 | **ball_percentage** | You collect *Ball Percentage* % of all balls from the rooms (1–100, default 75). |
-| **ball_hunt** | You pick up *Rainbow Balls Required* Rainbow Balls (1–7, default 5). One ball in each of the seven rooms is a Rainbow Ball that slowly cycles through colours; its spot is fixed per seed, and every room stays in the seed. A toast tells you when you enter a room whose Rainbow Ball you haven't found. Needs Playrooms 1.0.5 or newer. |
+| **rainbow_hunt** | You pick up *Rainbow Balls Required* Rainbow Balls (1–7, default 5). One ball in each of the seven rooms is a Rainbow Ball that slowly cycles through colours; it uses the Christmas event's rainbow ball look, its spot is fixed per seed, and every room stays in the seed. A toast tells you when you enter a room whose Rainbow Ball you haven't found. Needs Playrooms 1.0.5 or newer. |
 
 If *Ballie Required for Goal* is on, every goal also needs Ballie.
 
@@ -59,6 +62,7 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Room Percent Step | 1–100 (default 10) |
 | Sparrowsanity | on / off |
 | Hotel Room Locks | on (default) / off. Locks the Hotel's 56 room doors behind key items and adds a Clean Room check per room. |
+| School Classroom Locks | on (default) / off. Locks the School's 3 classroom doors behind key items and adds a Clean check per classroom. |
 | Scaresanity | off / jumpscares / horror_cues / both (never in cozy mode) |
 | Scare Items | filler_only / any_item. Scares are random, so any_item can leave players stuck. |
 | Skill Progression | vanilla (normal strength) / boosted (each level re-adds all earlier levels) |
@@ -83,7 +87,13 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 - A room's 100% check needs every Ball Vent in that room (Waiting Area 1, Backroom 1, Poolroom 1, School 1, Office 1, Hotel 4).
 - Crouch is needed for Backroom checks above 80%, Hotel checks above 95%, the Television, and Hotel room 16 (which holds it).
 - With Hotel Room Locks, about a third of the Hotel's balls are in hallways and the lobby and only need Hotel Access;
-  Hotel % checks above that need keys to rooms holding enough balls. The Hotel Rainbow Ball (Ball Hunt) needs every room key.
+  Hotel % checks above that need keys to rooms holding enough balls. The Hotel Rainbow Ball (Rainbow Hunt) and the
+  Abstract Sculpture need every room key.
+- With School Classroom Locks, School % checks past the hallways need classroom keys. The School Rainbow Ball needs all
+  three, and Sparrow 15 needs the Projector Classroom Key.
+- The Poolroom's open part holds 13,135 of its 30,000 balls; the left pool (5,066 balls, the Telescope), centre pool
+  (2,843) and upper hallway (8,956, the Armchair) each need their unlock. Poolroom % checks count balls the same way.
+- Every collectable needs its room. The Three-Seat Couch (Backroom) needs Crouch, and Sparrow 4 needs Ball Pit 6 filled.
 
 ## Hotel Room Locks
 
@@ -92,14 +102,26 @@ arrives; a locked door rattles and shows which key it needs. The Hotel swaps its
 number, the lock and the room's balls all move together, so a key always opens the same room. archipelago.exe shows
 how many hotel keys you have and how many hotel rooms you've cleaned.
 
+## School Classroom Locks
+
+The School's three classrooms (near the entrance, near the ball vent, and the projector classroom) each have a door.
+With *School Classroom Locks* on, those doors stay shut until their key arrives, and a locked door rattles and shows
+which key it needs. archipelago.exe lists the classroom keys you have and the classrooms you've cleaned.
+
+## Poolroom pools
+
+Invisible walls close off the Poolroom's left pool, centre pool and upper hallway. Each set of walls disappears when
+its unlock item arrives. The walls stop balls as well as you; Ball Pick Up skips balls in closed areas, and the
+Poolroom Rainbow Ball never lands in one.
+
 ## archipelago.exe
 
 While you're connected on an AP save, the in-game computer has an **archipelago.exe** program (desktop icon and
 Start menu entry). Its tabs show:
 
-- **Goal:** your goal, a progress bar, items received, locations checked, Ballie and (for Ball Hunt) which rooms'
+- **Goal:** your goal, a progress bar, items received, locations checked, Ballie and (for Rainbow Hunt) which rooms'
   Rainbow Balls you've found.
-- **Rooms:** which rooms you have access to and how much of each is cleaned.
+- **Rooms:** which rooms you have access to and how much of each is cleaned, plus hotel and classroom keys.
 - **Equipment:** tools and upgrades received, plus how many vents, clocks and furniture pieces you have.
 - **Skills:** levels received for every randomized skill.
 

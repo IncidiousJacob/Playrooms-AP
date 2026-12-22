@@ -176,6 +176,8 @@ public static class ApDriver
             RainbowHunt.Reset();
             ArchipelagoExe.Reset();
             HotelLocks.Reset();
+            SchoolLocks.Reset();
+            PoolLocks.Reset();
             GameBridge.ReapplySkillTemplates();
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
             _nextMaps = now + 15f;
@@ -211,6 +213,8 @@ public static class ApDriver
         try { RainbowHunt.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ball Hunt: " + e.Message); }
         try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
         try { HotelLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Hotel locks: " + e.Message); }
+        try { PoolLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Pool locks: " + e.Message); }
+        try { SchoolLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("School locks: " + e.Message); }
         try { Buffs.Update(); } catch (System.Exception e) { Plugin.LogOnce("Buffs: " + e.Message); }
         if (now < _nextPoll) return;
         _nextPoll = now + 1f;

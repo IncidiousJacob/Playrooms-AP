@@ -6,16 +6,18 @@ game: Playrooms
 description: Playrooms Archipelago
 
 Playrooms:
-  # What finishes your game: final_pit | all_pits | pit_count | ball_percentage | ball_hunt
+  # What finishes your game: final_pit | all_pits | pit_count | ball_percentage | rainbow_hunt
   goal: final_pit
   # For goal: pit_count - how many ball pits to fill (1-8)
   pits_required: 6
   # For goal: ball_percentage - percent of all balls to collect (1-100)
   ball_percentage: 75
-  # For goal: ball_hunt - how many of the seven Rainbow Balls (one per room) to collect (1-7)
+  # For goal: rainbow_hunt - how many of the seven Rainbow Balls (one per room) to collect (1-7)
   rainbow_balls_required: 5
   # Lock the Hotel's 56 room doors behind key items, with a Clean Room check per room
   hotel_room_locks: true
+  # Lock the School's 3 classroom doors behind key items, with a Clean check per classroom
+  school_classroom_locks: true
 
   # Each room sends a check every X% of its balls collected (1-100)
   room_percent_step: 10
@@ -31,7 +33,7 @@ Playrooms:
 
   # Pits need any 3 hand upgrades. Only the rooms your goal needs are in the seed (plus one extra).
 
-  # Finding each sparrow sends a check
+  # Finding each sparrow sends a check (the 4 Hotel sparrows have none while hotel_room_locks is on)
   sparrowsanity: false
   # Horror events send checks: off | jumpscares (6) | horror_cues (89) | both. Never in cozy mode.
   scaresanity: off
