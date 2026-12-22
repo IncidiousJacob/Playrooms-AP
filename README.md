@@ -28,9 +28,7 @@ Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots aut
 
 Sending logs
 
-Close the game, then double-click Collect AP Logs.cmd in your Playrooms folder.
-It saves one PlayroomsAP_report_<date>.txt file next to Playrooms.exe. Send that file with your bug report.
-
+Please send the Logoutput.log located in the bepinex folder in you games local files folder with any bug reports, it greatly helps narrow down the cause.
 Credits
 
 Built on BepInEx 6.0.0-be.793 (bleeding edge build #793, IL2CPP x64: https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip) and Il2CppInterop (https://github.com/BepInEx/Il2CppInterop), with HarmonyX, Archipelago.MultiClient.Net and Newtonsoft.Json.
