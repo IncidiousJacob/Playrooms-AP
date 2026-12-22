@@ -6,7 +6,8 @@
 |---|---|---|
 | **Room Access** | Waiting Area, Backroom, Poolroom, School, Office and Hotel Access | Opens that room's door. The key board in the Playroom sells nothing. |
 | **Tools** | Flashlight, Push Broom, Ball Vacuum (up to 3), Hand Vacuum, Scanner, Charging Station (up to 3), Robot Vacuum (up to 8) | Gives you the tool, the same as buying it in shop.exe. |
-| **Pit rewards** | Sprint, Coffee Machine, Crouch, Fruit Basket | The rewards the game normally gives for filling ball pits. Crouch is needed for Backroom checks above 80%. |
+| **Pit rewards** | Sprint, Coffee Machine, Crouch, Fruit Basket | The rewards the game normally gives for filling ball pits. Crouch is needed for Backroom checks above 80%, Hotel checks above 95%, the Television and Hotel room 16. |
+| **Hotel Room Keys** | 56, named after the door number, such as Hotel Room 684 Key | Only with *Hotel Room Locks* on (default). Opens that hotel room's door. |
 | **Skill upgrades** | 44 *Progressive* skills, such as Progressive Ball Magnet or Progressive Hand Vacuum Suction Power | Each copy raises that skill by one level (214 levels in total). |
 | **Ball Vents** | One per vent, such as Ball Vent (Backroom) or Ball Vent (Hotel 2) | Unlocks that vent. |
 | **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
@@ -27,6 +28,7 @@
 | **Ball vents** | 9 | Unlock a ball vent. |
 | **Day clocks** | 9 | Unlock a day clock. |
 | **Furniture finds** | 14 | Pick up a furniture collectable. |
+| **Hotel rooms** | 56 | *Hotel: Clean Room N*: pick up every ball in that hotel room. Needs its key. Only with *Hotel Room Locks* on. |
 | **Rainbow Balls** | 7 | Pick up a room's Rainbow Ball. Only with the *ball_hunt* goal. |
 | **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. |
 | **Jumpscares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
@@ -56,6 +58,7 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 |---|---|
 | Room Percent Step | 1–100 (default 10) |
 | Sparrowsanity | on / off |
+| Hotel Room Locks | on (default) / off. Locks the Hotel's 56 room doors behind key items and adds a Clean Room check per room. |
 | Scaresanity | off / jumpscares / horror_cues / both (never in cozy mode) |
 | Scare Items | filler_only / any_item. Scares are random, so any_item can leave players stuck. |
 | Skill Progression | vanilla (normal strength) / boosted (each level re-adds all earlier levels) |
@@ -70,10 +73,24 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Trap Percentage | 0–100 (default 10) |
 | Filler weights | Cash Bundle, Bonus Balls, Buff, Ball Pick Up |
 | Game Mode | cozy / normal |
-| Death Link | on / off |
+| Death Link | on / off. A death from another player turns the lights out (like the Lights Out Trap). You send one when you get caught in normal mode, or in cozy mode when you are locked out of the office at night and sent back (once per night). |
 | Ball Palette | vanilla, random_theme, random_colors, or one of 20 named themes |
 | Equipment Colors | vanilla / random_colors / match_ball_palette. Recolours every robot vacuum, charging station, ball vacuum and the hand vacuum; each copy gets its own colour, fixed per seed. |
 | Ballie Required for Goal | on / off (default on) |
+
+## Logic details
+
+- A room's 100% check needs every Ball Vent in that room (Waiting Area 1, Backroom 1, Poolroom 1, School 1, Office 1, Hotel 4).
+- Crouch is needed for Backroom checks above 80%, Hotel checks above 95%, the Television, and Hotel room 16 (which holds it).
+- With Hotel Room Locks, about a third of the Hotel's balls are in hallways and the lobby and only need Hotel Access;
+  Hotel % checks above that need keys to rooms holding enough balls. The Hotel Rainbow Ball (Ball Hunt) needs every room key.
+
+## Hotel Room Locks
+
+Each of the Hotel's 56 rooms has its own door. With *Hotel Room Locks* on, those doors stay shut until their key
+arrives; a locked door rattles and shows which key it needs. The Hotel swaps its rooms every morning, and the door
+number, the lock and the room's balls all move together, so a key always opens the same room. archipelago.exe shows
+how many hotel keys you have and how many hotel rooms you've cleaned.
 
 ## archipelago.exe
 

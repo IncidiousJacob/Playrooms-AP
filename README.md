@@ -5,7 +5,7 @@ Works with Playrooms 1.0.5 (the Christmas update) and its later patch, and with 
 
 Installing the mod
 
-Unzip Playrooms_AP_0.4.3.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
+Unzip Playrooms_AP_0.4.4-RC2.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
 Setting up the multiworld
@@ -23,7 +23,7 @@ Your AP save is kept separate from the normal save slots, and normal saves stay 
 
 Updating from an earlier version
 
-Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_043.dll is left. Seeds made with an older apworld keep working, but new options (like the Ball Hunt goal) need a seed generated with the 0.4.3 apworld.
+Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_044.dll is left. Seeds made with an older apworld keep working, but new options (like the Ball Hunt goal) need a seed generated with the matching apworld.
 Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
 
 Sending logs

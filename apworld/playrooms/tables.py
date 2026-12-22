@@ -2,7 +2,7 @@ from typing import Dict, List, NamedTuple, Optional
 
 from enum import IntFlag
 
-from .data import CLOCKS, FINDS, KEY_BOARD, SKILLS, VENTS, fixture_name
+from .data import CLOCKS, FINDS, HOTEL_ROOMS, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item
 
 GAME = "Playrooms"
 ITEM_BASE = 0x504C_0000
@@ -85,6 +85,8 @@ BALLIE = "Ballie"
 _add(BALLIE, IC.progression, "Ballie", "ballie")
 RAINBOW_SCANNER = "Rainbow Scanner Mod"
 _add(RAINBOW_SCANNER, IC.progression, "Ball Hunt", "rainbowscanner")
+for _key, _num, _ in HOTEL_ROOMS:
+    _add(hotel_key_item(_num), IC.progression, "Hotel Room Keys", "hotelkey:" + _key)
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}
@@ -160,6 +162,8 @@ for jid, name, room in JUMPSCARES:
     _add(f"Jumpscare: {name}", "jumpscare", "jump:" + jid, room, 0)
 for gid, disp, _, _ in ROOMS:
     _add(rainbow_location(disp), "rainbow", "rainbow:" + gid, disp, 0)
+for _key, _num, _ in HOTEL_ROOMS:
+    _add(hotel_clean_location(_num), "hotelroom", "hotelroom:" + _key, "Hotel", 0)
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 

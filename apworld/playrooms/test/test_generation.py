@@ -203,3 +203,86 @@ class TestNoRainbowScannerOutsideBallHunt(PlayroomsTestBase):
     def test_item_not_in_pool(self) -> None:
         names = [i.name for i in self.multiworld.itempool if i.player == self.player]
         self.assertNotIn("Rainbow Scanner Mod", names)
+
+
+class TestRoomVentsFor100(PlayroomsTestBase):
+    options = {"goal": "all_pits", "room_percent_step": 25}
+
+    def test_hotel_100_needs_all_vents(self) -> None:
+        vents = ["Ball Vent (Hotel 1)", "Ball Vent (Hotel 2)", "Ball Vent (Hotel 3)", "Ball Vent (Hotel 4)"]
+        self.collect_all_but(vents)
+        self.assertFalse(self.can_reach_location("Hotel 100% Collected"))
+        self.assertTrue(self.can_reach_location("Hotel 75% Collected"))
+        self.collect_by_name(vents[:3])
+        self.assertFalse(self.can_reach_location("Hotel 100% Collected"))
+        self.collect_by_name(vents[3:])
+        self.assertTrue(self.can_reach_location("Hotel 100% Collected"))
+
+    def test_playroom_has_no_vents(self) -> None:
+        self.collect_all_but([n for n in self.world.item_name_to_id if n.startswith("Ball Vent")])
+        self.assertTrue(self.can_reach_location("Playroom 100% Collected"))
+
+
+class TestHotelCrouch(PlayroomsTestBase):
+    options = {"goal": "ball_hunt", "room_percent_step": 5}
+
+    def test_hotel_above_95_needs_crouch(self) -> None:
+        self.collect_all_but(["Crouch"])
+        self.assertTrue(self.can_reach_location("Hotel 95% Collected"))
+        self.assertFalse(self.can_reach_location("Hotel 100% Collected"))
+        self.assertFalse(self.can_reach_location("Hotel Rainbow Ball"))
+        self.collect_by_name(["Crouch"])
+        self.assertTrue(self.can_reach_location("Hotel 100% Collected"))
+        self.assertTrue(self.can_reach_location("Hotel Rainbow Ball"))
+
+
+class TestTelevisionCrouch(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_television_needs_crouch(self) -> None:
+        self.collect_all_but(["Crouch"])
+        self.assertFalse(self.can_reach_location("Find Television"))
+        self.collect_by_name(["Crouch"])
+        self.assertTrue(self.can_reach_location("Find Television"))
+
+
+class TestHotelLocks(PlayroomsTestBase):
+    options = {"goal": "ball_hunt", "room_percent_step": 5}
+
+    def test_keys_and_checks(self) -> None:
+        names = [i.name for i in self.multiworld.itempool if i.player == self.player]
+        self.assertEqual(sum(n.startswith("Hotel Room ") and n.endswith(" Key") for n in names), 56)
+        locs = {l.name for l in self.multiworld.get_locations(self.player)}
+        self.assertEqual(sum(n.startswith("Hotel: Clean Room ") for n in locs), 56)
+
+    def test_clean_room_needs_its_key(self) -> None:
+        self.collect_all_but(["Hotel Room 684 Key"])
+        self.assertFalse(self.can_reach_location("Hotel: Clean Room 684"))
+        self.assertTrue(self.can_reach_location("Hotel: Clean Room 541"))
+        self.assertFalse(self.can_reach_location("Hotel Rainbow Ball"))
+        self.assertFalse(self.can_reach_location("Hotel 100% Collected"))
+        self.collect_by_name(["Hotel Room 684 Key"])
+        self.assertTrue(self.can_reach_location("Hotel: Clean Room 684"))
+        self.assertTrue(self.can_reach_location("Hotel 100% Collected"))
+
+    def test_tv_room(self) -> None:
+        self.collect_all_but(["Crouch"])
+        self.assertFalse(self.can_reach_location("Hotel: Clean Room 16"))
+        self.assertFalse(self.can_reach_location("Find Television"))
+        self.collect_by_name(["Crouch"])
+        self.assertTrue(self.can_reach_location("Hotel: Clean Room 16"))
+        self.assertTrue(self.can_reach_location("Find Television"))
+
+    def test_hallways_only(self) -> None:
+        keys = [n for n in self.world.item_name_to_id if n.startswith("Hotel Room ") and n.endswith(" Key")]
+        self.collect_all_but(keys)
+        self.assertTrue(self.can_reach_location("Hotel 30% Collected"))
+        self.assertFalse(self.can_reach_location("Hotel 35% Collected"))
+
+
+class TestHotelLocksOff(PlayroomsTestBase):
+    options = {"hotel_room_locks": False}
+
+    def test_no_keys(self) -> None:
+        names = [i.name for i in self.multiworld.itempool if i.player == self.player]
+        self.assertFalse(any(n.startswith("Hotel Room ") for n in names))

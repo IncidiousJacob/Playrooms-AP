@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.4.3";
+    public const string Version = "0.4.4";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -175,12 +175,12 @@ public static class ApDriver
             Equipment.Reset();
             RainbowHunt.Reset();
             ArchipelagoExe.Reset();
+            HotelLocks.Reset();
             GameBridge.ReapplySkillTemplates();
-            try { ScareDump.Run(); } catch (System.Exception e) { Plugin.LogOnce("Scare survey: " + e.Message); }
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
             _nextMaps = now + 15f;
         }
-        if (_loadAt < 0 && GameBridge.InGame && now >= _nextMaps) { _nextMaps = now + 15f; GameBridge.RebuildMaps(); try { ScareDump.Run(); } catch (System.Exception e) { Plugin.LogOnce("Scare survey: " + e.Message); } }
+        if (_loadAt < 0 && GameBridge.InGame && now >= _nextMaps) { _nextMaps = now + 15f; GameBridge.RebuildMaps(); }
     }
 
     public static void Tick()
@@ -210,6 +210,7 @@ public static class ApDriver
         try { Equipment.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Equipment: " + e.Message); }
         try { RainbowHunt.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ball Hunt: " + e.Message); }
         try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
+        try { HotelLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Hotel locks: " + e.Message); }
         try { Buffs.Update(); } catch (System.Exception e) { Plugin.LogOnce("Buffs: " + e.Message); }
         if (now < _nextPoll) return;
         _nextPoll = now + 1f;

@@ -6,7 +6,8 @@ from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
 from .data import (CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
-                   ROOMS, SHOP, SKILLS, fixture_name,
+                   ROOMS, SHOP, SKILLS, fixture_name, HOTEL_ROOMS, HOTEL_TV_ROOM, HOTEL_TOTAL_BALLS,
+                   HOTEL_HALLWAY_BALLS, hotel_clean_location, hotel_key_item,
                    SPARROWS, TOTAL_BALLS, VENTS, pit_location)
 from .tables import SCARE_TRAP, BALLIE, RAINBOW_SCANNER, rainbow_location
 from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, TRAPS, PlayroomsItem, classification, item_table,
@@ -28,6 +29,8 @@ BIG_ROOMS = {"Backroom", "Poolroom", "School", "Office"}
 UNPLACED_ROOM_KEYS = [k[1] for k in KEY_BOARD]
 
 
+HOTEL_CROUCH_FREE_PCT = 95
+CROUCH_FINDS = ("Find Television",)
 RAINBOW_SCANNER_ROOMS = ("Backroom", "Poolroom", "Office", "School", "Hotel")
 
 
@@ -154,6 +157,8 @@ class PlayroomsWorld(World):
             return False
         if d.kind in ("room", "key"):
             return False
+        if d.kind == "hotelroom":
+            return self.hotel_locks
         if d.kind == "rainbow":
             return self.options.goal == self.options.goal.option_ball_hunt and d.room in self.kept_rooms
         if name in self.pit_cut_locations:
@@ -190,6 +195,18 @@ class PlayroomsWorld(World):
         p = self.player
         return lambda state: state.has_all(reqs, p) and all(state.has(t, p, n) for t in ROOM_TIME_ITEMS)
 
+    @property
+    def hotel_locks(self) -> bool:
+        return bool(self.options.hotel_room_locks) and "Hotel" in self.kept_rooms
+
+    def hotel_balls(self, state: CollectionState) -> int:
+        if not self.hotel_locks:
+            return HOTEL_TOTAL_BALLS
+        held = [balls for _, num, balls in HOTEL_ROOMS if state.has(hotel_key_item(num), self.player)]
+        if len(held) == len(HOTEL_ROOMS):
+            return HOTEL_TOTAL_BALLS
+        return HOTEL_HALLWAY_BALLS + sum(held)
+
     def reachable_balls(self, state: CollectionState) -> int:
         total = 0
         for _, disp, balls, _ in ROOMS:
@@ -197,6 +214,11 @@ class PlayroomsWorld(World):
                 continue
             if disp == "Backroom" and not state.has("Crouch", self.player):
                 balls = balls * CROUCH_FREE_PCT // 100
+            elif disp == "Hotel":
+                if self.hotel_locks:
+                    balls = self.hotel_balls(state)
+                if not state.has("Crouch", self.player):
+                    balls = min(balls, HOTEL_TOTAL_BALLS * HOTEL_CROUCH_FREE_PCT // 100)
             total += balls
         return total
 
@@ -299,6 +321,8 @@ class PlayroomsWorld(World):
         pool.append(ballie)
         if self.options.goal == self.options.goal.option_ball_hunt:
             pool.append(self.create_item(RAINBOW_SCANNER))
+        if self.hotel_locks:
+            pool += [self.create_item(hotel_key_item(num)) for _, num, _ in HOTEL_ROOMS]
         pool += [self.create_item("Ball Vacuum") for _ in range(self.options.ball_vacuum_count.value)]
         pool += [self.create_item("Charging Station") for _ in range(self.options.charging_station_count.value)]
         pool += [self.create_item("Robot Vacuum") for _ in range(self.robot_count)]
@@ -367,6 +391,21 @@ class PlayroomsWorld(World):
                              lambda s, t=tools: s.has_any(t, p) and s.has("Ball Vacuum", p))
                     else:
                         set_(room_pct_name(disp, pct), lambda s, t=tools: s.has_any(t, p))
+            room_vents = tuple(fixture_name("Ball Vent", gid, r) for gid, r, _ in VENTS if r == disp)
+            if room_vents and 100 in self.room_steps:
+                loc = mw.get_location(room_pct_name(disp, 100), p)
+                old = loc.access_rule
+                loc.access_rule = lambda s, a=old, v=room_vents: a(s) and s.has_all(v, p)
+            if disp == "Hotel" and self.hotel_locks:
+                for pct in self.room_steps:
+                    need = -(-HOTEL_TOTAL_BALLS * pct // 100)
+                    set_(room_pct_name(disp, pct), lambda s, n=need: self.hotel_balls(s) >= n)
+            if disp == "Hotel":
+                for pct in self.room_steps:
+                    if pct > HOTEL_CROUCH_FREE_PCT:
+                        loc = mw.get_location(room_pct_name(disp, pct), p)
+                        old = loc.access_rule
+                        loc.access_rule = lambda s, a=old: a(s) and s.has("Crouch", p)
             if disp == "Backroom":
                 for pct in self.room_steps:
                     if pct > CROUCH_FREE_PCT:
@@ -421,6 +460,21 @@ class PlayroomsWorld(World):
             if self._location_enabled(name):
                 set_(name, lambda st: st.has_all(UNPLACED_ROOM_KEYS, p))
 
+        if self.hotel_locks:
+            for key, num, _ in HOTEL_ROOMS:
+                name = hotel_clean_location(num)
+                if key == HOTEL_TV_ROOM:
+                    set_(name, lambda s, k=hotel_key_item(num): s.has_all((k, "Crouch"), p))
+                else:
+                    set_(name, lambda s, k=hotel_key_item(num): s.has(k, p))
+
+        for name in CROUCH_FINDS:
+            if self._location_enabled(name):
+                set_(name, lambda st: st.has("Crouch", p))
+        if self.hotel_locks and self._location_enabled("Find Television"):
+            tv_key = hotel_key_item(next(num for key, num, _ in HOTEL_ROOMS if key == HOTEL_TV_ROOM))
+            set_("Find Television", lambda st: st.has(tv_key, p))
+
         for cid, name, i in PIT_WATCHERS:
             if self._location_enabled(f"Scare: {name}"):
                 set_(f"Scare: {name}", self._pit_rule(max(i - 1, 0)) if i > 0 else (lambda st: True))
@@ -440,8 +494,11 @@ class PlayroomsWorld(World):
                 name = rainbow_location(disp)
                 if name not in enabled:
                     continue
-                if disp == "Backroom":
+                if disp in ("Backroom", "Hotel"):
                     set_(name, lambda s: s.has("Crouch", p))
+                if disp == "Hotel" and self.hotel_locks:
+                    keys = tuple(hotel_key_item(num) for _, num, _ in HOTEL_ROOMS)
+                    set_(name, lambda s, k=keys: s.has_all(k, p))
                 if disp in RAINBOW_SCANNER_ROOMS:
                     set_(name, lambda s: s.has_all(("Scanner", RAINBOW_SCANNER), p))
                 rainbow_locs.append(mw.get_location(name, p))
@@ -482,6 +539,7 @@ class PlayroomsWorld(World):
             "equipment_colors": self.equipment_colors,
             "ballie_required": bool(self.options.ballie_required),
             "rainbow_balls_required": self.options.rainbow_balls_required.value,
+            "hotel_room_locks": self.hotel_locks,
             "locations": {location_table[n].game_ref: location_table[n].id for n in sorted(enabled)},
             "items": {str(d.id): d.game_ref for d in item_table.values()},
         }
