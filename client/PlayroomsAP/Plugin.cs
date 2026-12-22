@@ -213,6 +213,7 @@ public static class ApDriver
         try { RainbowHunt.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ball Hunt: " + e.Message); }
         try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
         try { HotelLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Hotel locks: " + e.Message); }
+        try { CozyDeathPatches.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Cozy DeathLink: " + e.Message); }
         try { PoolLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Pool locks: " + e.Message); }
         try { SchoolLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("School locks: " + e.Message); }
         try { Buffs.Update(); } catch (System.Exception e) { Plugin.LogOnce("Buffs: " + e.Message); }
