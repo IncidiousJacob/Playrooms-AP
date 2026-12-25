@@ -599,6 +599,27 @@ UPPER_HALLWAY_UNLOCK = "Poolroom: Upper Hallway Unlock"
 POOL_UPPER_BALLS = 8956
 POOL_AREAS = ((LEFT_POOL_UNLOCK, POOL_LEFT_BALLS), (CENTRE_POOL_UNLOCK, POOL_CENTRE_BALLS),
               (UPPER_HALLWAY_UNLOCK, POOL_UPPER_BALLS))
+OFFICE_BACK_UNLOCK = "Office: Back Cubicles Unlock"
+OFFICE_TOTAL_BALLS = 50000
+OFFICE_BACK_BALLS = 9215
+OFFICE_ELEVATOR_UNLOCK = "Office: Elevator Hallway Unlock"
+OFFICE_ELEVATOR_BALLS = 6307
+OFFICE_FRONT_UNLOCK = "Office: Front Cubicles Unlock"
+OFFICE_FRONT_BALLS = 26920
+
+WAITING_LEFT_UNLOCK = "Waiting Area: Left Hallway Unlock"
+WAITING_TOTAL_BALLS = 10000
+WAITING_LEFT_BALLS = 0
+
+AREA_LOCKS = (
+    ("Poolroom", POOL_TOTAL_BALLS, ((LEFT_POOL_UNLOCK, "poollock:left", POOL_LEFT_BALLS, None),
+                                    (CENTRE_POOL_UNLOCK, "poollock:centre", POOL_CENTRE_BALLS, None),
+                                    (UPPER_HALLWAY_UNLOCK, "poollock:upper", POOL_UPPER_BALLS, None))),
+    ("Office", OFFICE_TOTAL_BALLS, ((OFFICE_FRONT_UNLOCK, "arealock:office_front", OFFICE_FRONT_BALLS, None),
+                                    (OFFICE_BACK_UNLOCK, "arealock:office_back", OFFICE_BACK_BALLS, OFFICE_FRONT_UNLOCK),
+                                    (OFFICE_ELEVATOR_UNLOCK, "arealock:office_elevator", OFFICE_ELEVATOR_BALLS,
+                                     OFFICE_FRONT_UNLOCK))),
+)
 
 HOTEL_ROOMS = [
     ("01_01", 684, 7487),

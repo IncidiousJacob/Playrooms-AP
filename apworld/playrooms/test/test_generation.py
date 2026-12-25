@@ -284,7 +284,8 @@ class TestHotelLocks(PlayroomsTestBase):
         self.collect_all_but(["Hotel Room 684 Key"])
         self.assertFalse(self.can_reach_location("Hotel: Clean Room 684"))
         self.assertTrue(self.can_reach_location("Hotel: Clean Room 541"))
-        self.assertFalse(self.can_reach_location("Hotel Rainbow Ball"))
+        sec, item = self.world.rainbow_sections["Room_Hotel"]
+        self.assertEqual(self.can_reach_location("Hotel Rainbow Ball"), item != "Hotel Room 684 Key")
         self.assertFalse(self.can_reach_location("Hotel 100% Collected"))
         self.collect_by_name(["Hotel Room 684 Key"])
         self.assertTrue(self.can_reach_location("Hotel: Clean Room 684"))
@@ -325,7 +326,8 @@ class TestSchoolLocks(PlayroomsTestBase):
         self.collect_all_but(["Projector Classroom Key"])
         self.assertFalse(self.can_reach_location("School: Clean Projector Classroom"))
         self.assertTrue(self.can_reach_location("School: Clean Classroom Near Entrance"))
-        self.assertFalse(self.can_reach_location("School Rainbow Ball"))
+        sec, item = self.world.rainbow_sections["Room_School"]
+        self.assertEqual(self.can_reach_location("School Rainbow Ball"), item != "Projector Classroom Key")
         self.assertFalse(self.can_reach_location("School 100% Collected"))
         self.collect_by_name(["Projector Classroom Key"])
         self.assertTrue(self.can_reach_location("School: Clean Projector Classroom"))
@@ -418,10 +420,67 @@ class TestLeftPoolPercent(PlayroomsTestBase):
     def test_open_poolroom_share(self) -> None:
         if "Poolroom" not in self.world.kept_rooms:
             return
-        from ..data import POOL_AREAS
+        from ..data import AREA_LOCKS
+        POOL_AREAS = [(i, b) for i, _, b, _ in AREA_LOCKS[0][2]]
         from ..locations import room_pct_name
         state = self.multiworld.get_all_state(False)
         for item, _ in POOL_AREAS:
             state.remove(next(i for i in self.multiworld.itempool if i.player == self.player and i.name == item))
         self.assertTrue(self.multiworld.get_location(room_pct_name("Poolroom", 40), self.player).can_reach(state))
         self.assertFalse(self.multiworld.get_location(room_pct_name("Poolroom", 50), self.player).can_reach(state))
+
+
+class TestOfficeBackCubicles(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_office_unlock_in_pool_and_slot_data(self) -> None:
+        if "Office" not in self.world.kept_rooms:
+            return
+        from ..data import OFFICE_BACK_UNLOCK
+        self.assertIn(OFFICE_BACK_UNLOCK, {i.name for i in self.multiworld.itempool if i.player == self.player})
+        self.assertIn("arealock:office_back", self.world.fill_slot_data()["area_locks"])
+
+
+class TestRainbowSections(PlayroomsTestBase):
+    options = {"goal": "rainbow_hunt", "hotel_room_locks": True, "school_classroom_locks": True}
+
+    def test_sections_chosen_and_gated(self) -> None:
+        from ..data import ROOM_BY_NAME
+        from ..tables import rainbow_location
+        sd = self.world.fill_slot_data()["rainbow_sections"]
+        for disp in self.world.kept_rooms:
+            gid = ROOM_BY_NAME[disp][0]
+            self.assertIn(gid, sd)
+            sec, item = self.world.rainbow_sections[gid]
+            self.assertIn((sec, item), self.world.rainbow_section_choices(disp))
+            loc = self.multiworld.get_location(rainbow_location(disp), self.player)
+            state = self.multiworld.get_all_state(False)
+            self.assertTrue(loc.can_reach(state))
+            if item:
+                first = item[0] if isinstance(item, tuple) else item
+                state.remove(next(i for i in self.multiworld.itempool if i.player == self.player and i.name == first))
+                self.assertFalse(loc.can_reach(state), (disp, sec))
+
+    def test_hotel_choices_cover_rooms(self) -> None:
+        choices = self.world.rainbow_section_choices("Hotel")
+        self.assertEqual(choices[0], ("open", None))
+        self.assertGreater(len(choices), 50)
+
+
+class TestLexi(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_lexi_needs_elevator_hallway(self) -> None:
+        if "Office" not in self.world.kept_rooms:
+            return
+        self.collect_all_but(["Office: Elevator Hallway Unlock", "Office: Front Cubicles Unlock"])
+        self.assertFalse(self.can_reach_location("Find Lexi the cat"))
+        self.assertFalse(self.can_reach_location("Pet Lexi the cat"))
+        self.assertFalse(self.can_reach_location("Find Tall Plant"))
+        self.collect_by_name(["Office: Elevator Hallway Unlock"])
+        self.assertFalse(self.can_reach_location("Find Lexi the cat"))
+        self.assertTrue(self.can_reach_location("Find Desk Plant") is False)
+        self.collect_by_name(["Office: Front Cubicles Unlock"])
+        self.assertTrue(self.can_reach_location("Find Desk Plant"))
+        self.assertTrue(self.can_reach_location("Find Lexi the cat"))
+        self.assertTrue(self.can_reach_location("Pet Lexi the cat"))

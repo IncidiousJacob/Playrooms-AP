@@ -32,6 +32,36 @@ public static class RainbowHunt
         return false;
     }
 
+    public static readonly Dictionary<string, string> Sections = new();
+
+    static bool? InSection(string roomId, Vector3 p)
+    {
+        if (!Sections.TryGetValue(roomId, out var sec)) return !AreaLocks.InAnyArea(roomId, p);
+        if (sec.StartsWith("area:")) return AreaLocks.InArea(sec.Substring(5), p);
+        if (sec.StartsWith("hotel:"))
+        {
+            if (HotelLocks.HotelUnknown) return null;
+            return int.TryParse(sec.Substring(6), out var n) && HotelLocks.RoomAt(p) == n;
+        }
+        if (sec.StartsWith("school:"))
+        {
+            if (!SchoolLocks.Known) return null;
+            return SchoolLocks.ClassroomObjAt(p) == sec.Substring(7);
+        }
+        if (AreaLocks.InAnyArea(roomId, p)) return false;
+        if (roomId == "Room_Hotel" && HotelLocks.Enabled)
+        {
+            if (HotelLocks.HotelUnknown) return null;
+            if (HotelLocks.RoomAt(p) >= 0) return false;
+        }
+        if (roomId == "Room_School" && SchoolLocks.Enabled)
+        {
+            if (!SchoolLocks.Known) return null;
+            if (SchoolLocks.ClassroomObjAt(p) != null) return false;
+        }
+        return true;
+    }
+
     public static string Ref(string roomId) => "rainbow:" + roomId;
     public static string Name(string roomId) => roomId != null && Names.TryGetValue(roomId, out var n) ? n : roomId;
 
@@ -165,6 +195,15 @@ public static class RainbowHunt
         if (spots == null || spots.Length == 0 || id == null || !Names.ContainsKey(id)) return;
         var st = SaveState.Current;
 
+        if (st.RainbowSpots.TryGetValue(id, out int saved) && !st.RainbowFound.Contains(id) && Sections.TryGetValue(id, out var savedSec) && savedSec.StartsWith("hotel:"))
+        {
+            var cur = Find(spots, saved);
+            if (cur != null && !cur.IsCollected && InSection(id, cur.Position) == false)
+            {
+                st.RainbowSpots.Remove(id);
+                Plugin.Logger.LogInfo($"Rainbow Hunt: {id} spot {saved} is no longer in {Sections[id]}, picking again");
+            }
+        }
         if (!st.RainbowSpots.TryGetValue(id, out int idx) || Find(spots, idx) == null)
         {
             if (st.RainbowFound.Contains(id)) return;
@@ -209,16 +248,20 @@ public static class RainbowHunt
             h *= 16777619;
         }
         int n = spots.Length, start = (int)(h % (uint)n), fallback = -1;
-        for (int k = 0; k < n && k < 4000; k++)
+        for (int k = 0; k < n; k++)
         {
             var s = spots[(start + k) % n];
             if (s == null || s.IsCollected) continue;
-            if (PoolLocks.Enabled && roomId == "Poolroom" && PoolLocks.InAnyArea(s.Position)) continue;
+            var inside = InSection(roomId, s.Position);
+            if (inside == null) return -1;
+            if (inside == false) continue;
             if (fallback < 0) fallback = s.SpotIndex;
             bool buried;
             try { buried = b.IsBuried(s.Position); } catch { buried = false; }
             if (!buried) return s.SpotIndex;
+            if (k > 4000 && fallback >= 0) break;
         }
+        if (fallback < 0) Plugin.CrumbOnce($"Rainbow Hunt: no free spot in {roomId} section {(Sections.TryGetValue(roomId, out var sc) ? sc : "open")} yet");
         return fallback;
     }
 

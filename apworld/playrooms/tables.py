@@ -2,7 +2,7 @@ from typing import Dict, List, NamedTuple, Optional
 
 from enum import IntFlag
 
-from .data import CLOCKS, FINDS, HOTEL_ROOMS, SCHOOL_CLASSROOMS, school_clean_location, school_key_item, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item, LEFT_POOL_UNLOCK, CENTRE_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK
+from .data import CLOCKS, FINDS, HOTEL_ROOMS, SCHOOL_CLASSROOMS, school_clean_location, school_key_item, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item, LEFT_POOL_UNLOCK, CENTRE_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_BACK_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK
 
 GAME = "Playrooms"
 ITEM_BASE = 0x504C_0000
@@ -93,6 +93,13 @@ for _obj, _name, _ in SCHOOL_CLASSROOMS:
 _add(LEFT_POOL_UNLOCK, IC.progression, "Poolroom", "poollock:left")
 _add(CENTRE_POOL_UNLOCK, IC.progression, "Poolroom", "poollock:centre")
 _add(UPPER_HALLWAY_UNLOCK, IC.progression, "Poolroom", "poollock:upper")
+_add(OFFICE_BACK_UNLOCK, IC.progression, "Office", "arealock:office_back")
+_add(OFFICE_ELEVATOR_UNLOCK, IC.progression, "Office", "arealock:office_elevator")
+_add(OFFICE_FRONT_UNLOCK, IC.progression, "Office", "arealock:office_front")
+_add(WAITING_LEFT_UNLOCK, IC.progression, "Waiting Area", "arealock:waiting_left")
+
+SUSANNE_TRAP = "Susanne Trap"
+_add(SUSANNE_TRAP, IC.trap, "Traps", "trap:susanne")
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}
@@ -172,6 +179,9 @@ for _key, _num, _ in HOTEL_ROOMS:
     _add(hotel_clean_location(_num), "hotelroom", "hotelroom:" + _key, "Hotel", 0)
 for _obj, _name, _ in SCHOOL_CLASSROOMS:
     _add(school_clean_location(_name), "schoolroom", "schoolroom:" + _obj, "School", 0)
+
+_add("Find Lexi the cat", "lexi", "lexi:find", "Office", 0)
+_add("Pet Lexi the cat", "lexi", "lexi:pet", "Office", 0)
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 

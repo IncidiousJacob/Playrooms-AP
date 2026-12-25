@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.4.4";
+    public const string Version = "0.4.5";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -130,6 +130,7 @@ public class Plugin : BasePlugin
         Server = Config.Bind("Archipelago", "Server", "archipelago.gg:38281", "Server address and port");
         Slot = Config.Bind("Archipelago", "Slot", "", "Your slot (player) name");
         Password = Config.Bind("Archipelago", "Password", "", "Room password, if any");
+        Performance.Bind(Config);
         GlowEnabled = Config.Bind("Visual", "CollectableGlow", true, "Collectables that are still checks glow when you are near them.");
         GlowRange = Config.Bind("Visual", "GlowRange", 8f, "How close (in metres) you need to be for a collectable to glow.");
         GlowStrength = Config.Bind("Visual", "GlowStrength", 2f, "Brightness of the glow.");
@@ -177,7 +178,10 @@ public static class ApDriver
             ArchipelagoExe.Reset();
             HotelLocks.Reset();
             SchoolLocks.Reset();
-            PoolLocks.Reset();
+            AreaLocks.Reset();
+            Lexi.Reset();
+            Performance.Reset();
+            SusanneTrap.Reset();
             GameBridge.ReapplySkillTemplates();
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
             _nextMaps = now + 15f;
@@ -191,6 +195,8 @@ public static class ApDriver
         ApClient.ProcessMainThreadQueue();
         var now = Time.unscaledTime;
         try { WatchForLoad(now); } catch (System.Exception e) { Plugin.Logger.LogError(e); }
+        try { SusanneTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Susanne Trap: " + e.Message); }
+        try { Performance.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Performance: " + e.Message); }
         try { ApSaves.Guard(); } catch (System.Exception e) { Plugin.LogOnce("Save guard: " + e.Message); }
         if (ApSaves.AtMenu) return;
         if (!ApClient.Connected)
@@ -214,7 +220,8 @@ public static class ApDriver
         try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
         try { HotelLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Hotel locks: " + e.Message); }
         try { CozyDeathPatches.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Cozy DeathLink: " + e.Message); }
-        try { PoolLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Pool locks: " + e.Message); }
+        try { Lexi.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Lexi: " + e.Message); }
+        try { AreaLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Area locks: " + e.Message); }
         try { SchoolLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("School locks: " + e.Message); }
         try { Buffs.Update(); } catch (System.Exception e) { Plugin.LogOnce("Buffs: " + e.Message); }
         if (now < _nextPoll) return;

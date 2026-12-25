@@ -467,6 +467,9 @@ public static class GameBridge
             case "scare":
                 Scares.Trap();
                 break;
+            case "susanne":
+                SusanneTrap.Start();
+                break;
         }
     }
 
@@ -536,7 +539,7 @@ public static class GameBridge
 
         string roomId = room.RoomId;
         int rainbow = RainbowHunt.SpotIndexFor(roomId);
-        var locked = HotelLocks.LockedSpotsFor(roomId) ?? SchoolLocks.LockedSpotsFor(roomId) ?? PoolLocks.LockedSpotsFor(roomId);
+        var locked = HotelLocks.LockedSpotsFor(roomId) ?? SchoolLocks.LockedSpotsFor(roomId) ?? AreaLocks.LockedSpotsFor(roomId);
         var all = room._ballSpots;
         bool Usable(BallSpot s) => s != null && !s.IsCollected && s.SpotIndex != rainbow && (locked == null || !locked.Contains(s.Pointer));
         var open = new List<BallSpot>();
