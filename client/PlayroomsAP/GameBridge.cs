@@ -43,6 +43,7 @@ public static class GameBridge
     public static bool InGame => Stats != null && Skills != null && Rooms != null;
 
     public static readonly Dictionary<string, string> StatToLocation = new();
+
     public static readonly Dictionary<string, string> UnlockStatById = new();
 
     static int _lastMapped = -1;
@@ -188,6 +189,18 @@ public static class GameBridge
         SetStatistic(rewardStatistic, copies);
     }
 
+    public static void EnsurePurchase(string rewardStatistic, int copies)
+    {
+        int have = GetStatistic(rewardStatistic);
+        for (int i = have; i < copies; i++)
+        {
+            GrantPurchase(rewardStatistic, i + 1);
+            if (GetStatistic(rewardStatistic) <= i) { SetStatistic(rewardStatistic, copies); break; }
+        }
+        foreach (var pi in FindAll<PurchaseInteractable>())
+            if (pi.RewardStatisticName == rewardStatistic) { try { pi.RefreshPurchasedState(); } catch { } }
+    }
+
     public static void GrantSkillLevel(string skillId)
     {
         if (Skills == null) return;
@@ -208,6 +221,7 @@ public static class GameBridge
         {
             if (!Skills.Skills.ContainsKey(skillId)) return false;
             var def = Skills.Skills[skillId];
+
             if (current >= def.MaxLevel) return true;
             var levels = Skills.SaveData.SkillLevels;
             levels[skillId] = current + 1;
@@ -467,6 +481,9 @@ public static class GameBridge
             case "scare":
                 Scares.Trap();
                 break;
+            case "susanne":
+                SusanneTrap.Start();
+                break;
         }
     }
 
@@ -527,15 +544,16 @@ public static class GameBridge
     {
         if (Rooms?.Rooms == null || Balls == null) { Plugin.Logger.LogWarning("Ball Pick Up: game not ready"); return; }
         var candidates = new List<TwoPixels.Room.RoomObject>();
-        bool skipHotel = HotelLocks.HotelUnknown;
+        bool skipHotel = HotelLocks.HotelUnknown, skipSchool = SchoolLocks.SchoolUnknown;
         foreach (var r in Rooms.Rooms)
-            if (r != null && r.CollectedBallCount < r.TotalBallCount && !(skipHotel && r.RoomId == "Room_Hotel")) candidates.Add(r);
+            if (r != null && r.CollectedBallCount < r.TotalBallCount && !(skipHotel && r.RoomId == "Room_Hotel")
+                && !(skipSchool && r.RoomId == "Room_School")) candidates.Add(r);
         if (candidates.Count == 0) { Toasts.Add("Ball Pick Up", "Every room is already empty"); return; }
         var room = candidates[Rng.Next(candidates.Count)];
 
         string roomId = room.RoomId;
         int rainbow = RainbowHunt.SpotIndexFor(roomId);
-        var locked = HotelLocks.LockedSpotsFor(roomId);
+        var locked = HotelLocks.LockedSpotsFor(roomId) ?? SchoolLocks.LockedSpotsFor(roomId) ?? AreaLocks.LockedSpotsFor(roomId);
         var all = room._ballSpots;
         bool Usable(BallSpot s) => s != null && !s.IsCollected && s.SpotIndex != rainbow && (locked == null || !locked.Contains(s.Pointer));
         var open = new List<BallSpot>();
@@ -569,6 +587,7 @@ public static class GameBridge
             }
             catch (System.Exception e) { Plugin.Logger.LogWarning("Ball Pick Up: " + e.Message); break; }
         }
+
         if (Cash() == cashBefore && moved > 0) GrantCash(moved);
         RefreshCashHud();
         Plugin.Logger.LogInfo($"Ball Pick Up: {moved} balls from {room.RoomId} (room {roomBefore} -> {room.CollectedBallCount}), " +

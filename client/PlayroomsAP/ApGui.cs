@@ -66,6 +66,7 @@ public class ApGui : MonoBehaviour
     }
 
     static readonly System.Collections.Generic.HashSet<string> Broken = new();
+
     [HideFromIl2Cpp] static T Try<T>(string name, Func<T> f, T fallback)
     {
         if (Broken.Contains(name)) return fallback;

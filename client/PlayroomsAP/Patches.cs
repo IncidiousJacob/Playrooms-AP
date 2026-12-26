@@ -265,6 +265,7 @@ static class StatisticPatches
         if (GameBridge.StatToLocation.TryGetValue(key, out var loc))
         {
             ApClient.Check(loc);
+
             return !(loc.StartsWith("vent:") || loc.StartsWith("clock:"));
         }
         if (key.StartsWith("door_key_") || key.StartsWith("tool_")) return false;
@@ -304,6 +305,7 @@ static class FixtureCheck
         if (ApClient.IsChecked(gameRef))
         {
             if (unlocked) return false;
+
             Toasts.Add(what, "Check sent. It turns on when you receive its item.");
             return true;
         }
@@ -372,6 +374,7 @@ static class CutGate
 {
     public static bool Active(string gate) => !Bypass && ApClient.Connected && !string.IsNullOrEmpty(gate) && ApClient.CutGates.Contains(gate);
     [ThreadStatic] public static bool SkillGateLifted;
+
     public static bool SkillGateOff(string gate) => !Bypass && ApClient.Connected && !string.IsNullOrEmpty(gate)
         && (!ApClient.SkillRoomGates || ApClient.CutGates.Contains(gate));
     [ThreadStatic] public static bool Bypass;
@@ -544,7 +547,10 @@ static class SkillWindowShowsChecks
 [HarmonyPatch]
 static class CozyDeathPatches
 {
+    const float ComputerGrace = 5f, SlamWindow = 30f;
     static int _sentForDay = int.MinValue;
+    static float _teleportAt = -1f, _slamAt = -100f, _computerAt = -100f;
+    static bool _pending;
 
     static IEnumerable<MethodBase> TargetMethods()
     {
@@ -564,13 +570,82 @@ static class CozyDeathPatches
             var d = GameBridge.DayTime;
             if (d == null) return;
             var phase = d.CurrentDayTime;
-            Plugin.Logger.LogInfo($"Cozy teleport ({__originalMethod.Name}) during {phase}{(d.IsTransitioning ? " (transitioning)" : "")}, day {d.CurrentDay}");
-            if (phase != TwoPixels.DayTime.DayTimeType.Night) return;
-            if (_sentForDay == d.CurrentDay) return;
+            Plugin.Logger.LogInfo($"Cozy teleport ({__originalMethod.Name}) during {phase}{(d.IsTransitioning ? " (transitioning)" : "")}, day {d.CurrentDay}, " +
+                                  $"slam {UnityEngine.Time.unscaledTime - _slamAt:0.0}s ago, computer {UnityEngine.Time.unscaledTime - _computerAt:0.0}s ago");
+            if (phase != TwoPixels.DayTime.DayTimeType.Night || _sentForDay == d.CurrentDay) return;
+            _pending = true;
+            _teleportAt = UnityEngine.Time.unscaledTime;
+        }
+        catch (Exception e) { Plugin.LogOnce("Cozy DeathLink: " + e.Message); }
+    }
+
+    public static void Slammed(string by)
+    {
+        _slamAt = UnityEngine.Time.unscaledTime;
+        Plugin.Logger.LogInfo($"Cozy DeathLink: office door slammed ({by})");
+    }
+
+    public static void ComputerUsed()
+    {
+        _computerAt = UnityEngine.Time.unscaledTime;
+    }
+
+    public static void Tick()
+    {
+        if (!_pending || UnityEngine.Time.unscaledTime - _teleportAt < ComputerGrace) return;
+        _pending = false;
+        try
+        {
+            bool computer = _computerAt >= _teleportAt - 1f || TwoPixels.Windows95.Windows95Terminal.AnyOpen;
+            bool slam = _slamAt >= _teleportAt - SlamWindow;
+            var d = GameBridge.DayTime;
+            if (computer || !slam || d == null || _sentForDay == d.CurrentDay)
+            {
+                Plugin.Logger.LogInfo($"Cozy DeathLink: not sent (computer {computer}, slam {slam})");
+                return;
+            }
             _sentForDay = d.CurrentDay;
             ApClient.SendDeath($"{ApClient.SlotName} got locked out of the office.");
             Plugin.Logger.LogInfo("DeathLink sent: locked out in cozy mode");
         }
         catch (Exception e) { Plugin.LogOnce("Cozy DeathLink: " + e.Message); }
+    }
+
+    [HarmonyPatch(typeof(TwoPixels.Enemy.SusanneHallMonitor), "SlamOfficeDoor")]
+    static class HallMonitorSlam
+    {
+        static void Postfix() { if (GameBridge.IsCozy) Slammed("hall monitor"); }
+    }
+
+    [HarmonyPatch(typeof(TwoPixels.Enemy.SusanneOffice), "SlamFromCorridor")]
+    static class OfficeSlam
+    {
+        static void Postfix(bool __result) { if (__result && GameBridge.IsCozy) Slammed("office"); }
+    }
+
+    [HarmonyPatch(typeof(TwoPixels.Windows95.Windows95Terminal), "Open")]
+    static class TerminalOpen
+    {
+        static void Prefix() => ComputerUsed();
+    }
+}
+
+[HarmonyPatch(typeof(TwoPixels.Room.RoomService), "OnAutoSave")]
+static class AutoSavePatch
+{
+    static void Postfix()
+    {
+        try { ItemHandler.OnGameSaved(); }
+        catch (Exception e) { Plugin.LogOnce("Autosave hook: " + e.Message); }
+    }
+}
+
+[HarmonyPatch(typeof(EnemyService), "OnGameOverDismissed")]
+static class GameOverDismissedPatch
+{
+    static void Postfix()
+    {
+        try { ItemHandler.OnDeathReload(); }
+        catch (Exception e) { Plugin.LogOnce("Game over hook: " + e.Message); }
     }
 }

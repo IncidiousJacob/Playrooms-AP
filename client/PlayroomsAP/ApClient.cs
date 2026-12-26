@@ -15,6 +15,7 @@ public static class ApClient
     public static ArchipelagoSession Session;
     public static DeathLinkService DeathLink;
     public static bool Connected => LoggedIn && (Session?.Socket.Connected ?? false);
+
     static bool LoggedIn;
     public static string SlotName = "";
     public static string Status = "";
@@ -25,8 +26,11 @@ public static class ApClient
     public static List<int> RoomSteps = new();
     public static int Goal, PitsRequired, GoalBalls, GameMode;
     public static double PriceScale = 1.0;
+
     public static HashSet<string> CutGates = new();
+
     public static List<string> Palette = new();
+
     public static bool SkillRoomGates = true;
     public static string PaletteName = "";
 
@@ -122,7 +126,17 @@ public static class ApClient
         PriceScale = sd.TryGetValue("price_multiplier", out var pm) ? Convert.ToDouble(pm) : Convert.ToInt32(sd["price_scale"]) / 100.0;
         Palette = sd.TryGetValue("ball_palette", out var bp) ? ((JArray)bp).ToObject<List<string>>() : new List<string>();
         PaletteName = sd.TryGetValue("ball_palette_name", out var bpn) ? Convert.ToString(bpn) : "";
+        if (sd.TryGetValue("area_locks", out var al) && al is Newtonsoft.Json.Linq.JArray arr)
+            AreaLocks.Configure(arr.Select(t => (string)t));
+        else if (sd.TryGetValue("left_pool_lock", out var lpl) && Convert.ToBoolean(lpl))
+            AreaLocks.Configure(new[] { "poollock:left", "poollock:centre", "poollock:upper" });
+        else
+            AreaLocks.Configure(null);
+        SchoolLocks.Enabled = sd.TryGetValue("school_classroom_locks", out var scl) && Convert.ToBoolean(scl);
         HotelLocks.Enabled = sd.TryGetValue("hotel_room_locks", out var hrl) && Convert.ToBoolean(hrl);
+        RainbowHunt.Sections.Clear();
+        if (sd.TryGetValue("rainbow_sections", out var rs) && rs is Newtonsoft.Json.Linq.JObject rso)
+            foreach (var kv in rso) RainbowHunt.Sections[kv.Key] = (string)kv.Value;
         RainbowHunt.Required = sd.TryGetValue("rainbow_balls_required", out var rbr) ? Convert.ToInt32(rbr) : 5;
         Ballie.RequiredForGoal = !sd.TryGetValue("ballie_required", out var br) || Convert.ToBoolean(br);
         Equipment.Colors = sd.TryGetValue("equipment_colors", out var ec) ? ((JArray)ec).ToObject<List<string>>() : new List<string>();
@@ -150,7 +164,9 @@ public static class ApClient
     }
 
     static readonly HashSet<(ArchipelagoSession, long)> _sent = new();
+
     public static HashSet<string> VanillaSkills = new();
+
     public static bool BoostedSkills;
     public static bool IsVanillaSkill(string id) => id != null && VanillaSkills.Contains(id);
     public static int BuffMode = 2, BuffSeconds = 180;
