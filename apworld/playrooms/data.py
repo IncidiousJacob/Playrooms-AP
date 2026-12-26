@@ -610,14 +610,17 @@ WAITING_LEFT_UNLOCK = "Waiting Area: Left Hallway Unlock"
 WAITING_TOTAL_BALLS = 10000
 WAITING_LEFT_BALLS = 2379
 WAITING_CENTRE_UNLOCK = "Waiting Area: Centre Hallway Unlock"
-WAITING_CENTRE_BALLS = 0
+WAITING_CENTRE_BALLS = 2626
+WAITING_RIGHT_UNLOCK = "Waiting Area: Right Hallway Unlock"
+WAITING_RIGHT_BALLS = 2301
 
 AREA_LOCKS = (
     ("Poolroom", POOL_TOTAL_BALLS, ((LEFT_POOL_UNLOCK, "poollock:left", POOL_LEFT_BALLS, None),
                                     (CENTRE_POOL_UNLOCK, "poollock:centre", POOL_CENTRE_BALLS, None),
                                     (UPPER_HALLWAY_UNLOCK, "poollock:upper", POOL_UPPER_BALLS, None))),
     ("Waiting Area", WAITING_TOTAL_BALLS, ((WAITING_LEFT_UNLOCK, "arealock:waiting_left", WAITING_LEFT_BALLS, None),
-                                           (WAITING_CENTRE_UNLOCK, "arealock:waiting_centre", WAITING_CENTRE_BALLS, None))),
+                                           (WAITING_CENTRE_UNLOCK, "arealock:waiting_centre", WAITING_CENTRE_BALLS, None),
+                                           (WAITING_RIGHT_UNLOCK, "arealock:waiting_right", WAITING_RIGHT_BALLS, None))),
     ("Office", OFFICE_TOTAL_BALLS, ((OFFICE_FRONT_UNLOCK, "arealock:office_front", OFFICE_FRONT_BALLS, None),
                                     (OFFICE_BACK_UNLOCK, "arealock:office_back", OFFICE_BACK_BALLS, OFFICE_FRONT_UNLOCK),
                                     (OFFICE_ELEVATOR_UNLOCK, "arealock:office_elevator", OFFICE_ELEVATOR_BALLS,

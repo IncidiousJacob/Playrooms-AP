@@ -20,11 +20,32 @@ static class Scares
 
     static bool Try(System.Func<bool> f) { try { return f(); } catch { return false; } }
 
+    static string[] Prefixes(string roomId)
+    {
+        string r = (roomId ?? "").ToLowerInvariant();
+        if (r.Contains("waiting")) return new[] { "waitingarea_", "waiting_area_" };
+        if (r.Contains("playroom")) return new[] { "playroom_" };
+        if (r.Contains("backroom")) return new[] { "backroom_" };
+        if (r.Contains("pool")) return new[] { "poolroom_" };
+        if (r.Contains("school")) return new[] { "school_" };
+        if (r.Contains("office")) return new[] { "office_" };
+        if (r.Contains("hotel")) return new[] { "hotel_" };
+        if (r.Contains("clean")) return new[] { "cleanroom_" };
+        return new string[0];
+    }
+
+    static bool InRoom(string cueId, string[] prefixes)
+    {
+        foreach (var x in prefixes) if (cueId.StartsWith(x)) return true;
+        return false;
+    }
+
     public static void Trap()
     {
         var room = GameBridge.Rooms?.PlayerRoom;
         var cam = UnityEngine.Camera.main;
         var here = cam != null ? cam.transform.position : UnityEngine.Vector3.zero;
+        var prefixes = Prefixes(room != null ? room.RoomId : null);
         var tiers = new List<HorrorCue>[4] { new(), new(), new(), new() };
         int total = 0, inScene = 0, scripted = 0, ready = 0;
         foreach (var c in GameBridge.FindAll<HorrorCue>())
@@ -33,12 +54,12 @@ static class Scares
             total++;
             if (!c.gameObject.scene.IsValid()) continue;
             inScene++;
-            if (Scripted.Contains(c.cueId)) { scripted++; continue; }
+            if (Scripted.Contains(c.cueId) || c.cueId.StartsWith("pit_watcher_")) { scripted++; continue; }
             RoomObject cueRoom = null;
             try { cueRoom = c.GetComponentInParent<RoomObject>(true); } catch { }
             bool fired = Try(() => c.HasFired);
             if (Try(() => c.CanFire)) ready++;
-            if (room != null && cueRoom != null && cueRoom.Pointer == room.Pointer) tiers[fired ? 1 : 0].Add(c);
+            if ((room != null && cueRoom != null && cueRoom.Pointer == room.Pointer) || InRoom(c.cueId, prefixes)) tiers[fired ? 1 : 0].Add(c);
             else if (cam != null && (c.transform.position - here).sqrMagnitude <= NearbyRange * NearbyRange) tiers[fired ? 3 : 2].Add(c);
         }
         string roomName = room != null ? room.name : "no room";
@@ -50,6 +71,23 @@ static class Scares
         {
             Plugin.Logger.LogInfo($"Scare Trap: no scares in or near {roomName}");
             GameBridge.Notify("Scare Trap: something stirs... but nothing here can scare you.");
+            return;
+        }
+        var apparitions = pool.FindAll(c => c.TryCast<HorrorApparitionCue>() != null);
+        if (apparitions.Count > 0)
+        {
+            var playable = apparitions.FindAll(c => Try(() => c.TryCast<HorrorApparitionCue>().IsPlayable));
+            var from = playable.Count > 0 ? playable : apparitions;
+            var pick = from[UnityEngine.Random.Range(0, from.Count)].TryCast<HorrorApparitionCue>();
+            Plugin.Logger.LogInfo($"Scare Trap: forcing apparition {pick.cueId} ({pick.GetIl2CppType().Name}, playable {Try(() => pick.IsPlayable)}, " +
+                                  $"{apparitions.Count} apparitions to pick from, {playable.Count} playable)");
+            try { pick.DebugForce(); }
+            catch (System.Exception e) { Plugin.Logger.LogWarning("Scare Trap: forcing failed: " + e.Message); return; }
+            Plugin.Logger.LogInfo($"Scare Trap: {pick.cueId} forced {Try(() => pick.IsForced)}, staged {Try(() => pick.IsStaged)}");
+            _watch = pick;
+            _watchStaged = false;
+            _watchFiredBefore = Try(() => pick.HasFired);
+            _watchUntil = UnityEngine.Time.unscaledTime + 30f;
             return;
         }
         var readyOnes = pool.FindAll(c => Try(() => c.CanFire));
@@ -64,6 +102,7 @@ static class Scares
         finally { Forcing = false; }
         bool after = Try(() => cue.HasFired);
         int scaresAfter = Try(() => HorrorDirector.Instance != null) ? HorrorDirector.Instance.ScaresToday : -1;
+        Describe(cue);
         if ((!before && after) || scaresAfter > scaresBefore)
         {
             Plugin.Logger.LogInfo($"Scare Trap: {cue.cueId} fired");
@@ -83,6 +122,62 @@ static class Scares
             }
         }
         catch (System.Exception e) { Plugin.Logger.LogWarning("Scare Trap failed: " + e); }
+    }
+
+    static HorrorApparitionCue _watch;
+    static bool _watchStaged, _watchFiredBefore;
+    static float _watchUntil;
+
+    public static void Tick()
+    {
+        if (_watch == null) return;
+        var a = _watch;
+        bool staged = Try(() => a.IsStaged), fired = Try(() => a.HasFired);
+        if (staged && !_watchStaged)
+        {
+            _watchStaged = true;
+            Plugin.Logger.LogInfo($"Scare Trap: {a.cueId} appeared");
+        }
+        if (fired && !_watchFiredBefore)
+        {
+            Plugin.Logger.LogInfo($"Scare Trap: {a.cueId} played out");
+            _watch = null;
+            return;
+        }
+        if (UnityEngine.Time.unscaledTime > _watchUntil)
+        {
+            Plugin.Logger.LogInfo($"Scare Trap: {a.cueId} {(_watchStaged ? "appeared but didn't play out" : "never appeared")} within 30 s (forced {Try(() => a.IsForced)})");
+            _watch = null;
+        }
+    }
+
+    static void Describe(HorrorCue cue)
+    {
+        try
+        {
+            var src = cue.audioSource;
+            int sounds = 0;
+            try { sounds = cue.sounds != null ? cue.sounds.Length : 0; } catch { }
+            var sb = new System.Text.StringBuilder();
+            var acts = cue.actions;
+            int n = acts != null ? acts.Length : 0;
+            for (int i = 0; i < n; i++)
+            {
+                var a = acts[i];
+                if (a == null) { sb.Append(" [null]"); continue; }
+                string t = "?";
+                try { t = a.GetIl2CppType().Name; } catch { }
+                var comp = a.TryCast<UnityEngine.Component>();
+                if (comp != null)
+                {
+                    var q = comp.transform.position;
+                    sb.Append($" [{t} on {comp.gameObject.name}, active {comp.gameObject.activeInHierarchy}, at ({q.x:0.0}, {q.y:0.0}, {q.z:0.0})]");
+                }
+                else sb.Append($" [{t}]");
+            }
+            Plugin.Logger.LogInfo($"Scare Trap: {cue.cueId} has {sounds} sounds (audio {(src != null ? (src.isPlaying ? "playing" : "silent") : "none")}, delay {cue.soundDelay:0.0} s), {n} actions:{sb}");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogInfo("Scare Trap: describe failed: " + e.Message); }
     }
 
     public static void Jump(string id)

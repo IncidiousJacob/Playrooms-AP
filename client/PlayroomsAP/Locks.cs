@@ -570,6 +570,13 @@ public static class AreaLocks
         },
         new Area
         {
+            Ref = "arealock:waiting_right", Name = "Right Hallway", Toast = "The Waiting Area's right hallway is open!",
+            RoomId = "RoomWaitingArea", Floor = 0.5f,
+            Walls = new[] { (new Vector2(32.03f, 33.73f), new Vector2(31.81f, 30.80f)) },
+            Inside = p => p.x > 31.9f && p.z > 30.5f && p.z < 34.0f,
+        },
+        new Area
+        {
             Ref = "arealock:office_front", Name = "Front Cubicles", Toast = "The Office's front cubicles are open!",
             RoomId = "Room_Office", Floor = 0.5f,
             Walls = new[] { (new Vector2(41.92f, 60.45f), new Vector2(44.65f, 60.45f)) },

@@ -8,7 +8,7 @@ from worlds.AutoWorld import WebWorld, World
 from .data import (ROOM_BY_NAME, CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
                    ROOMS, SHOP, SKILLS, fixture_name, HOTEL_ROOMS, HOTEL_TV_ROOM, HOTEL_TOTAL_BALLS,
                    HOTEL_HALLWAY_BALLS, hotel_clean_location, hotel_key_item,
-                   LEFT_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, AREA_LOCKS,
+                   LEFT_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK, AREA_LOCKS,
                    SCHOOL_CLASSROOMS, SCHOOL_TOTAL_BALLS, SCHOOL_HALLWAY_BALLS, school_clean_location, school_key_item,
                    SPARROWS, TOTAL_BALLS, VENTS, pit_location)
 from .tables import SCARE_TRAP, SUSANNE_TRAP, BALLIE, RAINBOW_SCANNER, rainbow_location
@@ -565,6 +565,9 @@ class PlayroomsWorld(World):
             for name in ("Find Sparrow 03", "Find Gramophone"):
                 if name in location_table and self._location_enabled(name):
                     set_(name, lambda st: st.has(WAITING_CENTRE_UNLOCK, p))
+
+        if "Waiting Area" in self.kept_rooms and "Find Bookshelf" in location_table and self._location_enabled("Find Bookshelf"):
+            set_("Find Bookshelf", lambda st: st.has(WAITING_RIGHT_UNLOCK, p))
 
         if "Office" in self.kept_rooms:
             front = (OFFICE_FRONT_UNLOCK,)

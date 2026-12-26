@@ -2,7 +2,7 @@ from typing import Dict, List, NamedTuple, Optional
 
 from enum import IntFlag
 
-from .data import CLOCKS, FINDS, HOTEL_ROOMS, SCHOOL_CLASSROOMS, school_clean_location, school_key_item, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item, LEFT_POOL_UNLOCK, CENTRE_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_BACK_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK
+from .data import CLOCKS, FINDS, HOTEL_ROOMS, SCHOOL_CLASSROOMS, school_clean_location, school_key_item, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item, LEFT_POOL_UNLOCK, CENTRE_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_BACK_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK
 
 GAME = "Playrooms"
 ITEM_BASE = 0x504C_0000
@@ -102,6 +102,8 @@ SUSANNE_TRAP = "Susanne Trap"
 _add(SUSANNE_TRAP, IC.trap, "Traps", "trap:susanne")
 
 _add(WAITING_CENTRE_UNLOCK, IC.progression, "Waiting Area", "arealock:waiting_centre")
+
+_add(WAITING_RIGHT_UNLOCK, IC.progression, "Waiting Area", "arealock:waiting_right")
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}

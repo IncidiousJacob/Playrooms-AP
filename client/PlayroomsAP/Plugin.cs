@@ -199,6 +199,7 @@ public static class ApDriver
         try { WatchForLoad(now); } catch (System.Exception e) { Plugin.Logger.LogError(e); }
         try { ItemHandler.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Item re-sync: " + e.Message); }
         try { SusanneTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Susanne Trap: " + e.Message); }
+        try { Scares.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Scare Trap: " + e.Message); }
         try { Performance.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Performance: " + e.Message); }
         try { ApSaves.Guard(); } catch (System.Exception e) { Plugin.LogOnce("Save guard: " + e.Message); }
         if (ApSaves.AtMenu) return;

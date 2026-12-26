@@ -11,7 +11,7 @@
 | **Classroom Keys** | Classroom Near Entrance Key, Classroom Near Ball Vent Key, Projector Classroom Key | Only with *School Classroom Locks* on (default). Opens that classroom's door. |
 | **Poolroom unlocks** | Poolroom: Left Pool Unlock, Poolroom: Centre Pool Unlock, Poolroom: Upper Hallway Unlock | Removes the invisible walls around that part of the Poolroom. |
 | **Office unlocks** | Office: Front Cubicles Unlock, Office: Back Cubicles Unlock, Office: Elevator Hallway Unlock | Removes the invisible wall closing off that part of the Office. The back cubicles and elevator hallway sit past the front cubicles, so they need that unlock too. |
-| **Waiting Area unlocks** | Waiting Area: Left Hallway Unlock, Waiting Area: Centre Hallway Unlock | Removes the invisible wall closing off that hallway of the Waiting Area. |
+| **Waiting Area unlocks** | Waiting Area: Left Hallway Unlock, Waiting Area: Centre Hallway Unlock, Waiting Area: Right Hallway Unlock | Removes the invisible wall closing off that hallway of the Waiting Area. |
 | **Skill upgrades** | 44 *Progressive* skills, such as Progressive Ball Magnet or Progressive Hand Vacuum Suction Power | Each copy raises that skill by one level (214 levels in total). The coffee and fruit skills only come from these items. |
 | **Ball Vents** | One per vent, such as Ball Vent (Backroom) or Ball Vent (Hotel 2) | Unlocks that vent. |
 | **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
@@ -19,7 +19,7 @@
 | **Ballie** | Ballie | The mascot on the in-game computer. Until you receive him he doesn't appear at all: not on the desktop, not on the lock screen, and his Locker (costume program) is hidden. With *Ballie Required for Goal* on (default) he's progression and your goal is only sent once you have him; off, he's filler. |
 | **Rainbow Scanner Mod** | Rainbow Scanner Mod | Only with the *rainbow_hunt* goal (progression). Once received, the scanner outlines Rainbow Balls in gold and plays the shop's purchase sound when its wave reaches one. Needed (with the Scanner) for the Rainbow Balls in the Backroom, Poolroom, School, Office and Hotel. |
 | **Filler** | Cash Bundle (+250 cash), Bonus Balls (fills 10% of the empty space in your carried balls, rounded up; the hand vacuum tank is untouched), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
-| **Traps** | Butterfingers Trap, Lights Out Trap, Scare Trap, Susanne Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. Scare Trap fires a scare event in the room you're in, preferring one you haven't seen yet, or one close by if your room has none (not in cozy mode). Susanne Trap: Susanne appears behind you and follows you for 20–30 seconds; for the first 3 seconds she only warns you to stop running, after that walk and she keeps her distance, sprint and she rushes and catches you (in cozy mode she only follows, keeping up with you). |
+| **Traps** | Butterfingers Trap, Lights Out Trap, Scare Trap, Susanne Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. Scare Trap makes one of the scares in the room you're in appear, preferring one you haven't seen yet; most wait until you look away or turn around (not in cozy mode). Susanne Trap: Susanne appears behind you and follows you for 20–30 seconds; for the first 3 seconds she only warns you to stop running, after that walk and she keeps her distance, sprint and she rushes and catches you (in cozy mode she only follows, keeping up with you). |
 
 ## Location types
 
@@ -117,7 +117,7 @@ which key it needs. archipelago.exe lists the classroom keys you have and the cl
 ## Walled-off areas
 
 Invisible walls close off the Poolroom's left pool, centre pool and upper hallway, the Office's front cubicles,
-back cubicles and elevator hallway, and the Waiting Area's left and centre hallways. Each set of walls disappears when
+back cubicles and elevator hallway, and the Waiting Area's left, centre and right hallways. Each set of walls disappears when
 its unlock item arrives. The walls stop balls as well as you, and Ball Pick Up skips balls in closed areas. The
 Poolroom's slides don't work until the centre pool is unlocked, so you can't slide into it and get stuck.
 

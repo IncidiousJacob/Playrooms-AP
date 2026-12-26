@@ -83,8 +83,9 @@ checks, and skills.exe sells them normally (they then only affect the real coffe
 
 ## Scare Trap
 
-The Scare Trap fires a horror event in the room you're standing in, picking one you haven't seen yet when it
-can. If your room has none, it picks one close to you instead. Like any scare, it sends that scare's check if Scaresanity is on. It isn't in the pool in cozy mode.
+The Scare Trap makes one of the scares in the room you're standing in appear, picking one you haven't seen yet
+when it can. Most of them wait until you look away or turn around, so keep moving. If your room has none, it
+uses one close to you instead. Like any scare, it sends that scare's check if Scaresanity is on. It isn't in the pool in cozy mode.
 
 ## Scares
 
@@ -167,10 +168,11 @@ so you can't slide into it and get stuck.
 
 ## Waiting Area hallways
 
-Invisible walls close off two hallways of the Waiting Area until their item arrives:
+Invisible walls close off three hallways of the Waiting Area until their item arrives:
 
 - **Waiting Area: Left Hallway Unlock** opens the left hallway (2,379 balls and Sparrow 16).
-- **Waiting Area: Centre Hallway Unlock** opens the centre hallway (Sparrow 3 and the Gramophone).
+- **Waiting Area: Centre Hallway Unlock** opens the centre hallway (2,626 balls, Sparrow 3 and the Gramophone).
+- **Waiting Area: Right Hallway Unlock** opens the right hallway (2,301 balls and the Bookshelf).
 
 The rest of the Waiting Area only needs Waiting Area Access.
 
