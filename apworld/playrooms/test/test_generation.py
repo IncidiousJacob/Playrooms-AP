@@ -484,3 +484,16 @@ class TestLexi(PlayroomsTestBase):
         self.assertTrue(self.can_reach_location("Find Desk Plant"))
         self.assertTrue(self.can_reach_location("Find Lexi the cat"))
         self.assertTrue(self.can_reach_location("Pet Lexi the cat"))
+
+
+class TestWaitingLeftHallway(PlayroomsTestBase):
+    options = {"goal": "all_pits", "sparrowsanity": True}
+
+    def test_sparrow_16_needs_unlock(self) -> None:
+        if "Waiting Area" not in self.world.kept_rooms:
+            return
+        self.assertIn("arealock:waiting_left", self.world.fill_slot_data()["area_locks"])
+        self.collect_all_but(["Waiting Area: Left Hallway Unlock"])
+        self.assertFalse(self.can_reach_location("Find Sparrow 16"))
+        self.collect_by_name(["Waiting Area: Left Hallway Unlock"])
+        self.assertTrue(self.can_reach_location("Find Sparrow 16"))

@@ -43,6 +43,7 @@ public static class GameBridge
     public static bool InGame => Stats != null && Skills != null && Rooms != null;
 
     public static readonly Dictionary<string, string> StatToLocation = new();
+
     public static readonly Dictionary<string, string> UnlockStatById = new();
 
     static int _lastMapped = -1;
@@ -188,6 +189,18 @@ public static class GameBridge
         SetStatistic(rewardStatistic, copies);
     }
 
+    public static void EnsurePurchase(string rewardStatistic, int copies)
+    {
+        int have = GetStatistic(rewardStatistic);
+        for (int i = have; i < copies; i++)
+        {
+            GrantPurchase(rewardStatistic, i + 1);
+            if (GetStatistic(rewardStatistic) <= i) { SetStatistic(rewardStatistic, copies); break; }
+        }
+        foreach (var pi in FindAll<PurchaseInteractable>())
+            if (pi.RewardStatisticName == rewardStatistic) { try { pi.RefreshPurchasedState(); } catch { } }
+    }
+
     public static void GrantSkillLevel(string skillId)
     {
         if (Skills == null) return;
@@ -208,6 +221,7 @@ public static class GameBridge
         {
             if (!Skills.Skills.ContainsKey(skillId)) return false;
             var def = Skills.Skills[skillId];
+
             if (current >= def.MaxLevel) return true;
             var levels = Skills.SaveData.SkillLevels;
             levels[skillId] = current + 1;
@@ -573,6 +587,7 @@ public static class GameBridge
             }
             catch (System.Exception e) { Plugin.Logger.LogWarning("Ball Pick Up: " + e.Message); break; }
         }
+
         if (Cash() == cashBefore && moved > 0) GrantCash(moved);
         RefreshCashHud();
         Plugin.Logger.LogInfo($"Ball Pick Up: {moved} balls from {room.RoomId} (room {roomBefore} -> {room.CollectedBallCount}), " +

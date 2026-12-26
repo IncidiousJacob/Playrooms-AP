@@ -53,6 +53,7 @@ public static class Ballie
         {
             bool hide = Hidden;
             if (!hide && _hidden.Count == 0) return;
+
             if (Time.unscaledTime >= _nextSearch)
             {
                 _nextSearch = Time.unscaledTime + 10f;

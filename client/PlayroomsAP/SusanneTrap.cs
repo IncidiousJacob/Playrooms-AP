@@ -7,7 +7,8 @@ namespace PlayroomsAP;
 
 public static class SusanneTrap
 {
-    const float FollowDistance = 3.5f, SprintGrace = 0.4f, FinishTimeout = 15f;
+    const float FollowDistance = 3.5f, SprintGrace = 0.4f, FinishTimeout = 15f, WarningWindow = 3f, WarnEvery = 1.5f;
+    static float _warnUntil, _nextWarn;
 
     static SusanneHallMonitor _hm;
     static bool _active, _rushed, _ending, _caught;
@@ -75,6 +76,8 @@ public static class SusanneTrap
         _anim = null;
         _sprintFor = 0f;
         _endAt = Time.time + Random.Range(20f, 30f);
+        _warnUntil = Time.time + WarningWindow;
+        _nextWarn = 0f;
         _lastPlayer = cam.transform.position;
         Place(cam.transform);
         Show();
@@ -318,7 +321,19 @@ public static class SusanneTrap
         if (Time.unscaledTime >= _nextStatus) { _nextStatus = Time.unscaledTime + 3f; Status("tick"); }
         if (cam == null || rushing) return;
 
-        if (Sprinting()) _sprintFor += Time.deltaTime; else _sprintFor = 0f;
+        bool sprinting = Sprinting();
+        if (!GameBridge.IsCozy && Time.time < _warnUntil)
+        {
+            if (sprinting && Time.time >= _nextWarn)
+            {
+                _nextWarn = Time.time + WarnEvery;
+                GameBridge.Notify("Susanne says stop running");
+                Plugin.Logger.LogInfo("Susanne Trap: warned you to stop running");
+            }
+            _sprintFor = 0f;
+            return;
+        }
+        if (sprinting) _sprintFor += Time.deltaTime; else _sprintFor = 0f;
         if (_sprintFor >= SprintGrace && !GameBridge.IsCozy && !_rushed)
         {
             _rushed = true;

@@ -14,31 +14,75 @@ static class Scares
         "waitingarea_chair_barricade", "roaming_lamp_flicker",
     };
 
+    const float NearbyRange = 30f;
+
+    internal static bool Forcing;
+
+    static bool Try(System.Func<bool> f) { try { return f(); } catch { return false; } }
+
     public static void Trap()
     {
         var room = GameBridge.Rooms?.PlayerRoom;
-        var unseen = new List<HorrorCue>();
-        var seen = new List<HorrorCue>();
+        var cam = UnityEngine.Camera.main;
+        var here = cam != null ? cam.transform.position : UnityEngine.Vector3.zero;
+        var tiers = new List<HorrorCue>[4] { new(), new(), new(), new() };
+        int total = 0, inScene = 0, scripted = 0, ready = 0;
         foreach (var c in GameBridge.FindAll<HorrorCue>())
         {
-            if (c == null || Scripted.Contains(c.cueId)) continue;
+            if (c == null) continue;
+            total++;
+            if (!c.gameObject.scene.IsValid()) continue;
+            inScene++;
+            if (Scripted.Contains(c.cueId)) { scripted++; continue; }
             RoomObject cueRoom = null;
             try { cueRoom = c.GetComponentInParent<RoomObject>(true); } catch { }
-            if (room == null || cueRoom == null || cueRoom.Pointer != room.Pointer) continue;
-            (c.HasFired ? seen : unseen).Add(c);
+            bool fired = Try(() => c.HasFired);
+            if (Try(() => c.CanFire)) ready++;
+            if (room != null && cueRoom != null && cueRoom.Pointer == room.Pointer) tiers[fired ? 1 : 0].Add(c);
+            else if (cam != null && (c.transform.position - here).sqrMagnitude <= NearbyRange * NearbyRange) tiers[fired ? 3 : 2].Add(c);
         }
-        var pool = unseen.Count > 0 ? unseen : seen;
         string roomName = room != null ? room.name : "no room";
-        if (pool.Count == 0)
+        Plugin.Logger.LogInfo($"Scare Trap: in {roomName}, {total} cues found ({inScene} in the scene, {scripted} scripted, {ready} ready), " +
+                              $"{tiers[0].Count} unseen / {tiers[1].Count} seen in this room, {tiers[2].Count} unseen / {tiers[3].Count} seen within {NearbyRange:0} m");
+        List<HorrorCue> pool = null;
+        foreach (var t in tiers) if (t.Count > 0) { pool = t; break; }
+        if (pool == null)
         {
-            Plugin.Logger.LogInfo($"Scare Trap: no scares in {roomName}");
+            Plugin.Logger.LogInfo($"Scare Trap: no scares in or near {roomName}");
             GameBridge.Notify("Scare Trap: something stirs... but nothing here can scare you.");
             return;
         }
-        var cue = pool[UnityEngine.Random.Range(0, pool.Count)];
-        Plugin.Logger.LogInfo($"Scare Trap: firing {cue.cueId} in {roomName} ({unseen.Count} unseen, {seen.Count} seen here)");
+        var readyOnes = pool.FindAll(c => Try(() => c.CanFire));
+        var cue = (readyOnes.Count > 0 ? readyOnes : pool)[UnityEngine.Random.Range(0, (readyOnes.Count > 0 ? readyOnes : pool).Count)];
+        bool before = Try(() => cue.HasFired);
+        int scaresBefore = Try(() => HorrorDirector.Instance != null) ? HorrorDirector.Instance.ScaresToday : -1;
+        Plugin.Logger.LogInfo($"Scare Trap: firing {cue.cueId} (can fire {Try(() => cue.CanFire)}, gate open {Try(() => cue.IsGateOpen)}, " +
+                              $"suppressed {Try(() => HorrorCue.IsSuppressed)}, already fired {before})");
+        Forcing = true;
         try { cue.Fire(true); }
-        catch (System.Exception e) { Plugin.Logger.LogWarning("Scare Trap failed: " + e.Message); }
+        catch (System.Exception e) { Plugin.Logger.LogWarning("Scare Trap: Fire failed: " + e.Message); }
+        finally { Forcing = false; }
+        bool after = Try(() => cue.HasFired);
+        int scaresAfter = Try(() => HorrorDirector.Instance != null) ? HorrorDirector.Instance.ScaresToday : -1;
+        if ((!before && after) || scaresAfter > scaresBefore)
+        {
+            Plugin.Logger.LogInfo($"Scare Trap: {cue.cueId} fired");
+            return;
+        }
+        Plugin.Logger.LogInfo($"Scare Trap: the game held {cue.cueId} back, playing it directly");
+        try
+        {
+            cue.PlayActions();
+            cue.PlaySound();
+            if (!before)
+            {
+                cue.HasFired = true;
+                string stat = null;
+                try { stat = cue.Statistic; } catch { }
+                if (!string.IsNullOrEmpty(stat)) GameBridge.SetStatistic(stat, 1);
+            }
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning("Scare Trap failed: " + e); }
     }
 
     public static void Jump(string id)
@@ -78,4 +122,55 @@ static class JumpscarePlayPatch
         else if (name.StartsWith("Susanne_HallMonitor")) Scares.Jump("susanne_hall_monitor");
         else if (name.StartsWith("Susanne_Office")) Scares.Jump("susanne_office");
     }
+}
+
+[HarmonyPatch(typeof(HorrorCue), nameof(HorrorCue.Fire))]
+static class HorrorCueFireLogPatch
+{
+    static readonly HashSet<string> Logged = new();
+
+    static void Postfix(HorrorCue __instance)
+    {
+        try
+        {
+            string id = __instance.cueId;
+            if (!Logged.Add(id)) return;
+            string room = "no room";
+            try { var r = __instance.GetComponentInParent<RoomObject>(true); if (r != null) room = r.RoomId; } catch { }
+            string player = GameBridge.Rooms?.PlayerRoom?.RoomId ?? "no room";
+            var p = __instance.transform.position;
+            Plugin.Logger.LogInfo($"Horror cue {id} fired{(Scares.Forcing ? " by the Scare Trap" : "")}: cue room {room}, player room {player}, at ({p.x:0.0}, {p.y:0.0}, {p.z:0.0}), fired {__instance.HasFired}");
+        }
+        catch { }
+    }
+}
+
+[HarmonyPatch(typeof(HorrorCue), nameof(HorrorCue.CanFire), MethodType.Getter)]
+static class HorrorCueCanFirePatch
+{
+    static void Postfix(ref bool __result) { if (Scares.Forcing) __result = true; }
+}
+
+[HarmonyPatch(typeof(HorrorCue), nameof(HorrorCue.IsGateOpen), MethodType.Getter)]
+static class HorrorCueGatePatch
+{
+    static void Postfix(ref bool __result) { if (Scares.Forcing) __result = true; }
+}
+
+[HarmonyPatch(typeof(HorrorCue), nameof(HorrorCue.GateAllows), MethodType.Getter)]
+static class HorrorCueGateAllowsPatch
+{
+    static void Postfix(ref bool __result) { if (Scares.Forcing) __result = true; }
+}
+
+[HarmonyPatch(typeof(HorrorCue), nameof(HorrorCue.IsSuppressed), MethodType.Getter)]
+static class HorrorCueSuppressedPatch
+{
+    static void Postfix(ref bool __result) { if (Scares.Forcing) __result = false; }
+}
+
+[HarmonyPatch(typeof(HorrorDirector), nameof(HorrorDirector.MayStage))]
+static class HorrorDirectorMayStagePatch
+{
+    static void Postfix(ref bool __result) { if (Scares.Forcing) __result = true; }
 }

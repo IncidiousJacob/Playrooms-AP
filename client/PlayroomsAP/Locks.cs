@@ -556,6 +556,20 @@ public static class AreaLocks
         },
         new Area
         {
+            Ref = "arealock:waiting_left", Name = "Left Hallway", Toast = "The Waiting Area's left hallway is open!",
+            RoomId = "RoomWaitingArea", Floor = 0.5f,
+            Walls = new[] { (new Vector2(31.53f, 46.15f), new Vector2(31.48f, 49.67f)) },
+            Inside = p => p.x > 31.5f && p.z > 46.15f,
+        },
+        new Area
+        {
+            Ref = "arealock:waiting_centre", Name = "Centre Hallway", Toast = "The Waiting Area's centre hallway is open!",
+            RoomId = "RoomWaitingArea", Floor = 0.5f,
+            Walls = new[] { (new Vector2(32.21f, 41.67f), new Vector2(32.22f, 38.63f)) },
+            Inside = p => p.x > 32.2f && p.z > 38.3f && p.z < 42.0f,
+        },
+        new Area
+        {
             Ref = "arealock:office_front", Name = "Front Cubicles", Toast = "The Office's front cubicles are open!",
             RoomId = "Room_Office", Floor = 0.5f,
             Walls = new[] { (new Vector2(41.92f, 60.45f), new Vector2(44.65f, 60.45f)) },
@@ -580,6 +594,14 @@ public static class AreaLocks
         _lockedFor.Clear();
         _itemCount = -1;
         _nextBuild = 0f;
+    }
+
+    public static bool IsLocked(string areaRef)
+    {
+        if (!Enabled || !ApClient.Connected) return false;
+        RefreshItems();
+        foreach (var a in Areas) if (a.Ref == areaRef) return On(a) && !a.Unlocked;
+        return false;
     }
 
     public static bool InArea(string areaRef, Vector3 p)
@@ -666,15 +688,19 @@ public static class AreaLocks
         _built.Add(roomId);
         _lockedFor.Remove(roomId);
         foreach (var a in Areas)
-            if (On(a) && a.RoomId == roomId)
-                Plugin.Logger.LogInfo($"Area locks: {a.Name} holds {a.Spots.Count} of {spots.Length} {roomId} balls");
+        {
+            if (a.RoomId != roomId) continue;
+            int n = 0;
+            foreach (var s in spots) if (s != null && a.Inside(s.Position)) n++;
+            Plugin.Logger.LogInfo($"Area locks: {a.Name} holds {n} of {spots.Length} {roomId} balls{(On(a) ? "" : " (not walled in this seed)")}");
+        }
     }
 
     public static void Tick()
     {
         if (!Enabled || !ApClient.Connected || !GameBridge.InGame) return;
         RefreshItems();
-        foreach (var a in Areas) if (On(a) && !_built.Contains(a.RoomId)) BuildSpots(a.RoomId);
+        foreach (var a in Areas) if (!_built.Contains(a.RoomId)) BuildSpots(a.RoomId);
         bool rebuild = Time.unscaledTime >= _nextBuild;
         foreach (var a in Areas)
         {

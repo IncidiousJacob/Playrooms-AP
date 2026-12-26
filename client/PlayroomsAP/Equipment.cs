@@ -52,6 +52,7 @@ public static class Equipment
         {
             foreach (var it in ApClient.Session.Items.AllItemsReceived)
                 if (ApClient.Items.TryGetValue(it.ItemId, out var r) && r == "tool:tool_handvac") return true;
+
             return !ApClient.Items.ContainsValue("tool:tool_handvac");
         }
         catch { return true; }

@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.4.5";
+    public const string Version = "0.4.6";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -115,6 +115,7 @@ public class Plugin : BasePlugin
     {
         Logger = Log;
         Instance = this;
+
         try
         {
             var path = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "playroomsap.log");
@@ -186,6 +187,7 @@ public static class ApDriver
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
             _nextMaps = now + 15f;
         }
+
         if (_loadAt < 0 && GameBridge.InGame && now >= _nextMaps) { _nextMaps = now + 15f; GameBridge.RebuildMaps(); }
     }
 
@@ -195,6 +197,7 @@ public static class ApDriver
         ApClient.ProcessMainThreadQueue();
         var now = Time.unscaledTime;
         try { WatchForLoad(now); } catch (System.Exception e) { Plugin.Logger.LogError(e); }
+        try { ItemHandler.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Item re-sync: " + e.Message); }
         try { SusanneTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Susanne Trap: " + e.Message); }
         try { Performance.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Performance: " + e.Message); }
         try { ApSaves.Guard(); } catch (System.Exception e) { Plugin.LogOnce("Save guard: " + e.Message); }

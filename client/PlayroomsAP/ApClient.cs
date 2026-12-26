@@ -15,6 +15,7 @@ public static class ApClient
     public static ArchipelagoSession Session;
     public static DeathLinkService DeathLink;
     public static bool Connected => LoggedIn && (Session?.Socket.Connected ?? false);
+
     static bool LoggedIn;
     public static string SlotName = "";
     public static string Status = "";
@@ -25,8 +26,11 @@ public static class ApClient
     public static List<int> RoomSteps = new();
     public static int Goal, PitsRequired, GoalBalls, GameMode;
     public static double PriceScale = 1.0;
+
     public static HashSet<string> CutGates = new();
+
     public static List<string> Palette = new();
+
     public static bool SkillRoomGates = true;
     public static string PaletteName = "";
 
@@ -160,7 +164,9 @@ public static class ApClient
     }
 
     static readonly HashSet<(ArchipelagoSession, long)> _sent = new();
+
     public static HashSet<string> VanillaSkills = new();
+
     public static bool BoostedSkills;
     public static bool IsVanillaSkill(string id) => id != null && VanillaSkills.Contains(id);
     public static int BuffMode = 2, BuffSeconds = 180;

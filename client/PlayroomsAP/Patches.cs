@@ -265,6 +265,7 @@ static class StatisticPatches
         if (GameBridge.StatToLocation.TryGetValue(key, out var loc))
         {
             ApClient.Check(loc);
+
             return !(loc.StartsWith("vent:") || loc.StartsWith("clock:"));
         }
         if (key.StartsWith("door_key_") || key.StartsWith("tool_")) return false;
@@ -304,6 +305,7 @@ static class FixtureCheck
         if (ApClient.IsChecked(gameRef))
         {
             if (unlocked) return false;
+
             Toasts.Add(what, "Check sent. It turns on when you receive its item.");
             return true;
         }
@@ -372,6 +374,7 @@ static class CutGate
 {
     public static bool Active(string gate) => !Bypass && ApClient.Connected && !string.IsNullOrEmpty(gate) && ApClient.CutGates.Contains(gate);
     [ThreadStatic] public static bool SkillGateLifted;
+
     public static bool SkillGateOff(string gate) => !Bypass && ApClient.Connected && !string.IsNullOrEmpty(gate)
         && (!ApClient.SkillRoomGates || ApClient.CutGates.Contains(gate));
     [ThreadStatic] public static bool Bypass;
@@ -624,5 +627,25 @@ static class CozyDeathPatches
     static class TerminalOpen
     {
         static void Prefix() => ComputerUsed();
+    }
+}
+
+[HarmonyPatch(typeof(TwoPixels.Room.RoomService), "OnAutoSave")]
+static class AutoSavePatch
+{
+    static void Postfix()
+    {
+        try { ItemHandler.OnGameSaved(); }
+        catch (Exception e) { Plugin.LogOnce("Autosave hook: " + e.Message); }
+    }
+}
+
+[HarmonyPatch(typeof(EnemyService), "OnGameOverDismissed")]
+static class GameOverDismissedPatch
+{
+    static void Postfix()
+    {
+        try { ItemHandler.OnDeathReload(); }
+        catch (Exception e) { Plugin.LogOnce("Game over hook: " + e.Message); }
     }
 }

@@ -90,6 +90,7 @@ public static class ArchipelagoExe
         Windows95Desktop desk = null;
         foreach (var d in Object.FindObjectsOfType<Windows95Desktop>(true)) { desk = d; break; }
         if (desk == null) { Plugin.LogOnce("archipelago.exe: waiting for the desktop"); return; }
+
         Windows95Window tw = null;
         Win95ListRow ti = null, ts = null;
         foreach (var (w, i, st) in new[]

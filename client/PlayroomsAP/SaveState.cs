@@ -21,6 +21,7 @@ public class SaveState
     public HashSet<string> Rewards = new();
     public int AppliedItemIndex;
     public int ConsumedCount = -1;
+    public int ConsumedAtSave = -1;
     public bool GoalSent;
     public Dictionary<string, int> RainbowSpots = new();
     public HashSet<string> RainbowFound = new();

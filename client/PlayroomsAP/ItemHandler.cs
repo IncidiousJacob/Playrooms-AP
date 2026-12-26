@@ -5,6 +5,7 @@ namespace PlayroomsAP;
 public static class ItemHandler
 {
     public static bool ApplyingDeath;
+
     public static bool Granting;
 
     static bool _dirty = true;
@@ -68,7 +69,7 @@ public static class ItemHandler
                 switch (kind)
                 {
                     case "key": GameBridge.SetStatistic(arg, 1); GameBridge.RefreshDoors(); break;
-                    case "tool": GameBridge.GrantPurchase(arg, kv.Value); break;
+                    case "tool": GameBridge.EnsurePurchase(arg, kv.Value); break;
                     case "skill": GameBridge.EnsureSkillLevel(arg, kv.Value); break;
                     case "vent": case "clock": GameBridge.Unlock(arg); break;
                 }
@@ -96,6 +97,51 @@ public static class ItemHandler
         Plugin.Logger.LogInfo($"Applied {name}");
     }
 
+    static float _recoverAt = -1f;
+
+    public static void OnGameSaved()
+    {
+        if (!ApClient.Connected || !ApSaves.OnMatchingSave) return;
+        var st = SaveState.Current;
+        if (st.ConsumedCount < 0) return;
+        st.ConsumedAtSave = st.ConsumedCount;
+        SaveState.Save();
+        Plugin.Crumb($"autosave: {st.ConsumedAtSave} one-shot items in the save");
+    }
+
+    public static void OnDeathReload()
+    {
+        _recoverAt = UnityEngine.Time.unscaledTime + 4f;
+        Plugin.Logger.LogInfo("Death: the game went back to its last save, items will be re-synced");
+    }
+
+    public static void Tick()
+    {
+        if (_recoverAt < 0 || UnityEngine.Time.unscaledTime < _recoverAt || !GameBridge.InGame) return;
+        _recoverAt = -1f;
+        if (!ApClient.Connected || !ApSaves.OnMatchingSave) return;
+        RecoverAfterDeath();
+    }
+
+    static void RecoverAfterDeath()
+    {
+        var st = SaveState.Current;
+        int before = st.ConsumedCount;
+        if (st.ConsumedAtSave >= 0 && st.ConsumedAtSave < st.ConsumedCount) st.ConsumedCount = st.ConsumedAtSave;
+        var permanent = new List<string>();
+        foreach (var k in st.Received.Keys)
+        {
+            var kind = k.Split(':')[0];
+            if (kind is "key" or "tool" or "skill" or "vent" or "clock") permanent.Add(k);
+        }
+        foreach (var k in permanent) st.Received.Remove(k);
+        _dirty = true;
+        _seenCount = -1;
+        Plugin.Logger.LogInfo($"Death: re-syncing {permanent.Count} kinds of permanent item and one-shot items {st.ConsumedCount}..{before}");
+        ApplyPending();
+        GameBridge.Notify("Re-synced the items you received from the multiworld.");
+    }
+
     public static void ResyncAfterLoad()
     {
         var st = SaveState.Current;
@@ -108,6 +154,7 @@ public static class ItemHandler
                 if (parts[0] == "key") { GameBridge.SetStatistic(parts[1], 1); GameBridge.RefreshDoors(); }
                 if (parts[0] == "vent" || parts[0] == "clock") GameBridge.Unlock(parts[1]);
                 if (parts[0] == "skill") GameBridge.EnsureSkillLevel(parts[1], kv.Value);
+                if (parts[0] == "tool") GameBridge.EnsurePurchase(parts[1], kv.Value);
             }
             GameBridge.ReevaluateRewards();
         }
