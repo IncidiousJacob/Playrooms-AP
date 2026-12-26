@@ -1,11 +1,11 @@
 # Playrooms-AP
 An archipelago implementation for Playrooms
 
-Works with Playrooms 1.0.5 (the Christmas update) and its later patch, and with earlier versions. The Ball Hunt goal needs 1.0.5 or newer.
+Works with Playrooms 1.0.5 (the Christmas update) and its later patch, and with earlier versions. The Rainbow Hunt goal needs 1.0.5 or newer.
 
 Installing the mod
 
-Unzip Playrooms_AP_0.4.4-RC2.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
+Unzip Playrooms_AP_0.4.5.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
 Setting up the multiworld
@@ -23,13 +23,18 @@ Your AP save is kept separate from the normal save slots, and normal saves stay 
 
 Updating from an earlier version
 
-Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_044.dll is left. Seeds made with an older apworld keep working, but new options (like the Ball Hunt goal) need a seed generated with the matching apworld.
+Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_045.dll is left. Seeds made with an older apworld keep working, but new options (like the Office unlocks, Lexi, the Susanne Trap or Rainbow Ball sections) need a seed generated with the matching apworld.
 Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
+
+Crashes from video memory
+
+If the game crashes when the lights change (often as night falls), open BepInEx\config\ap.playrooms.cfg after one launch and set LowVramLighting = true in the [Performance] section. If it still crashes, try RenderAtSetResolution = true as well.
 
 Sending logs
 
-Close the game, then double-click Collect AP Logs.cmd in your Playrooms folder.
-It saves one PlayroomsAP_report_<date>.txt file next to Playrooms.exe. Send that file with your bug report.
+If something goes wrong, close the game and send your LogOutput.log to Incidious along with what happened.
+You'll find it in your Playrooms folder (the one with Playrooms.exe), under BepInEx\LogOutput.log. On Steam you can get to that folder by right-clicking Playrooms, then Manage > Browse local files.
+The game starts a new LogOutput.log each time it launches, so send it before you start the game again.
 
 Credits
 

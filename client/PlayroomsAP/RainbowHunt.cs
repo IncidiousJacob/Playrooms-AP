@@ -32,6 +32,36 @@ public static class RainbowHunt
         return false;
     }
 
+    public static readonly Dictionary<string, string> Sections = new();
+
+    static bool? InSection(string roomId, Vector3 p)
+    {
+        if (!Sections.TryGetValue(roomId, out var sec)) return !AreaLocks.InAnyArea(roomId, p);
+        if (sec.StartsWith("area:")) return AreaLocks.InArea(sec.Substring(5), p);
+        if (sec.StartsWith("hotel:"))
+        {
+            if (HotelLocks.HotelUnknown) return null;
+            return int.TryParse(sec.Substring(6), out var n) && HotelLocks.RoomAt(p) == n;
+        }
+        if (sec.StartsWith("school:"))
+        {
+            if (!SchoolLocks.Known) return null;
+            return SchoolLocks.ClassroomObjAt(p) == sec.Substring(7);
+        }
+        if (AreaLocks.InAnyArea(roomId, p)) return false;
+        if (roomId == "Room_Hotel" && HotelLocks.Enabled)
+        {
+            if (HotelLocks.HotelUnknown) return null;
+            if (HotelLocks.RoomAt(p) >= 0) return false;
+        }
+        if (roomId == "Room_School" && SchoolLocks.Enabled)
+        {
+            if (!SchoolLocks.Known) return null;
+            if (SchoolLocks.ClassroomObjAt(p) != null) return false;
+        }
+        return true;
+    }
+
     public static string Ref(string roomId) => "rainbow:" + roomId;
     public static string Name(string roomId) => roomId != null && Names.TryGetValue(roomId, out var n) ? n : roomId;
 
@@ -40,6 +70,8 @@ public static class RainbowHunt
         _failed = false;
         _lastRoom = System.IntPtr.Zero;
         _targets.Clear();
+        foreach (var g in _glows.Values) if (g.go != null) Object.Destroy(g.go);
+        _glows.Clear();
         RainbowScanner.Reset();
     }
 
@@ -77,38 +109,83 @@ public static class RainbowHunt
         RoomEntryToast();
     }
 
+    static float _cycle = CycleSeconds, _emissive = 2f, _glowHeight;
+    static GameObject _glowTemplate;
+    static Color _c = Color.white;
+    static readonly Dictionary<string, (GameObject go, Light light)> _glows = new();
+
     static bool EnsureLook(BallService b)
     {
         if (_mat != null) return true;
         try
         {
-            var plain = b.GetColorMaterial(0);
-            _mat = new Material(plain) { name = "AP Rainbow Ball" };
-            Plugin.Logger.LogInfo($"Ball Hunt: own material from '{plain.name}' ({plain.shader?.name}), needs {Required} of 7");
+            Material source = null;
+            string from = null;
+            foreach (var a in GameBridge.FindAll<TwoPixels.BackroomCleaner.SeasonalAdventRainbowBall>())
+            {
+                var m = a.look ?? a._material;
+                if (m == null) continue;
+                source = m;
+                from = $"Christmas rainbow ball '{a.name}'";
+                if (a.cycleSeconds > 0.1f) _cycle = a.cycleSeconds;
+                if (a.emissive > 0f) _emissive = a.emissive;
+                _glowTemplate = a.glow;
+                _glowHeight = a.glowHeight;
+                break;
+            }
+            if (source == null)
+                foreach (var m in GameBridge.FindAll<Material>())
+                {
+                    var n = m.name ?? "";
+                    if (n.IndexOf("rainbow", System.StringComparison.OrdinalIgnoreCase) < 0 || n.StartsWith("AP ")) continue;
+                    source = m;
+                    from = $"material '{n}'";
+                    break;
+                }
+            if (source == null) { source = b.GetColorMaterial(0); from = $"plain ball material '{source.name}'"; }
+            _mat = new Material(source) { name = "AP Rainbow Ball" };
+            Plugin.Logger.LogInfo($"Rainbow Hunt: look from {from} ({source.shader?.name}), cycle {_cycle:0.0}s, emissive {_emissive:0.0}, glow {(_glowTemplate != null ? _glowTemplate.name : "none")}, needs {Required} of 7");
             return true;
         }
         catch (System.Exception e)
         {
             _failed = true;
-            Plugin.Logger.LogError("Ball Hunt: " + e);
-            GameBridge.Notify("Ball Hunt: the Rainbow Balls could not be set up (see the log).");
+            Plugin.Logger.LogError("Rainbow Hunt: " + e);
+            GameBridge.Notify("Rainbow Hunt: the Rainbow Balls could not be set up (see the log).");
             return false;
         }
     }
 
     static void Animate()
     {
-        float h = Time.time / CycleSeconds % 1f;
-        var c = Color.HSVToRGB(h, 0.75f, 1f);
+        float h = Time.time / _cycle % 1f;
+        _c = Color.HSVToRGB(h, 0.75f, 1f);
         var used = _loggedProps ? null : new List<string>();
         foreach (var p in new[] { "_BaseColor", "_Color" })
-            if (_mat.HasProperty(p)) { _mat.SetColor(p, c); used?.Add(p); }
-        if (_mat.HasProperty("_EmissiveColor")) { _mat.SetColor("_EmissiveColor", c * 2f); used?.Add("_EmissiveColor"); }
+            if (_mat.HasProperty(p)) { _mat.SetColor(p, _c); used?.Add(p); }
+        if (_mat.HasProperty("_EmissiveColor")) { _mat.SetColor("_EmissiveColor", _c * _emissive); used?.Add("_EmissiveColor"); }
         if (used != null)
         {
             _loggedProps = true;
-            Plugin.Logger.LogInfo($"Ball Hunt: animating '{_mat.shader?.name}' [{string.Join(",", used)}]");
+            Plugin.Logger.LogInfo($"Rainbow Hunt: animating '{_mat.shader?.name}' [{string.Join(",", used)}]");
         }
+    }
+
+    static void Glow(string id, Vector3? pos)
+    {
+        if (_glowTemplate == null) return;
+        if (!_glows.TryGetValue(id, out var g) || g.go == null)
+        {
+            if (pos == null) return;
+            var go = Object.Instantiate(_glowTemplate);
+            go.name = "AP Rainbow Glow " + id;
+            g = (go, go.GetComponentInChildren<Light>(true));
+            _glows[id] = g;
+        }
+        if (pos == null) { if (g.go.activeSelf) g.go.SetActive(false); return; }
+        if (!g.go.activeSelf) g.go.SetActive(true);
+        g.go.transform.position = pos.Value + Vector3.up * _glowHeight;
+        if (g.light != null) g.light.color = _c;
     }
 
     static void Scan(BallService b, RoomObject room)
@@ -118,6 +195,15 @@ public static class RainbowHunt
         if (spots == null || spots.Length == 0 || id == null || !Names.ContainsKey(id)) return;
         var st = SaveState.Current;
 
+        if (st.RainbowSpots.TryGetValue(id, out int saved) && !st.RainbowFound.Contains(id) && Sections.TryGetValue(id, out var savedSec) && savedSec.StartsWith("hotel:"))
+        {
+            var cur = Find(spots, saved);
+            if (cur != null && !cur.IsCollected && InSection(id, cur.Position) == false)
+            {
+                st.RainbowSpots.Remove(id);
+                Plugin.Logger.LogInfo($"Rainbow Hunt: {id} spot {saved} is no longer in {Sections[id]}, picking again");
+            }
+        }
         if (!st.RainbowSpots.TryGetValue(id, out int idx) || Find(spots, idx) == null)
         {
             if (st.RainbowFound.Contains(id)) return;
@@ -125,7 +211,7 @@ public static class RainbowHunt
             if (idx < 0) return;
             st.RainbowSpots[id] = idx;
             SaveState.Save();
-            Plugin.Logger.LogInfo($"Ball Hunt: {id} Rainbow Ball is spot {idx} of {spots.Length}");
+            Plugin.Logger.LogInfo($"Rainbow Hunt: {id} Rainbow Ball is spot {idx} of {spots.Length}");
         }
         var spot = Find(spots, idx);
         if (spot == null) return;
@@ -133,10 +219,11 @@ public static class RainbowHunt
         if (spot.IsCollected)
         {
             _targets.Remove(id);
+            Glow(id, null);
             if (st.RainbowFound.Add(id))
             {
                 SaveState.Save();
-                Plugin.Logger.LogInfo($"Ball Hunt: picked up the {id} Rainbow Ball");
+                Plugin.Logger.LogInfo($"Rainbow Hunt: picked up the {id} Rainbow Ball");
                 GameBridge.Notify($"Rainbow Ball found in the {Name(id)}! ({Found()}/{Required})");
             }
             ApClient.Check(Ref(id));
@@ -161,22 +248,27 @@ public static class RainbowHunt
             h *= 16777619;
         }
         int n = spots.Length, start = (int)(h % (uint)n), fallback = -1;
-        for (int k = 0; k < n && k < 4000; k++)
+        for (int k = 0; k < n; k++)
         {
             var s = spots[(start + k) % n];
             if (s == null || s.IsCollected) continue;
+            var inside = InSection(roomId, s.Position);
+            if (inside == null) return -1;
+            if (inside == false) continue;
             if (fallback < 0) fallback = s.SpotIndex;
             bool buried;
             try { buried = b.IsBuried(s.Position); } catch { buried = false; }
             if (!buried) return s.SpotIndex;
+            if (k > 4000 && fallback >= 0) break;
         }
+        if (fallback < 0) Plugin.CrumbOnce($"Rainbow Hunt: no free spot in {roomId} section {(Sections.TryGetValue(roomId, out var sc) ? sc : "open")} yet");
         return fallback;
     }
 
     static void Paint(BallService b, BallSpot spot, string id, RoomObject room)
     {
         _targets[id] = (room, spot);
-        Plugin.CrumbOnce($"Ball Hunt: tracking {id} spot {spot.SpotIndex}");
+        Plugin.CrumbOnce($"Rainbow Hunt: tracking {id} spot {spot.SpotIndex}");
     }
 
     static void Draw(BallService b)
@@ -186,19 +278,21 @@ public static class RainbowHunt
         Vector3 scale;
         try { mesh = b.BallMesh; scale = b.BallScale * 1.04f; } catch { return; }
         if (mesh == null) return;
-        foreach (var (room, spot) in _targets.Values)
+        foreach (var kv in _targets)
         {
+            var (room, spot) = kv.Value;
             try
             {
-                if (spot == null || spot.IsCollected || room == null || room.IsHidden) continue;
+                if (spot == null || spot.IsCollected || room == null || room.IsHidden) { Glow(kv.Key, null); continue; }
                 var ball = spot.Instance;
                 Vector3 pos;
                 Quaternion rot;
                 if (ball != null) { var t = ball.transform; pos = t.position; rot = t.rotation; }
                 else { pos = spot.Position; rot = Quaternion.identity; }
                 Graphics.DrawMesh(mesh, Matrix4x4.TRS(pos, rot, scale), _mat, 0);
+                Glow(kv.Key, pos);
             }
-            catch (System.Exception e) { Plugin.LogOnce("Ball Hunt draw: " + e.Message); }
+            catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt draw: " + e.Message); }
         }
     }
 
@@ -264,11 +358,11 @@ static class RainbowScanner
                 float d = Vector3.Distance(__instance._origin, s.Position);
                 _soundAt = Time.time + (speed > 0.01f ? d / speed : 0f);
                 _soundScanner = __instance;
-                Plugin.Logger.LogInfo($"Ball Hunt: scanner found a Rainbow Ball {d:0.0}m away");
+                Plugin.Logger.LogInfo($"Rainbow Hunt: scanner found a Rainbow Ball {d:0.0}m away");
                 return;
             }
         }
-        catch (System.Exception e) { Plugin.LogOnce("Ball Hunt scan: " + e.Message); }
+        catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt scan: " + e.Message); }
     }
 
     [HarmonyLib.HarmonyPrefix, HarmonyLib.HarmonyPatch(typeof(TwoPixels.Player.ScannerBehaviour), nameof(TwoPixels.Player.ScannerBehaviour.DrawReveal))]
@@ -283,7 +377,7 @@ static class RainbowScanner
             for (int i = spots.Count - 1; i >= 0; i--)
                 if (RainbowHunt.IsTarget(spots[i])) { _pulled.Add((i, spots[i])); spots.RemoveAt(i); }
         }
-        catch (System.Exception e) { Plugin.LogOnce("Ball Hunt reveal: " + e.Message); }
+        catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt reveal: " + e.Message); }
     }
 
     [HarmonyLib.HarmonyPostfix, HarmonyLib.HarmonyPatch(typeof(TwoPixels.Player.ScannerBehaviour), nameof(TwoPixels.Player.ScannerBehaviour.DrawReveal))]
@@ -306,7 +400,7 @@ static class RainbowScanner
                 __instance._revealMaterial = gold;
                 __instance.DrawReveal(elapsed, speed);
             }
-            catch (System.Exception e) { Plugin.LogOnce("Ball Hunt gold marker: " + e.Message); }
+            catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt gold marker: " + e.Message); }
             finally
             {
                 __instance._revealMaterial = normal;
@@ -322,7 +416,7 @@ static class RainbowScanner
                 spots.Insert(System.Math.Min(i, spots.Count), s);
             }
         }
-        catch (System.Exception e) { Plugin.LogOnce("Ball Hunt reveal restore: " + e.Message); }
+        catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt reveal restore: " + e.Message); }
     }
 
     static Material Gold(Material normal)
@@ -343,7 +437,7 @@ static class RainbowScanner
             _gold.SetColor(n, new Color(gold.r * lum, gold.g * lum, gold.b * lum, c.a));
             names.Add($"{n}={c}");
         }
-        Plugin.Logger.LogInfo($"Ball Hunt: golden scanner marker from '{normal.name}' ({sh.name}), tinted [{string.Join(", ", names)}]");
+        Plugin.Logger.LogInfo($"Rainbow Hunt: golden scanner marker from '{normal.name}' ({sh.name}), tinted [{string.Join(", ", names)}]");
         return _gold;
     }
 
@@ -354,11 +448,11 @@ static class RainbowScanner
         try
         {
             var clip = PurchaseClip();
-            if (clip == null) { Plugin.LogOnce("Ball Hunt: no purchase sound found"); return; }
+            if (clip == null) { Plugin.LogOnce("Rainbow Hunt: no purchase sound found"); return; }
             if (_soundScanner != null) _soundScanner.PlayClip(clip, 1f);
             else AudioSource.PlayClipAtPoint(clip, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
         }
-        catch (System.Exception e) { Plugin.LogOnce("Ball Hunt sound: " + e.Message); }
+        catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt sound: " + e.Message); }
     }
 
     static AudioClip PurchaseClip()
@@ -368,7 +462,7 @@ static class RainbowScanner
         {
             if (p == null || p.purchaseSound == null) continue;
             _clip = p.purchaseSound;
-            Plugin.Logger.LogInfo($"Ball Hunt: purchase sound '{_clip.name}' from {p.name}");
+            Plugin.Logger.LogInfo($"Rainbow Hunt: purchase sound '{_clip.name}' from {p.name}");
             break;
         }
         return _clip;
