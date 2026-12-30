@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.4.6";
+    public const string Version = "0.5.0";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -183,6 +183,8 @@ public static class ApDriver
             Lexi.Reset();
             Performance.Reset();
             SusanneTrap.Reset();
+            PuppetTrap.Reset();
+            DoorPortals.Loaded();
             GameBridge.ReapplySkillTemplates();
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
             _nextMaps = now + 15f;
@@ -197,15 +199,17 @@ public static class ApDriver
         ApClient.ProcessMainThreadQueue();
         var now = Time.unscaledTime;
         try { WatchForLoad(now); } catch (System.Exception e) { Plugin.Logger.LogError(e); }
+        try { DoorPortals.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Door portals: " + e.Message); }
         try { ItemHandler.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Item re-sync: " + e.Message); }
         try { SusanneTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Susanne Trap: " + e.Message); }
         try { Scares.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Scare Trap: " + e.Message); }
+        try { PuppetTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Weeping Puppet Trap: " + e.Message); }
         try { Performance.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Performance: " + e.Message); }
         try { ApSaves.Guard(); } catch (System.Exception e) { Plugin.LogOnce("Save guard: " + e.Message); }
         if (ApSaves.AtMenu) return;
         if (!ApClient.Connected)
         {
-            if (ApClient.UserDisconnected || !ApSaves.OnApSlot) return;
+            if (ApClient.UserDisconnected || !ApSaves.OnApSlot || ApSaves.ActiveSlot == ApSaves.GuestSlot) return;
             if (string.IsNullOrWhiteSpace(Plugin.Slot.Value))
             {
                 if (!_announced) { GameBridge.Notify("Archipelago: press F8 to open the connection window."); _announced = true; }

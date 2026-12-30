@@ -381,6 +381,15 @@ ROOMS = [
     ("Room_Hotel", "Hotel", 100000, KEYS["door_key_playroom_left_3"]),
 ]
 ROOM_BY_NAME = {r[1]: r for r in ROOMS}
+PLAYROOM_DOORS = [
+    ("door_key_playroom_right_1", "1st Door on the Right Unlock", "Backroom"),
+    ("door_key_playroom_right_2", "2nd Door on the Right Unlock", "Waiting Area"),
+    ("door_key_playroom_right_3", "3rd Door on the Right Unlock", "Office"),
+    ("door_key_playroom_left_1", "1st Door on the Left Unlock", "Poolroom"),
+    ("door_key_playroom_left_2", "2nd Door on the Left Unlock", "School"),
+    ("door_key_playroom_left_3", "3rd Door on the Left Unlock", "Hotel"),
+]
+DOOR_ITEM_BY_KEY = {KEYS[gid]: name for gid, name, _ in PLAYROOM_DOORS}
 TOTAL_BALLS = sum(r[2] for r in ROOMS)
 
 KEY_BOARD = [
@@ -583,7 +592,7 @@ JUMPSCARES = [
     ("night_grip", "Night Grip", None),
     ("night_fall", "Night Fall", None),
     ("night_behind", "Night Behind", None),
-    ("weeping_puppet", "Weeping Puppet", None),
+    ("weeping_puppet", "Weeping Puppet", "Office"),
     ("susanne_hall_monitor", "Susanne Hall Monitor", "School"),
     ("susanne_office", "Susanne Office", "School"),
 ]
@@ -614,6 +623,14 @@ WAITING_CENTRE_BALLS = 2626
 WAITING_RIGHT_UNLOCK = "Waiting Area: Right Hallway Unlock"
 WAITING_RIGHT_BALLS = 2301
 
+BACKROOM_VENT_UNLOCK = "Backroom: Vent Area Unlock"
+BACKROOM_TOTAL_BALLS = 35000
+BACKROOM_VENT_BALLS = 6159
+BACKROOM_DOOR1_UNLOCK = "Backroom: 1st Door Unlock"
+BACKROOM_DOOR1_BALLS = 12401
+BACKROOM_DOOR2_UNLOCK = "Backroom: 2nd Door Unlock"
+BACKROOM_DOOR2_BALLS = 8982
+
 AREA_LOCKS = (
     ("Poolroom", POOL_TOTAL_BALLS, ((LEFT_POOL_UNLOCK, "poollock:left", POOL_LEFT_BALLS, None),
                                     (CENTRE_POOL_UNLOCK, "poollock:centre", POOL_CENTRE_BALLS, None),
@@ -625,6 +642,10 @@ AREA_LOCKS = (
                                     (OFFICE_BACK_UNLOCK, "arealock:office_back", OFFICE_BACK_BALLS, OFFICE_FRONT_UNLOCK),
                                     (OFFICE_ELEVATOR_UNLOCK, "arealock:office_elevator", OFFICE_ELEVATOR_BALLS,
                                      OFFICE_FRONT_UNLOCK))),
+    ("Backroom", BACKROOM_TOTAL_BALLS, ((BACKROOM_VENT_UNLOCK, "arealock:backroom_vent", BACKROOM_VENT_BALLS, None),
+                                        (BACKROOM_DOOR1_UNLOCK, "arealock:backroom_door1", BACKROOM_DOOR1_BALLS, None),
+                                        (BACKROOM_DOOR2_UNLOCK, "arealock:backroom_door2", BACKROOM_DOOR2_BALLS,
+                                         BACKROOM_DOOR1_UNLOCK))),
 )
 
 HOTEL_ROOMS = [

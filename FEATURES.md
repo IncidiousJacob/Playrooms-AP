@@ -4,14 +4,15 @@
 
 | Type | Items | What it does |
 |---|---|---|
-| **Room Access** | Waiting Area, Backroom, Poolroom, School, Office and Hotel Access | Opens that room's door. The key board in the Playroom sells nothing. |
+| **Room Access** | Waiting Area, Backroom, Poolroom, School, Office and Hotel Access | Opens that room's door. The key board in the Playroom sells nothing. With *Entrance Rando* on, these are named after the doors instead, such as 1st Door on the Right Unlock. |
 | **Tools** | Flashlight, Push Broom, Ball Vacuum (up to 3), Hand Vacuum, Scanner, Charging Station (up to 3), Robot Vacuum (up to 8) | Gives you the tool, the same as buying it in shop.exe. |
 | **Pit rewards** | Sprint, Coffee Machine, Crouch, Fruit Basket | The rewards the game normally gives for filling ball pits. Crouch is needed for Backroom checks above 80%, Hotel checks above 95%, the Television and Hotel room 16. |
 | **Hotel Room Keys** | 56, named after the door number, such as Hotel Room 684 Key | Only with *Hotel Room Locks* on (default). Opens that hotel room's door. |
 | **Classroom Keys** | Classroom Near Entrance Key, Classroom Near Ball Vent Key, Projector Classroom Key | Only with *School Classroom Locks* on (default). Opens that classroom's door. |
-| **Poolroom unlocks** | Poolroom: Left Pool Unlock, Poolroom: Centre Pool Unlock, Poolroom: Upper Hallway Unlock | Removes the invisible walls around that part of the Poolroom. |
-| **Office unlocks** | Office: Front Cubicles Unlock, Office: Back Cubicles Unlock, Office: Elevator Hallway Unlock | Removes the invisible wall closing off that part of the Office. The back cubicles and elevator hallway sit past the front cubicles, so they need that unlock too. |
-| **Waiting Area unlocks** | Waiting Area: Left Hallway Unlock, Waiting Area: Centre Hallway Unlock, Waiting Area: Right Hallway Unlock | Removes the invisible wall closing off that hallway of the Waiting Area. |
+| **Poolroom unlocks** | Poolroom: Left Pool Unlock, Poolroom: Centre Pool Unlock, Poolroom: Upper Hallway Unlock | Only with *Poolroom Locks* on (default). Removes the invisible walls around that part of the Poolroom. |
+| **Office unlocks** | Office: Front Cubicles Unlock, Office: Back Cubicles Unlock, Office: Elevator Hallway Unlock | Only with *Office Locks* on (default). Removes the invisible wall closing off that part of the Office. The back cubicles and elevator hallway sit past the front cubicles, so they need that unlock too. |
+| **Waiting Area unlocks** | Waiting Area: Left Hallway Unlock, Waiting Area: Centre Hallway Unlock, Waiting Area: Right Hallway Unlock | Only with *Waiting Area Locks* on (default). Removes the invisible wall closing off that hallway of the Waiting Area. |
+| **Backroom unlocks** | Backroom: Vent Area Unlock, Backroom: 1st Door Unlock, Backroom: 2nd Door Unlock | Only with *Backroom Locks* on (default). Removes the vent area's invisible wall, or unlocks that door. The 2nd door is past the 1st, so it needs both. |
 | **Skill upgrades** | 44 *Progressive* skills, such as Progressive Ball Magnet or Progressive Hand Vacuum Suction Power | Each copy raises that skill by one level (214 levels in total). The coffee and fruit skills only come from these items. |
 | **Ball Vents** | One per vent, such as Ball Vent (Backroom) or Ball Vent (Hotel 2) | Unlocks that vent. |
 | **Day Clocks** | One per clock, such as Day Clock (School) | Unlocks that clock. |
@@ -19,7 +20,7 @@
 | **Ballie** | Ballie | The mascot on the in-game computer. Until you receive him he doesn't appear at all: not on the desktop, not on the lock screen, and his Locker (costume program) is hidden. With *Ballie Required for Goal* on (default) he's progression and your goal is only sent once you have him; off, he's filler. |
 | **Rainbow Scanner Mod** | Rainbow Scanner Mod | Only with the *rainbow_hunt* goal (progression). Once received, the scanner outlines Rainbow Balls in gold and plays the shop's purchase sound when its wave reaches one. Needed (with the Scanner) for the Rainbow Balls in the Backroom, Poolroom, School, Office and Hotel. |
 | **Filler** | Cash Bundle (+250 cash), Bonus Balls (fills 10% of the empty space in your carried balls, rounded up; the hand vacuum tank is untouched), Coffee Break (coffee buff), Fruit Snack (random fruit buff), Ball Pick Up | A Ball Pick Up takes 20 balls from a random room and deposits them into the next ball pit. They count as if you deposited them yourself. |
-| **Traps** | Butterfingers Trap, Lights Out Trap, Scare Trap, Susanne Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. Scare Trap makes one of the scares in the room you're in appear, preferring one you haven't seen yet; most wait until you look away or turn around (not in cozy mode). Susanne Trap: Susanne appears behind you and follows you for 20–30 seconds; for the first 3 seconds she only warns you to stop running, after that walk and she keeps her distance, sprint and she rushes and catches you (in cozy mode she only follows, keeping up with you). |
+| **Traps** | Butterfingers Trap, Lights Out Trap, Scare Trap, Susanne Trap, Weeping Puppet Trap | Butterfingers drops the balls you're carrying. Lights Out ends the day and makes night fall right away. Scare Trap makes one of the scares in the room you're in appear, preferring one you haven't seen yet; most wait until you look away or turn around (not in cozy mode). Susanne Trap: Susanne appears behind you and follows you for 20–30 seconds; for the first 3 seconds she only warns you to stop running, after that walk and she keeps her distance, sprint and she rushes and catches you (in cozy mode she only follows, keeping up with you). Weeping Puppet Trap: the Weeping Puppet appears at least 7 m away, in front of you if there's room, and stands still for 2 seconds, then hunts you for 20–30 seconds; it moves while you look away and catches you if it reaches you (in cozy mode it only follows). |
 
 ## Location types
 
@@ -33,6 +34,7 @@
 | **Day clocks** | 9 | Unlock a day clock. |
 | **Furniture finds** | 14 | Pick up a furniture collectable. |
 | **Lexi the cat** | 2 | *Find Lexi the cat* (get close to her) and *Pet Lexi the cat*. She's in the Office's elevator hallway. |
+| **Robo Rave** | 1 | Get taken to the robots' disco. Needs all 8 Robot Vacuums. Only with *Robot Vacuum Count* at 8 and *Photosensitive Mode* off. |
 | **Hotel rooms** | 56 | *Hotel: Clean Room N*: pick up every ball in that hotel room. Needs its key. Only with *Hotel Room Locks* on. |
 | **Classrooms** | 3 | *School: Clean [Classroom]*: pick up every ball in that classroom. Needs its key. Only with *School Classroom Locks* on. |
 | **Rainbow Balls** | 7 | Pick up a room's Rainbow Ball. Only with the *rainbow_hunt* goal. The seed picks which part of each room it's in (the open part, one hotel room, one classroom, or one walled-off area). |
@@ -66,6 +68,11 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Sparrowsanity | on / off |
 | Hotel Room Locks | on (default) / off. Locks the Hotel's 56 room doors behind key items and adds a Clean Room check per room. |
 | School Classroom Locks | on (default) / off. Locks the School's 3 classroom doors behind key items and adds a Clean check per classroom. |
+| Office Locks | on (default) / off. Closes off three parts of the Office until their items arrive. |
+| Poolroom Locks | on (default) / off. Closes off three parts of the Poolroom until their items arrive. |
+| Waiting Area Locks | on (default) / off. Closes off three hallways of the Waiting Area until their items arrive. |
+| Backroom Locks | on (default) / off. Closes off the Backroom's vent area and its two doors until their items arrive. |
+| Entrance Rando | on / off (default). The Playroom's six side doors lead to different rooms than usual. |
 | Scaresanity | off / jumpscares / horror_cues / both (never in cozy mode) |
 | Scare Items | filler_only / any_item. Scares are random, so any_item can leave players stuck. |
 | Skill Progression | vanilla (normal strength) / boosted (each level re-adds all earlier levels) |
@@ -76,13 +83,15 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Start With Hand Upgrades | on / off |
 | Early Hand Vacuum | off / early / local_early |
 | Price Scale | 25–200% (default 50) |
-| Ball Vacuum / Robot Vacuum / Charging Station Count | How many of each are in the item pool |
+| Ball Vacuum / Robot Vacuum / Charging Station Count | How many of each are in the item pool. With 0 Robot Vacuums, the robot skills have no checks or items. |
 | Trap Percentage | 0–100 (default 10) |
 | Filler weights | Cash Bundle, Bonus Balls, Buff, Ball Pick Up |
 | Game Mode | cozy / normal |
 | Death Link | on / off. A death from another player turns the lights out (like the Lights Out Trap). You send one when you get caught in normal mode, or in cozy mode when you are locked out of the office at night and sent back (once per night). |
 | Ball Palette | vanilla, random_theme, random_colors, or one of 20 named themes |
 | Equipment Colors | vanilla / random_colors / match_ball_palette. Recolours every robot vacuum, charging station, ball vacuum and the hand vacuum; each copy gets its own colour, fixed per seed. |
+| Robot Slot Names | on / off (default). Robot Vacuums carry other slots' names. Their voices are recordings, so lines that say a renamed robot's name have no sound. |
+| Photosensitive Mode | on / off (default). Stops the robots' disco, which has flashing lights, from ever happening and removes Robo Rave. Doesn't change any other lights or effects. |
 | Ballie Required for Goal | on / off (default on) |
 
 ## Logic details
@@ -99,7 +108,12 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 - The Office's open strip holds 7,558 of its 50,000 balls. The front cubicles (26,920 balls, the Feeding Bowl, Desk
   Plant and Sparrows 7 and 8) need their unlock; the back cubicles (9,215) and elevator hallway (6,307, Lexi and the
   Tall Plant) need theirs plus the front cubicles one.
-- Every collectable needs its room. The Three-Seat Couch (Backroom) needs Crouch, and Sparrow 4 needs Ball Pit 6 filled.
+- The Backroom's open part holds 7,458 of its 35,000 balls. The vent area (6,159 balls, the Ball Vent, the Day Clock, the
+  Coffee Table and Sparrow 10) and the 1st door (12,401 balls, the Three-Seat Couch and Sparrow 11) need their unlocks; the
+  2nd door (8,982 balls and Sparrow 18) needs both door unlocks.
+- With a room's locks off, everything in it only needs the room itself (and Crouch where noted).
+- Robo Rave needs all 8 Robot Vacuums.
+- Every collectable needs its room. The Three-Seat Couch (Backroom) needs Crouch, and the Weeping Puppet jumpscare needs the Office. Sparrow 4 has no requirements.
 
 ## Hotel Room Locks
 
@@ -117,14 +131,35 @@ which key it needs. archipelago.exe lists the classroom keys you have and the cl
 ## Walled-off areas
 
 Invisible walls close off the Poolroom's left pool, centre pool and upper hallway, the Office's front cubicles,
-back cubicles and elevator hallway, and the Waiting Area's left, centre and right hallways. Each set of walls disappears when
-its unlock item arrives. The walls stop balls as well as you, and Ball Pick Up skips balls in closed areas. The
+back cubicles and elevator hallway, the Waiting Area's left, centre and right hallways, and the Backroom's vent area. The Backroom's two inner
+doors are locked as well. Each opens when its unlock item arrives, and each room's locks can be turned off in the yaml. The walls stop balls as well as you, and Ball Pick Up skips balls in closed areas. The
 Poolroom's slides don't work until the centre pool is unlocked, so you can't slide into it and get stuck.
+
+## Entrance Rando
+
+Each of the Playroom's six side doors leads to a different room than usual, and that room's own door leads back to it. The big front door isn't
+shuffled. Logic follows where each door leads, and the spoiler log lists them.
+
+## Robo Rave
+
+Leave all 8 Robot Vacuums out in the same room, close together and with open floor around them, when the day ends. The next
+morning they stand in a circle and scatter when they notice you. Do it again, and on a later morning they take you to
+their disco.
+
+## Multiplayer
+
+Up to four people can play one slot together over Steam (F7). Only the host connects to Archipelago.
+
+- Shared: balls, ball pits, cash, items, checks, robots, charging stations and ball vacuums.
+- When someone starts a new day, everyone moves to it.
+- Most traps hit one random player. The Lights Out Trap and incoming Death Links hit everyone.
+- If anyone is caught in normal mode, everyone goes back to the host's last save and one Death Link is sent.
+- Everyone needs the same version of the game and of the mod, and has to be Steam friends with the host.
 
 ## Dying with items on the way
 
 If you die in normal mode, the game goes back to its last save. Items that arrived after that save are given to you
-again when you respawn, so nothing from the multiworld is lost.
+again when you respawn, so nothing from the multiworld is lost. Traps aren't repeated, since they already went off.
 
 ## Performance settings
 

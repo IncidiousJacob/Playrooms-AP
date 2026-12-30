@@ -157,11 +157,47 @@ class HotelRoomLocks(DefaultOnToggle):
     display_name = "Hotel Room Locks"
 
 
+class EntranceRando(Toggle):
+    """Shuffles where the Playroom's six side doors lead, using portals: each door opens into a different room
+    than usual, and that room's door leads back to it. The big front door isn't shuffled. Each door's key is
+    named after the door instead of a room (1st Door on the Right Unlock, 2nd Door on the Left Unlock and so on),
+    and logic follows where each door leads. You can always leave a room the way you came in."""
+    display_name = "Entrance Rando"
+
+
 class SchoolClassroomLocks(DefaultOnToggle):
     """Locks the doors of the School's three classrooms. Each has a key item (Classroom Near Entrance Key,
     Classroom Near Ball Vent Key, Projector Classroom Key) and a "School: Clean ..." check for picking up every
     ball in it. The hallways only need School Access."""
     display_name = "School Classroom Locks"
+
+
+class OfficeLocks(DefaultOnToggle):
+    """Closes off three parts of the Office with invisible walls until their item arrives: Office: Front Cubicles
+    Unlock, Office: Back Cubicles Unlock and Office: Elevator Hallway Unlock. Off: the whole Office only needs
+    Office Access."""
+    display_name = "Office Locks"
+
+
+class PoolroomLocks(DefaultOnToggle):
+    """Closes off three parts of the Poolroom with invisible walls until their item arrives: Poolroom: Left Pool
+    Unlock, Poolroom: Centre Pool Unlock and Poolroom: Upper Hallway Unlock. The slides don't work until the centre
+    pool opens. Off: the whole Poolroom only needs Poolroom Access."""
+    display_name = "Poolroom Locks"
+
+
+class WaitingAreaLocks(DefaultOnToggle):
+    """Closes off three hallways of the Waiting Area with invisible walls until their item arrives: Waiting Area:
+    Left Hallway Unlock, Waiting Area: Centre Hallway Unlock and Waiting Area: Right Hallway Unlock. Off: the whole
+    Waiting Area only needs Waiting Area Access."""
+    display_name = "Waiting Area Locks"
+
+
+class BackroomLocks(DefaultOnToggle):
+    """Closes off the Backroom's vent area with an invisible wall and locks its two doors until their item arrives:
+    Backroom: Vent Area Unlock, Backroom: 1st Door Unlock and Backroom: 2nd Door Unlock. Off: the whole Backroom only
+    needs Backroom Access."""
+    display_name = "Backroom Locks"
 
 
 class RainbowBallsRequired(Range):
@@ -220,7 +256,8 @@ class BallVacuumCount(Range):
 
 
 class RobotVacuumCount(Range):
-    """How many Robot Vacuums are placed in the item pool (vanilla: 8)."""
+    """How many Robot Vacuums are placed in the item pool (vanilla: 8).
+    With 0 there are no robots, and the robot skills have no checks and no items."""
     display_name = "Robot Vacuum Count"
     range_start = 0
     range_end = 8
@@ -341,6 +378,24 @@ class GameMode(Choice):
     default = 1
 
 
+class RobotSlotNames(Toggle):
+    """
+    The Robot Vacuums carry the names of other slots in the multiworld instead of their own. The names are picked at
+    random and stay the same for the whole seed. With fewer than 8 other slots, the last robots keep their own names.
+    The robots' voices are recordings, so lines that say a renamed robot's name are shown without sound.
+    """
+    display_name = "Robot Slot Names"
+
+
+class PhotosensitiveMode(Toggle):
+    """
+    Stops the robot party from ever happening. Normally, once you own all 8 Robot Vacuums they can gather and take
+    you to a disco with flashing coloured lights. With this on they never do, and the Robo Rave location is not in
+    the seed. It does not change any other lights or effects in the game.
+    """
+    display_name = "Photosensitive Mode"
+
+
 @dataclass
 class PlayroomsOptions(PerGameCommonOptions):
     goal: Goal
@@ -358,6 +413,11 @@ class PlayroomsOptions(PerGameCommonOptions):
     sparrowsanity: Sparrowsanity
     hotel_room_locks: HotelRoomLocks
     school_classroom_locks: SchoolClassroomLocks
+    office_locks: OfficeLocks
+    poolroom_locks: PoolroomLocks
+    waiting_area_locks: WaitingAreaLocks
+    backroom_locks: BackroomLocks
+    entrance_rando: EntranceRando
     scaresanity: Scaresanity
     scare_items: ScareItems
     ball_vacuum_count: BallVacuumCount
@@ -373,15 +433,18 @@ class PlayroomsOptions(PerGameCommonOptions):
     buff_duration_mode: BuffDurationMode
     buff_duration: BuffDuration
     game_mode: GameMode
+    photosensitive_mode: PhotosensitiveMode
+    robot_slot_names: RobotSlotNames
     death_link: DeathLink
 
 
 option_groups = [
     OptionGroup("Goal", [Goal, PitsRequired, BallPercentage, RainbowBallsRequired, BallieRequired]),
-    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems, HotelRoomLocks, SchoolClassroomLocks]),
+    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems, HotelRoomLocks, SchoolClassroomLocks,
+                              OfficeLocks, PoolroomLocks, WaitingAreaLocks, BackroomLocks]),
     OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale,
-                          SkillProgression]),
+                          SkillProgression, EntranceRando]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,
                               TrapPercentage, CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),
-    OptionGroup("Game", [GameMode, DeathLink, BallPalette, EquipmentColors, BuffDurationMode, BuffDuration]),
+    OptionGroup("Game", [GameMode, PhotosensitiveMode, DeathLink, BallPalette, EquipmentColors, RobotSlotNames, BuffDurationMode, BuffDuration]),
 ]

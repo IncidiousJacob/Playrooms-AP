@@ -41,8 +41,11 @@ public static class ApSaves
         catch (Exception e) { Plugin.Logger.LogWarning("saves.json: " + e.Message); }
     }
 
-    public static string Key => ApClient.Connected ? $"{ApClient.Session.RoomState.Seed}_{ApClient.SlotName}" : null;
-    public static Entry Current => Key != null && D.Saves.TryGetValue(Key, out var e) ? e : null;
+    public const int GuestSlot = 19999;
+    static readonly Entry GuestEntry = new() { Slot = GuestSlot };
+
+    public static string Key => ApClient.Connected && !ApClient.Remote ? $"{ApClient.Seed}_{ApClient.SlotName}" : null;
+    public static Entry Current => ApClient.Remote ? GuestEntry : Key != null && D.Saves.TryGetValue(Key, out var e) ? e : null;
     public static string OwnerOf(int slot) => D.Saves.FirstOrDefault(kv => kv.Value.Slot == slot).Key;
     public static int LastSlot => D.Last;
 
@@ -85,7 +88,7 @@ public static class ApSaves
     {
         if (AtMenu) return;
         int active = ActiveSlot;
-        if (active < 0) return;
+        if (active < 0 || active == GuestSlot) return;
         if (D.Last != (active >= FirstSlot ? active : -1)) { D.Last = active >= FirstSlot ? active : -1; Save(); }
         if (!ApClient.Connected) return;
         if (active < FirstSlot)
@@ -115,6 +118,72 @@ public static class ApSaves
     static bool _allowVanillaStart;
 
     static MainMenuCanvas Canvas { get { try { return UnityEngine.Object.FindObjectOfType<MainMenuCanvas>(); } catch { return null; } } }
+
+    static string PathOf(int slot) => TwoPixelsEasyAutoSaveHelper.GetSlotSettings(slot).FullPath;
+
+    public static bool SaveBlocked
+    {
+        get
+        {
+            try
+            {
+                var p = typeof(TwoPixelsEasyAutoSaveHelper).GetProperty("CheckpointsBlocked");
+                return (bool)p.GetValue(p.GetMethod.IsStatic ? null : Helper);
+            }
+            catch { return false; }
+        }
+    }
+
+    public static void SaveNow()
+    {
+        var m = typeof(TwoPixelsEasyAutoSaveHelper).GetMethod("SaveGame", Type.EmptyTypes);
+        m.Invoke(m.IsStatic ? null : Helper, null);
+    }
+
+    public static DateTime SavedAt { get { try { return File.GetLastWriteTimeUtc(PathOf(ActiveSlot)); } catch { return DateTime.MinValue; } } }
+    public static byte[] ReadActive() => File.ReadAllBytes(PathOf(ActiveSlot));
+
+    public static void WriteActive(byte[] save)
+    {
+        string to = PathOf(ActiveSlot);
+        var now = File.Exists(to) ? File.ReadAllBytes(to) : Array.Empty<byte>();
+        if (now.AsSpan().SequenceEqual(save)) return;
+        File.WriteAllBytes(to, save);
+        Plugin.Logger.LogInfo($"Multiplayer: put the shared save ({save.Length} bytes) in slot {ActiveSlot}");
+    }
+
+    public static void RestoreLast() => Helper.RestoreLastSave();
+
+    public static void PlayGuest(byte[] save, int mode)
+    {
+        string to = PathOf(GuestSlot);
+        try { File.Delete(to + ".bac"); } catch { }
+        File.WriteAllBytes(to, save);
+        GuestEntry.Mode = mode;
+        Plugin.Logger.LogInfo($"Multiplayer: wrote the host's save ({save.Length} bytes) to slot {GuestSlot}");
+        Start(GuestSlot, false, mode);
+    }
+
+    public static bool InGuestWorld => !AtMenu && ActiveSlot == GuestSlot;
+
+    public static void LeaveGuestWorld()
+    {
+        if (!InGuestWorld) return;
+        try { GameManager.Instance.ReturnToMainMenu(); }
+        catch (Exception e) { Plugin.Logger.LogError("Multiplayer: return to menu: " + e); }
+    }
+
+    public static void DeleteGuestSave()
+    {
+        try
+        {
+            string p = PathOf(GuestSlot);
+            bool had = File.Exists(p);
+            foreach (var f in new[] { p, p + ".bac" }) if (File.Exists(f)) File.Delete(f);
+            if (had) Plugin.Logger.LogInfo("Multiplayer: removed the borrowed copy of the host's save");
+        }
+        catch (Exception e) { Plugin.LogOnce("Guest save cleanup: " + e.Message); }
+    }
 
     static int NewSlot()
     {
@@ -233,6 +302,7 @@ public static class ApSaves
     public static int SavedMode(int slot)
     {
         if (slot < FirstSlot) return -1;
+        if (slot == GuestSlot) return GuestEntry.Mode;
         var key = OwnerOf(slot);
         return key != null ? D.Saves[key].Mode : -1;
     }

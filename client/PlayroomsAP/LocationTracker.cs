@@ -41,8 +41,10 @@ public static class LocationTracker
             if (GameBridge.GetStatistic("horror_cue_" + gameRef.Substring(6)) > 0) ApClient.Check(gameRef);
         }
 
+        RoboRave.Poll();
+
         var st = SaveState.Current;
-        if (st.GoalSent) return;
+        if (st.GoalSent || ApClient.Remote) return;
         bool done = ApClient.Goal switch
         {
             0 or 1 => fullPits >= 8,

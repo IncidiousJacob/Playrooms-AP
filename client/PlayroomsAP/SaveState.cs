@@ -39,6 +39,17 @@ public class SaveState
         Current = File.Exists(_path) ? JsonConvert.DeserializeObject<SaveState>(File.ReadAllText(_path)) : new SaveState();
     }
 
+    public static void LoadGuest(string json)
+    {
+        var dir = Path.Combine(BepInEx.Paths.ConfigPath, "PlayroomsAP");
+        Directory.CreateDirectory(dir);
+        _path = Path.Combine(dir, "guest.json");
+        Current = JsonConvert.DeserializeObject<SaveState>(json) ?? new SaveState();
+        Save();
+    }
+
+    public static void Unload() { _path = null; Current = new SaveState(); }
+
     public static void Save()
     {
         if (_path != null) File.WriteAllText(_path, JsonConvert.SerializeObject(Current, Formatting.Indented));

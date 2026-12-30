@@ -53,6 +53,7 @@ public class ApGui : MonoBehaviour
         if (_openFromMenu) { _openFromMenu = false; SetVisible(true); }
         if (_closeFromMenu) { _closeFromMenu = false; SetVisible(false); }
         if (_hideAt >= 0 && Time.unscaledTime >= _hideAt) { _hideAt = -1; SetVisible(false); }
+        try { Multiplayer.Tick(); } catch (Exception e) { Plugin.LogOnce("Multiplayer: " + e.Message); }
         try { Glow.Update(); } catch (Exception e) { Plugin.LogOnce("Glow: " + e.Message); }
     }
 
@@ -86,6 +87,8 @@ public class ApGui : MonoBehaviour
         var e = Event.current;
         if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.F8) { SetVisible(!Visible); e.Use(); }
         if (e != null && e.type == EventType.Repaint) DrawToasts();
+        if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.F7 && !(Visible && _focus >= 0)) { MpVisible = !MpVisible; Multiplayer.CloseWindow = false; e.Use(); }
+        if (MpVisible) DrawMultiplayer();
         if (!Visible) return;
 
         Cursor.lockState = CursorLockMode.None;
@@ -95,7 +98,7 @@ public class ApGui : MonoBehaviour
         Plugin.CrumbOnce("gui: drawn");
         HandleTyping(e);
         bool menu = ApSaves.AtMenu;
-        bool saves = menu && ApClient.Connected;
+        bool saves = menu && ApClient.Connected && !ApClient.Remote;
         Try("Box", () => GUI.Box(new Rect(x, y, w, saves ? 250 + SavesHeight() : 250), "Archipelago (F8 to hide)"));
         Field(0, "Server:port", ref _server, x, y + 30, w, false);
         Field(1, "Slot name", ref _slot, x, y + 60, w, false);
@@ -113,6 +116,43 @@ public class ApGui : MonoBehaviour
         Try("Label", () => GUI.Label(new Rect(x + 10, y + 205, w - 20, 40),
             menu ? "Connect here, then pick your AP save below." : "Click a box, then type. Tab = next box, Enter = connect, Ctrl+V = paste."));
         if (saves) DrawSaves(x, y + 250, w);
+    }
+
+    public static bool MpVisible;
+
+    [HideFromIl2Cpp] void DrawMultiplayer()
+    {
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        float w = 320, x = Screen.width - w - 20, y = 20;
+        var hosts = Multiplayer.Hosts;
+        bool idle = Multiplayer.Mode == Multiplayer.Role.None;
+        float h = 120 + (idle ? 35 * Mathf.Max(1, hosts.Count) : 0);
+        Try("Box", () => GUI.Box(new Rect(x, y, w, h), "Multiplayer (F7 to hide)"));
+        if (!Multiplayer.SteamReady)
+        {
+            Try("Label", () => GUI.Label(new Rect(x + 10, y + 30, w - 20, 40), "Steam isn't running."));
+            return;
+        }
+        if (idle)
+        {
+            if (Try("Button", () => GUI.Button(new Rect(x + 10, y + 30, w - 20, 30), "Host a game"), false)) Multiplayer.Host();
+            float yy = y + 70;
+            if (hosts.Count == 0)
+                Try("Label", () => GUI.Label(new Rect(x + 10, yy, w - 20, 30), Multiplayer.FriendsPlaying == 0 ? "No Steam friends are in Playrooms." : $"Friends in Playrooms: {Multiplayer.FriendsPlaying}, none hosting."));
+            foreach (var hst in hosts)
+            {
+                var target = hst;
+                float by = yy;
+                string label = $"Join {target.Name}" + (target.Version != Plugin.Version ? $" (has {target.Version})" : "");
+                if (Try("Button", () => GUI.Button(new Rect(x + 10, by, w - 20, 30), label), false)) Multiplayer.Join(target);
+                yy += 35;
+            }
+        }
+        else if (Try("Button", () => GUI.Button(new Rect(x + 10, y + 30, w - 20, 30), "Leave"), false)) Multiplayer.Leave();
+        else if (MpVisible && Multiplayer.CloseWindow) { Multiplayer.CloseWindow = false; MpVisible = false; }
+        var status = Multiplayer.Status;
+        Try("Label", () => GUI.Label(new Rect(x + 10, y + h - 45, w - 20, 40), status));
     }
 
     [HideFromIl2Cpp] static string Hours(float s) => s <= 0 ? "" : $" ({(int)(s / 3600)}h {(int)(s / 60) % 60}m)";

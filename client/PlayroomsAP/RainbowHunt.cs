@@ -242,7 +242,7 @@ public static class RainbowHunt
     static int Choose(BallService b, string roomId, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<BallSpot> spots)
     {
         uint h = 2166136261;
-        foreach (char ch in (ApClient.Session?.RoomState.Seed ?? "") + ":" + ApClient.SlotName + ":" + roomId)
+        foreach (char ch in ApClient.Seed + ":" + ApClient.SlotName + ":" + roomId)
         {
             h ^= ch;
             h *= 16777619;
@@ -329,7 +329,7 @@ static class RainbowScanner
             _nextCheck = Time.unscaledTime + 0.5f;
             try
             {
-                foreach (var it in ApClient.Session.Items.AllItemsReceived)
+                foreach (var it in ApClient.ReceivedItems)
                     if (ApClient.Items.TryGetValue(it.ItemId, out var r) && r == "rainbowscanner") { _received = true; break; }
             }
             catch { }

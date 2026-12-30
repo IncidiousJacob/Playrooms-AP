@@ -290,9 +290,11 @@ static class DeathPatches
 {
     static MethodBase TargetMethod() => AccessTools.Method(typeof(EnemyService), "TriggerDeathFlow");
 
-    static void Postfix(EnemyService __instance)
+    static void Postfix(string killer, bool __result)
     {
         if (GameBridge.IsCozy) return;
+        try { if (Multiplayer.OnCaught(killer, __result)) return; }
+        catch (Exception e) { Plugin.Logger.LogError("Multiplayer death: " + e); }
         ApClient.SendDeath($"{ApClient.SlotName} got caught in the Playrooms.");
     }
 }
@@ -643,6 +645,12 @@ static class AutoSavePatch
 [HarmonyPatch(typeof(EnemyService), "OnGameOverDismissed")]
 static class GameOverDismissedPatch
 {
+    static void Prefix()
+    {
+        try { Multiplayer.BeforeRestore(); }
+        catch (Exception e) { Plugin.Logger.LogError("Multiplayer, before going back to the save: " + e); }
+    }
+
     static void Postfix()
     {
         try { ItemHandler.OnDeathReload(); }

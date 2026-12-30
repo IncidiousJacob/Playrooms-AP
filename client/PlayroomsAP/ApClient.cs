@@ -14,7 +14,86 @@ public static class ApClient
 {
     public static ArchipelagoSession Session;
     public static DeathLinkService DeathLink;
-    public static bool Connected => LoggedIn && (Session?.Socket.Connected ?? false);
+    public static bool Connected => Remote || (LoggedIn && (Session?.Socket.Connected ?? false));
+
+    public static bool Remote { get; private set; }
+    static string _remoteSeed = "";
+    static readonly List<ApItem> _remoteItems = new();
+    static readonly HashSet<long> _remoteChecked = new(), _remoteSent = new();
+    static List<ApItem> _itemCache = new();
+    static ArchipelagoSession _itemCacheFor;
+
+    public class ApItem { public long ItemId; public string ItemName; }
+
+    public static string SlotDataJson = "";
+    public static string Seed => Remote ? _remoteSeed : Session?.RoomState.Seed ?? "";
+
+    public static List<ApItem> ReceivedItems
+    {
+        get
+        {
+            if (Remote) return _remoteItems;
+            var s = Session;
+            if (s == null) return new List<ApItem>();
+            var all = s.Items.AllItemsReceived;
+            if (s != _itemCacheFor || _itemCache.Count != all.Count)
+            {
+                _itemCache = all.Select(i => new ApItem { ItemId = i.ItemId, ItemName = i.ItemName ?? $"Item {i.ItemId}" }).ToList();
+                _itemCacheFor = s;
+            }
+            return _itemCache;
+        }
+    }
+
+    public static List<long> CheckedIds => Remote ? _remoteChecked.ToList() : Session != null ? Session.Locations.AllLocationsChecked.ToList() : new List<long>();
+
+    public static void BeginRemote(string seed, string slotName, string slotData, string saveState, List<ApItem> items, List<long> done)
+    {
+        Session = null; DeathLink = null; LoggedIn = false;
+        Remote = true;
+        _remoteSeed = seed;
+        SlotName = slotName;
+        _remoteSent.Clear();
+        ReadSlotData(Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(slotData));
+        SaveState.LoadGuest(saveState);
+        SetRemote(items, done);
+        Ballie.Reset();
+        RainbowHunt.Reset();
+        Status = "Playing as a guest.";
+    }
+
+    public static void SetRemote(List<ApItem> items, List<long> done)
+    {
+        if (!Remote) return;
+        _remoteItems.Clear();
+        _remoteItems.AddRange(items);
+        _remoteChecked.Clear();
+        _remoteChecked.UnionWith(done);
+        foreach (var kv in Locations) if (_remoteChecked.Contains(kv.Value)) NoteBought(kv.Key);
+    }
+
+    public static void NoteBought(string gameRef)
+    {
+        var p = gameRef.Split(':');
+        if (p.Length != 3 || !int.TryParse(p[2], out int n)) return;
+        var st = SaveState.Current;
+        var d = p[0] == "skill" ? st.SkillChecks : p[0] == "shop" ? st.PurchaseChecks : null;
+        if (d == null || st.Get(d, p[1]) >= n) return;
+        d[p[1]] = n;
+        SaveState.Save();
+        if (p[0] == "skill") GameBridge.RefreshSkillWindows();
+    }
+
+    public static void EndRemote()
+    {
+        if (!Remote) return;
+        Remote = false;
+        _remoteItems.Clear();
+        _remoteChecked.Clear();
+        UserDisconnected = true;
+        SaveState.Unload();
+        Status = "Disconnected.";
+    }
 
     static bool LoggedIn;
     public static string SlotName = "";
@@ -62,6 +141,7 @@ public static class ApClient
 
     public static void Disconnect()
     {
+        if (Remote) { Multiplayer.Leave(); return; }
         try { Session?.Socket.DisconnectAsync(); } catch (Exception e) { Plugin.Logger.LogWarning(e.Message); }
         Session = null; DeathLink = null; LoggedIn = false;
         UserDisconnected = true;
@@ -70,6 +150,7 @@ public static class ApClient
 
     public static void Connect(string host, string slot, string password)
     {
+        if (Remote) { Status = "You're a guest in someone's game: the host is the one connected."; return; }
         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(slot)) { Status = "Enter a server and slot name."; return; }
         UserDisconnected = false;
         LoggedIn = false;
@@ -88,6 +169,7 @@ public static class ApClient
             var ok = (LoginSuccessful)result;
             LoggedIn = true;
             SlotName = slot;
+            SlotDataJson = Newtonsoft.Json.JsonConvert.SerializeObject(ok.SlotData);
             ReadSlotData(ok.SlotData);
             Session.Items.ItemReceived += helper =>
             {
@@ -132,8 +214,15 @@ public static class ApClient
             AreaLocks.Configure(new[] { "poollock:left", "poollock:centre", "poollock:upper" });
         else
             AreaLocks.Configure(null);
+        DoorPortals.Entrances.Clear();
+        if (sd.TryGetValue("entrances", out var en) && en is Newtonsoft.Json.Linq.JObject eno)
+            foreach (var kv in eno) DoorPortals.Entrances[kv.Key] = (string)kv.Value;
+        if (DoorPortals.Entrances.Count > 0)
+            Plugin.Logger.LogInfo("Entrance Rando: " + string.Join(", ", DoorPortals.Entrances.Select(kv => $"{kv.Key} door -> {kv.Value}")));
         SchoolLocks.Enabled = sd.TryGetValue("school_classroom_locks", out var scl) && Convert.ToBoolean(scl);
         HotelLocks.Enabled = sd.TryGetValue("hotel_room_locks", out var hrl) && Convert.ToBoolean(hrl);
+        RoboRave.Configure(sd.TryGetValue("photosensitive_mode", out var pho) && Convert.ToBoolean(pho));
+        RobotNames.Configure(sd.TryGetValue("robot_names", out var rn) ? ((JArray)rn).ToObject<List<string>>() : null);
         RainbowHunt.Sections.Clear();
         if (sd.TryGetValue("rainbow_sections", out var rs) && rs is Newtonsoft.Json.Linq.JObject rso)
             foreach (var kv in rso) RainbowHunt.Sections[kv.Key] = (string)kv.Value;
@@ -157,6 +246,11 @@ public static class ApClient
     public static void Check(string gameRef)
     {
         if (!Connected || !ApSaves.OnMatchingSave || !Locations.TryGetValue(gameRef, out var id)) return;
+        if (Remote)
+        {
+            if (!_remoteChecked.Contains(id) && _remoteSent.Add(id)) Multiplayer.SendCheck(gameRef);
+            return;
+        }
         if (Session.Locations.AllLocationsChecked.Contains(id)) return;
         if (!_sent.Add((Session, id))) return;
         Plugin.Logger.LogInfo($"Check {gameRef}");
@@ -172,11 +266,11 @@ public static class ApClient
     public static int BuffMode = 2, BuffSeconds = 180;
 
     public static bool IsChecked(string gameRef) =>
-        Locations.TryGetValue(gameRef, out var id) && Session.Locations.AllLocationsChecked.Contains(id);
+        Locations.TryGetValue(gameRef, out var id) && (Remote ? _remoteChecked.Contains(id) : Session.Locations.AllLocationsChecked.Contains(id));
 
     public static void SendGoal()
     {
-        if (!Connected || !ApSaves.OnMatchingSave) return;
+        if (Remote || !Connected || !ApSaves.OnMatchingSave) return;
         Session.Socket.SendPacket(new StatusUpdatePacket { Status = ArchipelagoClientState.ClientGoal });
     }
 

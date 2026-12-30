@@ -214,7 +214,7 @@ public static class ArchipelagoExe
         int total = 0;
         try
         {
-            foreach (var it in ApClient.Session.Items.AllItemsReceived)
+            foreach (var it in ApClient.ReceivedItems)
             {
                 total++;
                 if (!ApClient.Items.TryGetValue(it.ItemId, out var r)) continue;

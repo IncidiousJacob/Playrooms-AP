@@ -5,13 +5,13 @@ from BaseClasses import CollectionState, Item, ItemClassification as IC, Locatio
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from .data import (ROOM_BY_NAME, CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
+from .data import (ROOM_BY_NAME, PLAYROOM_DOORS, DOOR_ITEM_BY_KEY, CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
                    ROOMS, SHOP, SKILLS, fixture_name, HOTEL_ROOMS, HOTEL_TV_ROOM, HOTEL_TOTAL_BALLS,
                    HOTEL_HALLWAY_BALLS, hotel_clean_location, hotel_key_item,
-                   LEFT_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK, AREA_LOCKS,
+                   LEFT_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK, BACKROOM_VENT_UNLOCK, BACKROOM_DOOR1_UNLOCK, BACKROOM_DOOR2_UNLOCK, BACKROOM_TOTAL_BALLS, AREA_LOCKS,
                    SCHOOL_CLASSROOMS, SCHOOL_TOTAL_BALLS, SCHOOL_HALLWAY_BALLS, school_clean_location, school_key_item,
                    SPARROWS, TOTAL_BALLS, VENTS, pit_location)
-from .tables import SCARE_TRAP, SUSANNE_TRAP, BALLIE, RAINBOW_SCANNER, rainbow_location
+from .tables import SCARE_TRAP, SUSANNE_TRAP, WEEPING_PUPPET_TRAP, BALLIE, RAINBOW_SCANNER, ROBO_RAVE, ROBO_RAVE_ROBOTS, rainbow_location
 from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, TRAPS, PlayroomsItem, classification, item_table,
                     skill_item)
 from .locations import (LOCATION_GROUPS, LOCATION_NAME_TO_ID, PlayroomsLocation, location_table, room_pct_name,
@@ -34,7 +34,7 @@ UNPLACED_ROOM_KEYS = [k[1] for k in KEY_BOARD]
 HOTEL_CROUCH_FREE_PCT = 95
 NO_CHECK_SKILL_CATEGORIES = ("coffee", "fruit")
 CROUCH_FINDS = ("Find Television", "Find Three-Seat Couch")
-PIT_SPARROWS = {"Find Sparrow 04": "BallPit_40000_01"}
+PIT_SPARROWS: Dict[str, str] = {}
 CLASSROOM_SPARROWS = {"Find Sparrow 15": "Projector Classroom"}
 RAINBOW_SCANNER_ROOMS = ("Backroom", "Poolroom", "Office", "School", "Hotel")
 
@@ -67,6 +67,7 @@ class PlayroomsWorld(World):
         elif early == early.option_local_early:
             self.multiworld.local_early_items[self.player]["Hand Vacuum"] = 1
         self.robot_count = self.options.robot_vacuum_count.value
+        self._choose_robot_names()
         self._choose_rooms()
 
         priced = [n for n, d in location_table.items() if d.price and self._location_enabled(n)]
@@ -104,6 +105,12 @@ class PlayroomsWorld(World):
         else:
             self.equipment_colors = []
 
+    def _choose_robot_names(self) -> None:
+        self.robot_names = []
+        if self.options.robot_slot_names:
+            others = [self.multiworld.player_name[p] for p in self.multiworld.player_ids if p != self.player]
+            self.robot_names = self.random.sample(others, min(len(others), self.robot_count))
+
     def _goal_balls(self) -> int:
         goal = self.options.goal
         if goal == goal.option_pit_count:
@@ -133,6 +140,7 @@ class PlayroomsWorld(World):
                     self.rainbow_sections[gid] = self.random.choice(self.rainbow_section_choices(disp))
         later = [r[1] for r in ROOMS if r[1] != "Playroom" and r[1] in self.kept_rooms]
         self.room_time_copies = {disp: min(i + 1, ROOM_TIME_MAX) for i, disp in enumerate(later)}
+        self._choose_entrances()
         self.kept_balls = sum(r[2] for r in kept)
         self.cut_keys = {r[3] for r in ROOMS if r[3] and r[1] not in self.kept_rooms}
         goal = self.options.goal
@@ -152,6 +160,11 @@ class PlayroomsWorld(World):
                 if CATEGORY_TOOL.get(sk["category"]) == "@any_vent":
                     self.pit_cut_locations |= {f"Skills: {sk['name']} Level {lv}"
                                                for lv in range(1, len(sk["levels"]) + 1)}
+        if not self.robot_count:
+            for sk in SKILLS:
+                if CATEGORY_TOOL.get(sk["category"]) == "Robot Vacuum":
+                    self.pit_cut_locations |= {f"Skills: {sk['name']} Level {lv}"
+                                               for lv in range(1, len(sk["levels"]) + 1)}
         for sk in SKILLS:
             if sk["category"] in NO_CHECK_SKILL_CATEGORIES:
                 self.pit_cut_locations |= {f"Skills: {sk['name']} Level {lv}" for lv in range(1, len(sk["levels"]) + 1)}
@@ -159,6 +172,23 @@ class PlayroomsWorld(World):
             if pit_from and PIT_INDEX[pit_from[1]] >= self.kept_pits:
                 for n in range(pit_from[0] + 1, len(prices) + 1):
                     self.pit_cut_locations.add(f"Shop: {item}" if len(prices) == 1 else f"Shop: {item} #{n}")
+
+    def _choose_entrances(self) -> None:
+        self.entrances: Dict[str, str] = {}
+        if not self.options.entrance_rando:
+            return
+        doors = [room for _, _, room in PLAYROOM_DOORS if room in self.kept_rooms]
+        if len(doors) < 2:
+            return
+        while True:
+            dest = doors[:]
+            self.random.shuffle(dest)
+            if all(a != b for a, b in zip(doors, dest)):
+                break
+        self.entrances = dict(zip(doors, dest))
+
+    def key_item(self, key: str) -> str:
+        return DOOR_ITEM_BY_KEY.get(key, key) if self.options.entrance_rando else key
 
     @property
     def vanilla_skills(self) -> List[str]:
@@ -175,6 +205,8 @@ class PlayroomsWorld(World):
             return self.hotel_locks
         if d.kind == "schoolroom":
             return self.school_locks
+        if d.kind == "event":
+            return self.robot_count >= ROBO_RAVE_ROBOTS and not self.options.photosensitive_mode
         if d.kind == "lexi":
             return "Office" in self.kept_rooms
         if d.kind == "rainbow":
@@ -211,8 +243,9 @@ class PlayroomsWorld(World):
         return d.room is None or d.room in self.kept_rooms
 
     def _room_access(self, room: str) -> Callable[[CollectionState], bool]:
-        key = next(r[3] for r in ROOMS if r[1] == room)
-        reqs = [key] if key else []
+        door = next((d for d, dest in self.entrances.items() if dest == room), room)
+        key = ROOM_BY_NAME[door][3]
+        reqs = [self.key_item(key)] if key else []
         n = self.room_time_copies.get(room, 0)
         p = self.player
         return lambda state: state.has_all(reqs, p) and all(state.has(t, p, n) for t in ROOM_TIME_ITEMS)
@@ -231,7 +264,7 @@ class PlayroomsWorld(World):
 
     @property
     def pool_lock(self) -> bool:
-        return "Poolroom" in self.kept_rooms
+        return self.area_lock("Poolroom")
 
     def rainbow_section_choices(self, disp: str):
         choices = [("open", None)]
@@ -244,12 +277,21 @@ class PlayroomsWorld(World):
             choices += [(f"hotel:{num}", hotel_key_item(num)) for _, num, balls in HOTEL_ROOMS if balls > 0]
         return choices
 
+    def area_lock(self, room: str) -> bool:
+        o = self.options
+        on = {"Office": o.office_locks, "Poolroom": o.poolroom_locks, "Waiting Area": o.waiting_area_locks,
+              "Backroom": o.backroom_locks}
+        return room in self.kept_rooms and bool(on[room])
+
     def area_locked_rooms(self):
-        return [(disp, total, areas) for disp, total, areas in AREA_LOCKS if disp in self.kept_rooms]
+        return [(disp, total, areas) for disp, total, areas in AREA_LOCKS if self.area_lock(disp)]
 
     def area_balls(self, disp: str, total: int, areas, state: CollectionState) -> int:
-        return total - sum(balls for item, _, balls, parent in areas
-                           if not state.has(item, self.player) or (parent and not state.has(parent, self.player)))
+        balls = total - sum(balls for item, _, balls, parent in areas
+                            if not state.has(item, self.player) or (parent and not state.has(parent, self.player)))
+        if disp == "Backroom" and state.has(BACKROOM_DOOR1_UNLOCK, self.player) and not state.has("Crouch", self.player):
+            balls -= BACKROOM_TOTAL_BALLS * (100 - CROUCH_FREE_PCT) // 100
+        return balls
 
     @property
     def school_locks(self) -> bool:
@@ -268,13 +310,14 @@ class PlayroomsWorld(World):
         for _, disp, balls, _ in ROOMS:
             if not self._room_access(disp)(state):
                 continue
-            if disp == "Backroom" and not state.has("Crouch", self.player):
-                balls = balls * CROUCH_FREE_PCT // 100
-            elif disp in self._area_rooms:
+            if disp in self._area_rooms:
                 total_balls, areas = self._area_rooms[disp]
                 balls = self.area_balls(disp, total_balls, areas, state)
             elif disp == "School" and self.school_locks:
                 balls = self.school_balls(state)
+            elif disp == "Backroom":
+                if not state.has("Crouch", self.player):
+                    balls = min(balls, BACKROOM_TOTAL_BALLS * CROUCH_FREE_PCT // 100)
             elif disp == "Hotel":
                 if self.hotel_locks:
                     balls = self.hotel_balls(state)
@@ -369,7 +412,7 @@ class PlayroomsWorld(World):
         pool: List[Item] = []
         for _, name, _, _ in KEY_BOARD:
             if name not in self.cut_keys:
-                pool.append(self.create_item(name))
+                pool.append(self.create_item(self.key_item(name)))
         if self.options.flashlight == self.options.flashlight.option_randomized:
             pool.append(self.create_item("Flashlight"))
         else:
@@ -395,6 +438,8 @@ class PlayroomsWorld(World):
         for name in sorted(starters):
             self.multiworld.push_precollected(self.create_item(name))
         for s in SKILLS:
+            if not self.robot_count and CATEGORY_TOOL.get(s["category"]) == "Robot Vacuum":
+                continue
             if s["id"] in self.vanilla_skills:
                 continue
             copies = len(s["levels"]) - (1 if skill_item(s["name"]) in starters else 0)
@@ -427,6 +472,7 @@ class PlayroomsWorld(World):
             if self.options.game_mode != self.options.game_mode.option_cozy:
                 traps.append(SCARE_TRAP)
             traps.append(SUSANNE_TRAP)
+            traps.append(WEEPING_PUPPET_TRAP)
             return self.random.choice(traps)
         weights = {"Cash Bundle": self.options.cash_weight.value,
                    "Bonus Balls": self.options.bonus_balls_weight.value,
@@ -523,7 +569,7 @@ class PlayroomsWorld(World):
                 name = f"Shop: {item}" if len(prices) == 1 else f"Shop: {item} #{n}"
                 if not self._location_enabled(name):
                     continue
-                reqs = [x for x in (gates[n - 1], req_item) if x and x not in self.cut_keys]
+                reqs = [self.key_item(x) for x in (gates[n - 1], req_item) if x and x not in self.cut_keys]
                 set_(name, lambda st, r=reqs: st.has_all(r, p))
                 if pit_from and n - 1 >= pit_from[0]:
                     set_(name, pit_full(pit_from[1]))
@@ -534,7 +580,7 @@ class PlayroomsWorld(World):
         for name in [f"Find {n}" for _, n, r in FINDS if r is None] + \
                     [f"Find Sparrow {g[-2:]}" for g, r in SPARROWS if r is None]:
             if self._location_enabled(name):
-                set_(name, lambda st: st.has_all(UNPLACED_ROOM_KEYS, p))
+                set_(name, lambda st, k=[self.key_item(x) for x in UNPLACED_ROOM_KEYS]: st.has_all(k, p))
 
         if self.hotel_locks:
             for key, num, _ in HOTEL_ROOMS:
@@ -558,18 +604,30 @@ class PlayroomsWorld(World):
         if self.pool_lock and self._location_enabled("Find Armchair"):
             set_("Find Armchair", lambda st: st.has(UPPER_HALLWAY_UNLOCK, p))
 
-        if "Waiting Area" in self.kept_rooms and self._location_enabled("Find Sparrow 16"):
+        if self.area_lock("Waiting Area") and self._location_enabled("Find Sparrow 16"):
             set_("Find Sparrow 16", lambda st: st.has(WAITING_LEFT_UNLOCK, p))
 
-        if "Waiting Area" in self.kept_rooms:
+        if self.area_lock("Waiting Area"):
             for name in ("Find Sparrow 03", "Find Gramophone"):
                 if name in location_table and self._location_enabled(name):
                     set_(name, lambda st: st.has(WAITING_CENTRE_UNLOCK, p))
 
-        if "Waiting Area" in self.kept_rooms and "Find Bookshelf" in location_table and self._location_enabled("Find Bookshelf"):
+        if self.area_lock("Waiting Area") and "Find Bookshelf" in location_table and self._location_enabled("Find Bookshelf"):
             set_("Find Bookshelf", lambda st: st.has(WAITING_RIGHT_UNLOCK, p))
 
-        if "Office" in self.kept_rooms:
+        if self.area_lock("Backroom"):
+            vent, door1 = (BACKROOM_VENT_UNLOCK,), (BACKROOM_DOOR1_UNLOCK,)
+            fixtures = ["Unlock " + fixture_name(kind, gid, room) for kind, rows in (("Ball Vent", VENTS), ("Day Clock", CLOCKS))
+                        for gid, room, _ in rows if room == "Backroom"]
+            needs_by_name = {name: vent for name in ["Find Coffee Table", "Find Sparrow 10"] + fixtures}
+            needs_by_name.update({name: door1 for name in ("Find Three-Seat Couch", "Find Sparrow 11",
+                                                           "Scare: Backroom Door Behind", "Scare: Backroom Door Fingers")})
+            needs_by_name["Find Sparrow 18"] = door1 + (BACKROOM_DOOR2_UNLOCK,)
+            for name, needs in needs_by_name.items():
+                if name in location_table and self._location_enabled(name):
+                    set_(name, lambda st, k=needs: st.has_all(k, p))
+
+        if self.area_lock("Office"):
             front = (OFFICE_FRONT_UNLOCK,)
             elevator = (OFFICE_FRONT_UNLOCK, OFFICE_ELEVATOR_UNLOCK)
             for name, needs in (("Find Feeding Bowl", front), ("Find Desk Plant", front),
@@ -578,6 +636,9 @@ class PlayroomsWorld(World):
                                 ("Find Tall Plant", elevator)):
                 if name in location_table and self._location_enabled(name):
                     set_(name, lambda st, k=needs: st.has_all(k, p))
+
+        if self._location_enabled(ROBO_RAVE):
+            set_(ROBO_RAVE, lambda st: st.has("Robot Vacuum", p, ROBO_RAVE_ROBOTS))
 
         if self.pool_lock and self._location_enabled("Find Telescope"):
             set_("Find Telescope", lambda st: st.has(LEFT_POOL_UNLOCK, p))
@@ -642,6 +703,13 @@ class PlayroomsWorld(World):
         set_("Goal", goal_rule)
         mw.completion_condition[p] = lambda s: s.has("Victory", p)
 
+    def write_spoiler(self, spoiler_handle) -> None:
+        if self.entrances:
+            name = self.multiworld.get_player_name(self.player)
+            spoiler_handle.write(f"\n\nPlayrooms entrances ({name}):\n")
+            for door, room in self.entrances.items():
+                spoiler_handle.write(f"    The Playroom's {door} door -> {room}\n")
+
     def fill_slot_data(self) -> Dict[str, Any]:
         enabled = {loc.name for loc in self.multiworld.get_locations(self.player) if loc.address is not None}
         return {
@@ -651,13 +719,16 @@ class PlayroomsWorld(World):
             "goal_balls": math.ceil(TOTAL_BALLS * self.options.ball_percentage.value / 100),
             "room_steps": self.room_steps,
             "kept_rooms": sorted(self.kept_rooms),
+            "entrances": self.entrances,
             "cut_gates": sorted(gid for gid, name, _, _ in KEY_BOARD if name in self.cut_keys),
             "price_multiplier": self.price_multiplier,
             "skill_room_gates": False,
             "vanilla_skills": self.vanilla_skills,
             "ball_palette": self.palette,
             "ball_palette_name": self.palette_name,
+            "robot_names": self.robot_names,
             "equipment_colors": self.equipment_colors,
+            "photosensitive_mode": bool(self.options.photosensitive_mode),
             "ballie_required": bool(self.options.ballie_required),
             "rainbow_balls_required": self.options.rainbow_balls_required.value,
             "rainbow_sections": {gid: sec for gid, (sec, _) in self.rainbow_sections.items()},

@@ -63,7 +63,7 @@ public static class HotelLocks
         _nextKeys = Time.unscaledTime + 0.5f;
         try
         {
-            var all = ApClient.Session.Items.AllItemsReceived;
+            var all = ApClient.ReceivedItems;
             if (all.Count == _keyCount) return;
             _keyCount = all.Count;
             _keys.Clear();
@@ -315,7 +315,7 @@ public static class SchoolLocks
             _nextKeys = Time.unscaledTime + 0.5f;
             try
             {
-                var all = ApClient.Session.Items.AllItemsReceived;
+                var all = ApClient.ReceivedItems;
                 if (all.Count != _keyCount)
                 {
                     _keyCount = all.Count;
@@ -501,11 +501,18 @@ public static class AreaLocks
     {
         public string Ref, Name, Toast, RoomId = "Poolroom", Parent;
         public float Floor = LowerFloor;
-        public (Vector2 a, Vector2 b)[] Walls;
+        public (Vector2 a, Vector2 b)[] Walls = System.Array.Empty<(Vector2, Vector2)>();
+
+        public string DoorPath;
+
+        public bool Tall;
+        public DoorInteractable Door;
+
+        public Vector2? SafeSpot;
         public System.Func<Vector3, bool> Inside;
         public readonly List<GameObject> Built = new();
         public readonly HashSet<System.IntPtr> Spots = new();
-        public bool Unlocked;
+        public bool Unlocked, Announced;
     }
 
     static readonly Area[] Areas =
@@ -523,6 +530,7 @@ public static class AreaLocks
         new Area
         {
             Ref = "poollock:centre", Name = "Centre Pool", Toast = "The centre pool is open!",
+            Tall = true,
             Walls = new[]
             {
                 (new Vector2(-71.85f, 19.16f), new Vector2(-39.07f, 19.16f)),
@@ -582,6 +590,28 @@ public static class AreaLocks
             Walls = new[] { (new Vector2(41.92f, 60.45f), new Vector2(44.65f, 60.45f)) },
             Inside = p => p.z > 60.45f && !(p.z > 99.44f && p.x < 56.2f) && !(p.x > 56.2f && p.z > 94.69f),
         },
+        new Area
+        {
+            Ref = "arealock:backroom_vent", Name = "Vent Area", Toast = "The Backroom's vent area is open!",
+            RoomId = "Backroom", Floor = 0.5f,
+
+            Walls = new[] { (new Vector2(66.7f, 22.1f), new Vector2(66.7f, 27.2f)), (new Vector2(67.2f, 21.75f), new Vector2(67.4f, 21.75f)) },
+            Inside = p => p.x > 67.7f && p.z > 19f,
+            SafeSpot = new Vector2(65.2f, 24.6f),
+        },
+        new Area
+        {
+            Ref = "arealock:backroom_door1", Name = "1st Door", Toast = "The Backroom's 1st door is unlocked!",
+            RoomId = "Backroom", DoorPath = "Backroom_Room_Floor/Building/Door_2/Door_Playroom_2/Door",
+            Inside = p => p.x > 43.12f && p.z < 17.5f,
+        },
+        new Area
+        {
+            Ref = "arealock:backroom_door2", Name = "2nd Door", Toast = "The Backroom's 2nd door is unlocked!",
+            RoomId = "Backroom", DoorPath = "Backroom_Room_Side/Building/Door_3/Door_Playroom_2/Door",
+            Inside = p => p.x < 43.12f && p.z < 9f,
+            Parent = "arealock:backroom_door1",
+        },
     };
 
     static int _itemCount = -1;
@@ -595,6 +625,8 @@ public static class AreaLocks
             a.Built.Clear();
             a.Spots.Clear();
             a.Unlocked = false;
+            a.Door = null;
+            a.Announced = false;
         }
         _built.Clear();
         _locked.Clear();
@@ -629,7 +661,7 @@ public static class AreaLocks
         _nextCheck = Time.unscaledTime + 0.5f;
         try
         {
-            var all = ApClient.Session.Items.AllItemsReceived;
+            var all = ApClient.ReceivedItems;
             if (all.Count == _itemCount) return;
             _itemCount = all.Count;
             foreach (var it in all)
@@ -712,6 +744,7 @@ public static class AreaLocks
         foreach (var a in Areas)
         {
             if (!On(a)) continue;
+            if (a.DoorPath != null) { TickDoor(a); continue; }
             if (a.Unlocked)
             {
                 if (a.Built.Count == 0) continue;
@@ -721,25 +754,131 @@ public static class AreaLocks
                 GameBridge.Notify(a.Toast);
                 continue;
             }
+            if (a.SafeSpot.HasValue) PutBack(a);
             bool missing = a.Built.Count == 0;
             foreach (var w in a.Built) if (w == null) missing = true;
             if (!missing || !rebuild) continue;
             foreach (var w in a.Built) if (w != null) Object.Destroy(w);
             a.Built.Clear();
             int i = 0;
-            foreach (var (from, to) in a.Walls) a.Built.Add(MakeWall($"{a.Name} {++i}", from, to, a.Floor));
+            foreach (var (from, to) in a.Walls) a.Built.Add(MakeWall($"{a.Name} {++i}", from, to, a.Floor, a.Tall));
         }
         if (rebuild) _nextBuild = Time.unscaledTime + 5f;
     }
 
-    static GameObject MakeWall(string n, Vector2 a, Vector2 b, float Floor)
+    static void PutBack(Area a)
+    {
+        if (Time.unscaledTime < _nextPutBack) return;
+        try
+        {
+            if (GameBridge.Rooms?.PlayerRoom == null || GameBridge.Rooms.PlayerRoom.RoomId != a.RoomId) return;
+            var body = Multiplayer.Body();
+            if (body == null) return;
+            var at = body.transform.position;
+            if (!a.Inside(at) || at.y < a.Floor - 1f || at.y > a.Floor + 4f) return;
+            _nextPutBack = Time.unscaledTime + 0.5f;
+            var to = new Vector3(a.SafeSpot.Value.x, a.Floor + (at.y - a.Floor > 0.3f ? at.y - a.Floor : 0.05f), a.SafeSpot.Value.y);
+            TwoPixels.Helper.PlayerTeleport.Warp(body, TwoPixels.Player.PersistentPlayer.Instance.CameraInteractTransform,
+                Matrix4x4.TRS(to - at, Quaternion.identity, Vector3.one));
+            Plugin.Logger.LogInfo($"Area locks: the player got into the locked {a.Name} at ({at.x:0.00}, {at.y:0.00}, {at.z:0.00}), put back; walls standing {a.Built.FindAll(w => w != null).Count} of {a.Walls.Length}");
+            GameBridge.Notify($"This area is locked. It needs the {a.RoomId}: {a.Name} Unlock.");
+        }
+        catch (System.Exception e) { Plugin.LogOnce("Area locks, putting back: " + e.Message); }
+    }
+
+    static float _nextDoor, _nextToast, _nextPutBack;
+
+    static void TickDoor(Area a)
+    {
+        if (a.Door == null)
+        {
+            if (Time.unscaledTime < _nextDoor) return;
+            foreach (var d in GameBridge.FindAll<DoorInteractable>())
+            {
+                if (d == null || !d.gameObject.scene.IsValid()) continue;
+                string path = d.name;
+                var t = d.transform.parent;
+                for (int i = 0; i < 4 && t != null; i++, t = t.parent) path = t.name + "/" + path;
+                foreach (var b in Areas) if (b.DoorPath == path) b.Door = d;
+            }
+            _nextDoor = Time.unscaledTime + 5f;
+            if (a.Door == null) return;
+            Plugin.Logger.LogInfo($"Area locks: found the {a.RoomId}'s {a.Name}{(a.Unlocked ? " (unlocked)" : "")}");
+            foreach (var b in Areas) if (b.Door != null && b.Unlocked) b.Announced = true;
+        }
+        if (a.Unlocked)
+        {
+            if (a.Announced) return;
+            a.Announced = true;
+            GameBridge.Notify(a.Toast);
+            return;
+        }
+        if (!a.Door.IsOpen || PlayerIn(a)) return;
+        a.Door.SnapShut();
+        Plugin.Logger.LogInfo($"Area locks: shut the {a.RoomId}'s locked {a.Name}");
+    }
+
+    static bool PlayerIn(Area a)
+    {
+        var cam = Camera.main;
+        if (cam == null || GameBridge.Rooms?.PlayerRoom == null || GameBridge.Rooms.PlayerRoom.RoomId != a.RoomId) return false;
+        return a.Inside(cam.transform.position);
+    }
+
+    static bool Shut(DoorInteractable door, out Area area)
+    {
+        area = null;
+        if (!Enabled || !ApClient.Connected || door == null) return false;
+        foreach (var a in Areas) if (a.Door != null && a.Door.Pointer == door.Pointer) area = a;
+        if (area == null || !On(area)) return false;
+        RefreshItems();
+        return !area.Unlocked && !PlayerIn(area);
+    }
+
+    [HarmonyPatch(typeof(DoorInteractable), nameof(DoorInteractable.Interact))]
+    static class LockedAreaDoor
+    {
+        static bool Prefix(DoorInteractable __instance, ref bool __result)
+        {
+            try
+            {
+                if (!Shut(__instance, out var a) || __instance.IsOpen) return true;
+                try { __instance.PlayLockedRattle(); } catch { }
+                if (Time.unscaledTime >= _nextToast)
+                {
+                    _nextToast = Time.unscaledTime + 2f;
+                    GameBridge.Notify($"This door is locked. It needs the {a.RoomId}: {a.Name} Unlock.");
+                }
+                __result = false;
+                return false;
+            }
+            catch (System.Exception e) { Plugin.LogOnce("Area lock door: " + e.Message); return true; }
+        }
+    }
+
+    [HarmonyPatch(typeof(DoorInteractable), nameof(DoorInteractable.OpenForNavigation))]
+    static class LockedAreaDoorRobots
+    {
+        static bool Prefix(DoorInteractable __instance, ref bool __result)
+        {
+            try
+            {
+                if (!Shut(__instance, out _)) return true;
+                __result = false;
+                return false;
+            }
+            catch { return true; }
+        }
+    }
+
+    static GameObject MakeWall(string n, Vector2 a, Vector2 b, float Floor, bool tall)
     {
         var mid = (a + b) / 2f;
         var dir = (b - a).normalized;
         float len = (b - a).magnitude + EndPad * 2f;
         float top = Floor + 15f;
         var from = new Vector3(mid.x, Floor + 1f, mid.y);
-        if (Physics.Raycast(from, Vector3.up, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore)) top = hit.point.y;
+        if (!tall && Physics.Raycast(from, Vector3.up, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore)) top = hit.point.y;
         float height = top - Floor + 1.5f;
         var go = new GameObject("PlayroomsAP_Wall " + n);
         Object.DontDestroyOnLoad(go);

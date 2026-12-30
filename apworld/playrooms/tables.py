@@ -2,7 +2,7 @@ from typing import Dict, List, NamedTuple, Optional
 
 from enum import IntFlag
 
-from .data import CLOCKS, FINDS, HOTEL_ROOMS, SCHOOL_CLASSROOMS, school_clean_location, school_key_item, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item, LEFT_POOL_UNLOCK, CENTRE_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_BACK_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK
+from .data import CLOCKS, FINDS, HOTEL_ROOMS, SCHOOL_CLASSROOMS, school_clean_location, school_key_item, KEY_BOARD, SKILLS, VENTS, fixture_name, hotel_clean_location, hotel_key_item, LEFT_POOL_UNLOCK, CENTRE_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_BACK_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK, BACKROOM_VENT_UNLOCK, BACKROOM_DOOR1_UNLOCK, BACKROOM_DOOR2_UNLOCK, PLAYROOM_DOORS
 
 GAME = "Playrooms"
 ITEM_BASE = 0x504C_0000
@@ -105,6 +105,16 @@ _add(WAITING_CENTRE_UNLOCK, IC.progression, "Waiting Area", "arealock:waiting_ce
 
 _add(WAITING_RIGHT_UNLOCK, IC.progression, "Waiting Area", "arealock:waiting_right")
 
+WEEPING_PUPPET_TRAP = "Weeping Puppet Trap"
+_add(WEEPING_PUPPET_TRAP, IC.trap, "Traps", "trap:puppet")
+
+_add(BACKROOM_VENT_UNLOCK, IC.progression, "Backroom", "arealock:backroom_vent")
+_add(BACKROOM_DOOR1_UNLOCK, IC.progression, "Backroom", "arealock:backroom_door1")
+_add(BACKROOM_DOOR2_UNLOCK, IC.progression, "Backroom", "arealock:backroom_door2")
+
+for _gid, _dname, _ in PLAYROOM_DOORS:
+    _add(_dname, IC.progression, "Doors", "key:" + _gid)
+
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}
 for _k, _v in item_table.items():
@@ -186,6 +196,10 @@ for _obj, _name, _ in SCHOOL_CLASSROOMS:
 
 _add("Find Lexi the cat", "lexi", "lexi:find", "Office", 0)
 _add("Pet Lexi the cat", "lexi", "lexi:pet", "Office", 0)
+
+ROBO_RAVE = "Robo Rave"
+ROBO_RAVE_ROBOTS = 8
+_add(ROBO_RAVE, "event", "event:robo_rave", None, 0)
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 

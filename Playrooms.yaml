@@ -18,6 +18,13 @@ Playrooms:
   hotel_room_locks: true
   # Lock the School's 3 classroom doors behind key items, with a Clean check per classroom
   school_classroom_locks: true
+  # Close off parts of these rooms until their unlock items arrive (false = the room's access opens all of it)
+  office_locks: true
+  poolroom_locks: true
+  waiting_area_locks: true
+  backroom_locks: true
+  # The Playroom's six side doors lead to different rooms than usual
+  entrance_rando: false
 
   # Each room sends a check every X% of its balls collected (1-100)
   room_percent_step: 10
@@ -70,6 +77,11 @@ Playrooms:
   ball_palette: random_theme
   # vanilla | random_colors | match_ball_palette  (recolours robot vacuums, stations, ball vacuums, hand vacuum)
   equipment_colors: random_colors
+  # true = the robot vacuums carry other slots' names (lines that say a renamed robot's name have no sound)
+  robot_slot_names: false
+  # true = the robots' disco (flashing coloured lights) never happens, and there is no Robo Rave check.
+  # It doesn't change any other lights or effects in the game.
+  photosensitive_mode: false
   # Ballie (the computer mascot) is an item; true = he's required for the goal (progression), false = filler
   ballie_required: true
   death_link: false

@@ -1,11 +1,11 @@
 # Playrooms-AP
 An archipelago implementation for Playrooms
 
-Works with Playrooms 1.0.5 (the Christmas update) and its later patch, and with earlier versions. The Rainbow Hunt goal needs 1.0.5 or newer.
+Made for Playrooms 1.0.9. The Rainbow Hunt goal needs 1.0.5 or newer.
 
 Installing the mod
 
-Unzip Playrooms_AP_0.4.6.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
+Unzip Playrooms_AP_0.5.0.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
 Setting up the multiworld
@@ -21,9 +21,20 @@ Enter the server address and port (for example archipelago.gg:12345), your slot 
 Then pick Start new AP save, Play AP save, or Copy save N to bring an existing save into AP.
 Your AP save is kept separate from the normal save slots, and normal saves stay vanilla. Next time, Continue reconnects and loads your AP save.
 
+Playing together (up to 4 players)
+
+Everyone needs to own Playrooms, be Steam friends with the host, and have the same version of the game and of this mod.
+The host connects to Archipelago, loads their AP save, presses F7 and picks Host a game.
+Everyone else starts Playrooms, presses F7 at the main menu and picks Join. They don't connect to Archipelago themselves.
+You all share the host's slot: balls, cash, items, checks, days and equipment. See FEATURES.md for the details.
+
+Flashing lights
+
+The robots' disco has flashing coloured lights. Set photosensitive_mode: true in the yaml before generating to stop it from ever happening. It doesn't change any other lights or effects in the game.
+
 Updating from an earlier version
 
-Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_046.dll is left. Seeds made with an older apworld keep working, but new options (like the Waiting Area unlocks, Office unlocks, Lexi, the Susanne Trap or Rainbow Ball sections) need a seed generated with the matching apworld.
+Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_050.dll is left. Seeds made with an older apworld keep working, but new options (like the Backroom unlocks, turning a room's locks off, Entrance Rando, Robo Rave, Photosensitive Mode or Robot Slot Names) need a seed generated with the matching apworld.
 Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
 
 Crashes from video memory

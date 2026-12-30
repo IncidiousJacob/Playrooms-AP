@@ -18,7 +18,7 @@ public static class Ballie
             _nextCheck = Time.unscaledTime + 0.5f;
             try
             {
-                foreach (var it in ApClient.Session.Items.AllItemsReceived)
+                foreach (var it in ApClient.ReceivedItems)
                     if (ApClient.Items.TryGetValue(it.ItemId, out var r) && r == "ballie") { _received = true; break; }
             }
             catch { }

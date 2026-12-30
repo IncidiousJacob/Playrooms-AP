@@ -8,7 +8,7 @@ class TestDefault(PlayroomsTestBase):
         room = next(r for r in sorted(self.world.kept_rooms) if r != "Playroom")
         self.collect_by_name(["Flashlight"])
         self.assertFalse(self.can_reach_region(room))
-        self.collect_by_name([f"{room} Access"])
+        self.collect_by_name([f"{room} Access", "Progressive Longer Days", "Progressive Slow Blackout"])
         self.assertTrue(self.can_reach_region(room))
 
     def test_skill_needs_tool(self) -> None:
@@ -22,6 +22,12 @@ class TestHardAllSparrowsStep1(PlayroomsTestBase):
 class TestStep100StartFlashlight(PlayroomsTestBase):
     options = {"room_percent_step": 100, "flashlight": "start_with", "robot_vacuum_count": 0,
                "ball_vacuum_count": 1, "charging_station_count": 1}
+
+    def test_no_robot_skills_without_robots(self) -> None:
+        self.assertFalse([l.name for l in self.multiworld.get_locations(self.player) if l.name.startswith("Skills: Robot ")])
+        from ..data import SKILLS
+        robot = {sk["name"] for sk in SKILLS if sk["category"] == "robot"}
+        self.assertFalse([i.name for i in self.multiworld.itempool if any(n in i.name for n in robot)])
 
 
 class TestPitCount(PlayroomsTestBase):
@@ -117,7 +123,7 @@ class TestEarlySparrows(PlayroomsTestBase):
         state = self.multiworld.get_all_state(False)
         state = type(state)(self.multiworld)
         self.assertTrue(self.multiworld.get_location("Find Sparrow 13", self.player).can_reach(state))
-        self.assertFalse(self.multiworld.get_location("Find Sparrow 04", self.player).can_reach(state))
+        self.assertTrue(self.multiworld.get_location("Find Sparrow 04", self.player).can_reach(state))
 
 
 class TestCollectableRooms(PlayroomsTestBase):
@@ -130,19 +136,17 @@ class TestCollectableRooms(PlayroomsTestBase):
         for gid, room in SPARROWS:
             self.assertIsNotNone(room, gid)
 
-    def test_sparrow_04_needs_pit_6(self) -> None:
-        from .. import PIT_SPARROWS
-        self.assertIn("Find Sparrow 04", PIT_SPARROWS)
+    def test_sparrow_04_sphere_1(self) -> None:
         self.assertTrue(self.multiworld.get_location("Find Sparrow 04", self.player).can_reach(
-            self.multiworld.get_all_state(False)))
+            self.multiworld.state))
 
 
-class TestSparrow04CutWithPit6(PlayroomsTestBase):
+class TestSparrow04StaysWithoutPit6(PlayroomsTestBase):
     options = {"goal": "pit_count", "pits_required": 3, "sparrowsanity": True}
 
-    def test_sparrow_04_removed(self) -> None:
+    def test_sparrow_04_kept(self) -> None:
         names = {l.name for l in self.multiworld.get_locations(self.player)}
-        self.assertNotIn("Find Sparrow 04", names)
+        self.assertIn("Find Sparrow 04", names)
 
 
 class TestBackroomCrouch(PlayroomsTestBase):
@@ -467,6 +471,56 @@ class TestRainbowSections(PlayroomsTestBase):
         self.assertGreater(len(choices), 50)
 
 
+class TestRoboRave(PlayroomsTestBase):
+    options = {"goal": "all_pits"}
+
+    def test_needs_all_robots(self) -> None:
+        robots = self.get_items_by_name("Robot Vacuum")
+        self.assertEqual(len(robots), 8)
+        self.collect_all_but(["Robot Vacuum"])
+        self.collect(robots[:7])
+        self.assertFalse(self.can_reach_location("Robo Rave"))
+        self.collect(robots[7])
+        self.assertTrue(self.can_reach_location("Robo Rave"))
+        self.assertFalse(self.world.fill_slot_data()["photosensitive_mode"])
+
+
+class TestPhotosensitiveMode(PlayroomsTestBase):
+    options = {"photosensitive_mode": True}
+
+    def test_no_rave(self) -> None:
+        self.assertNotIn("Robo Rave", [l.name for l in self.multiworld.get_locations(self.player)])
+        slot = self.world.fill_slot_data()
+        self.assertTrue(slot["photosensitive_mode"])
+        self.assertNotIn("event:robo_rave", slot["locations"])
+
+
+class TestRobotNames(PlayroomsTestBase):
+    options = {"robot_slot_names": True}
+
+    def test_alone_keeps_names(self) -> None:
+        self.assertEqual(self.world.fill_slot_data()["robot_names"], [])
+
+    def test_other_slots(self) -> None:
+        mw, w = self.multiworld, self.world
+        ids, names = type(mw).player_ids, dict(mw.player_name)
+        try:
+            type(mw).player_ids = property(lambda _: tuple(range(1, 13)))
+            mw.player_name = {i: f"Slot{i}" for i in range(1, 13)}
+            w._choose_robot_names()
+        finally:
+            type(mw).player_ids, mw.player_name = ids, names
+        self.assertEqual(len(set(w.robot_names)), 8)
+        self.assertNotIn(f"Slot{self.player}", w.robot_names)
+
+
+class TestSevenRobots(PlayroomsTestBase):
+    options = {"robot_vacuum_count": 7}
+
+    def test_no_rave(self) -> None:
+        self.assertNotIn("Robo Rave", [l.name for l in self.multiworld.get_locations(self.player)])
+
+
 class TestLexi(PlayroomsTestBase):
     options = {"goal": "all_pits"}
 
@@ -497,3 +551,74 @@ class TestWaitingLeftHallway(PlayroomsTestBase):
         self.assertFalse(self.can_reach_location("Find Sparrow 16"))
         self.collect_by_name(["Waiting Area: Left Hallway Unlock"])
         self.assertTrue(self.can_reach_location("Find Sparrow 16"))
+
+
+class TestBackroomLocks(PlayroomsTestBase):
+    options = {"goal": "all_pits", "sparrowsanity": True, "scaresanity": "both"}
+
+    def test_backroom_locks(self) -> None:
+        if "Backroom" not in self.world.kept_rooms:
+            return
+        from ..locations import room_pct_name
+        vent, door1, door2 = ("Backroom: Vent Area Unlock", "Backroom: 1st Door Unlock", "Backroom: 2nd Door Unlock")
+        self.collect_all_but([vent, door1, door2])
+        for name in ("Find Coffee Table", "Find Sparrow 10", "Find Sparrow 11", "Find Sparrow 18", "Find Three-Seat Couch"):
+            self.assertFalse(self.can_reach_location(name), name)
+        self.assertTrue(self.can_reach_location(room_pct_name("Backroom", 20)))
+        self.assertFalse(self.can_reach_location(room_pct_name("Backroom", 30)))
+        self.collect_by_name([vent])
+        self.assertTrue(self.can_reach_location("Find Coffee Table"))
+        self.assertTrue(self.can_reach_location("Find Sparrow 10"))
+        self.collect_by_name([door2])
+        self.assertFalse(self.can_reach_location("Find Sparrow 18"))
+        self.collect_by_name([door1])
+        for name in ("Find Sparrow 11", "Find Sparrow 18", "Find Three-Seat Couch", room_pct_name("Backroom", 100)):
+            self.assertTrue(self.can_reach_location(name), name)
+
+
+class TestAreaLocksOff(PlayroomsTestBase):
+    options = {"goal": "all_pits", "sparrowsanity": True, "scaresanity": "both", "office_locks": False,
+               "poolroom_locks": False, "waiting_area_locks": False, "backroom_locks": False}
+
+    def test_no_area_locks(self) -> None:
+        from ..data import AREA_LOCKS
+        items = {item for _, _, areas in AREA_LOCKS for item, _, _, _ in areas}
+        self.assertFalse(items & {i.name for i in self.multiworld.itempool})
+        slot = self.world.fill_slot_data()
+        self.assertEqual(slot["area_locks"], [])
+        self.assertFalse(slot["left_pool_lock"])
+        self.collect_all_but([])
+        for loc in self.multiworld.get_locations(self.player):
+            self.assertTrue(loc.can_reach(self.multiworld.state), loc.name)
+
+
+class TestOnlyBackroomLocks(PlayroomsTestBase):
+    options = {"goal": "all_pits", "office_locks": False, "poolroom_locks": False, "waiting_area_locks": False}
+
+    def test_only_backroom(self) -> None:
+        self.assertEqual({r.split("_")[0] for r in self.world.fill_slot_data()["area_locks"]}, {"arealock:backroom"})
+
+
+class TestEntranceRando(PlayroomsTestBase):
+    options = {"entrance_rando": True, "goal": "all_pits"}
+
+    def test_doors_shuffled(self) -> None:
+        ents = self.world.entrances
+        if len(ents) < 2:
+            return
+        self.assertTrue(all(door != room for door, room in ents.items()))
+        self.assertEqual(sorted(ents), sorted(ents.values()))
+
+    def test_door_items_replace_room_keys(self) -> None:
+        from ..data import DOOR_ITEM_BY_KEY
+        names = {i.name for i in self.multiworld.itempool if i.player == self.player}
+        for key, door in DOOR_ITEM_BY_KEY.items():
+            self.assertNotIn(key, names)
+
+    def test_room_needs_its_door(self) -> None:
+        from ..data import PLAYROOM_DOORS
+        door_item = {room: name for _, name, room in PLAYROOM_DOORS}
+        for door, room in self.world.entrances.items():
+            self.collect_all_but([door_item[door]])
+            self.assertFalse(self.can_reach_region(room))
+            break

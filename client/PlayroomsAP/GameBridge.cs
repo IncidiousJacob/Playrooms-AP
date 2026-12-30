@@ -163,11 +163,9 @@ public static class GameBridge
             int bal = Cash();
             foreach (var hud in FindAll<TwoPixels.UserInterfaces.HUD.CashHUD>())
             {
-                int before = hud._displayedCents;
                 hud._pendingCents = 0;
                 hud._displayedCents = bal;
                 hud.RefreshBalance();
-                Plugin.Logger.LogInfo($"Cash HUD {before} -> {hud._displayedCents} (balance {bal})");
             }
         }
         catch (System.Exception e) { Plugin.Logger.LogWarning("Cash HUD refresh failed: " + e.Message); }
@@ -484,6 +482,9 @@ public static class GameBridge
             case "susanne":
                 SusanneTrap.Start();
                 break;
+            case "puppet":
+                PuppetTrap.Start();
+                break;
         }
     }
 
@@ -642,6 +643,7 @@ public static class GameBridge
     public static void ReceiveDeath(string source)
     {
         Plugin.Logger.LogInfo($"DeathLink from {source}: lights out");
+        Multiplayer.ToAllGuests("death:" + source);
         var d = DayTime;
         bool day = d != null && d.CurrentDayTime == TwoPixels.DayTime.DayTimeType.Day && !d.IsTransitioning;
         if (day) SkipToNight($"DeathLink: {source} died. Lights out!");

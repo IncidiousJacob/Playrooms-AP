@@ -7,6 +7,7 @@ public static class ItemHandler
     public static bool ApplyingDeath;
 
     public static bool Granting;
+    static bool _recovering;
 
     static bool _dirty = true;
     static int _seenCount = -1;
@@ -16,8 +17,8 @@ public static class ItemHandler
     public static void ApplyPending()
     {
         if (!GameBridge.InGame || !ApClient.Connected || !ApSaves.OnMatchingSave) return;
-        Archipelago.MultiClient.Net.Models.ItemInfo[] all;
-        try { all = System.Linq.Enumerable.ToArray(ApClient.Session.Items.AllItemsReceived); }
+        ApClient.ApItem[] all;
+        try { all = ApClient.ReceivedItems.ToArray(); }
         catch { return; }
         if (!_dirty && all.Length == _seenCount) return;
         _dirty = false;
@@ -35,7 +36,9 @@ public static class ItemHandler
                 if (!ApClient.Items.TryGetValue(all[i].ItemId, out var gameRef)) continue;
                 counts[gameRef] = (counts.TryGetValue(gameRef, out var c) ? c : 0) + 1;
                 names[gameRef] = all[i].ItemName;
-                if (i >= st.ConsumedCount)
+                if (i >= st.ConsumedCount && _recovering && gameRef.StartsWith("trap:"))
+                    Plugin.Logger.LogInfo($"Death: not repeating {all[i].ItemName}, it already went off");
+                else if (i >= st.ConsumedCount)
                 {
                     try { ApplyOneShot(gameRef, all[i].ItemName); }
                     catch (System.Exception e) { Plugin.LogOnce($"Item {all[i].ItemName} ({gameRef}) failed and was skipped: {e.Message}"); }
@@ -87,10 +90,16 @@ public static class ItemHandler
         string kind = parts[0], arg = parts.Length > 1 ? parts[1] : "";
         switch (kind)
         {
+            case "cash" or "pickup" when ApClient.Remote: return;
             case "cash": GameBridge.GrantCash(int.Parse(arg)); break;
             case "balls": GameBridge.GrantBonusBalls(int.Parse(arg)); break;
             case "buff": Buffs.Track(GameBridge.ApplyBuff(arg), name); break;
-            case "trap": GameBridge.Trap(arg); break;
+            case "trap":
+                if (ApClient.Remote) return;
+                if (arg == "lights_out") Multiplayer.ToAllGuests(arg);
+                else if (Multiplayer.TrapHitsGuest(arg, name)) return;
+                GameBridge.Trap(arg);
+                break;
             case "pickup": GameBridge.BallPickUp(int.Parse(arg)); break;
             default: return;
         }
@@ -111,6 +120,8 @@ public static class ItemHandler
 
     public static void OnDeathReload()
     {
+        PuppetTrap.Reset();
+        WorldSync.OnReload();
         _recoverAt = UnityEngine.Time.unscaledTime + 4f;
         Plugin.Logger.LogInfo("Death: the game went back to its last save, items will be re-synced");
     }
@@ -138,7 +149,9 @@ public static class ItemHandler
         _dirty = true;
         _seenCount = -1;
         Plugin.Logger.LogInfo($"Death: re-syncing {permanent.Count} kinds of permanent item and one-shot items {st.ConsumedCount}..{before}");
-        ApplyPending();
+        _recovering = true;
+        try { ApplyPending(); }
+        finally { _recovering = false; }
         GameBridge.Notify("Re-synced the items you received from the multiworld.");
     }
 
