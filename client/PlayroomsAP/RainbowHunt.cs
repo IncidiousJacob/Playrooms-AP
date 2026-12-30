@@ -349,6 +349,7 @@ static class RainbowScanner
             if (!On) return;
             var spots = __instance._spots;
             if (spots == null) return;
+            KeepTarget(__instance, spots);
             for (int i = 0; i < spots.Count; i++)
             {
                 var s = spots[i];
@@ -363,6 +364,32 @@ static class RainbowScanner
             }
         }
         catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt scan: " + e.Message); }
+    }
+
+    static void KeepTarget(TwoPixels.Player.ScannerBehaviour scanner, Il2CppSystem.Collections.Generic.List<BallSpot> spots)
+    {
+        var room = GameBridge.Rooms?.PlayerRoom;
+        int index = RainbowHunt.SpotIndexFor(room?.RoomId);
+        var all = room?._ballSpots;
+        if (index < 0 || all == null || index >= all.Length) return;
+        var target = all[index];
+        if (target == null || target.IsCollected || !RainbowHunt.IsTarget(target)) return;
+        float d = Vector3.Distance(scanner._origin, target.Position);
+        if (d > scanner._pulseRange) return;
+        int at = spots.Count;
+        for (int i = 0; i < spots.Count; i++)
+        {
+            if (spots[i].Pointer == target.Pointer) return;
+            if (at == spots.Count && Vector3.Distance(scanner._origin, spots[i].Position) > d) at = i;
+        }
+        spots.Insert(at, target);
+    }
+
+    static Il2CppSystem.Collections.Generic.List<TwoPixels.Ball.Ball> SwapLoose(TwoPixels.Player.ScannerBehaviour scanner, Il2CppSystem.Collections.Generic.List<TwoPixels.Ball.Ball> to)
+    {
+        var was = scanner._loose;
+        scanner._loose = to;
+        return was;
     }
 
     [HarmonyLib.HarmonyPrefix, HarmonyLib.HarmonyPatch(typeof(TwoPixels.Player.ScannerBehaviour), nameof(TwoPixels.Player.ScannerBehaviour.DrawReveal))]
@@ -394,6 +421,8 @@ static class RainbowScanner
             var only = new Il2CppSystem.Collections.Generic.List<BallSpot>();
             foreach (var (_, s) in pulled) only.Add(s);
             _inGold = true;
+            Il2CppSystem.Collections.Generic.List<TwoPixels.Ball.Ball> loose = null;
+            try { loose = SwapLoose(__instance, new()); } catch (System.Exception e) { Plugin.LogOnce("Rainbow Hunt loose balls: " + e.Message); }
             try
             {
                 __instance._spots = only;
@@ -405,6 +434,7 @@ static class RainbowScanner
             {
                 __instance._revealMaterial = normal;
                 __instance._spots = spots;
+                try { if (loose != null) SwapLoose(__instance, loose); } catch { }
                 _inGold = false;
             }
         }

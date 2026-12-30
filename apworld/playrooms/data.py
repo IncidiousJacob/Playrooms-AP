@@ -707,6 +707,14 @@ HOTEL_ROOMS = [
     ("14_04", 865, 1617),
 ]
 HOTEL_TV_ROOM = "10_03"
+HOTEL_ITEMS = {"sculpture": "Find Abstract Sculpture", "sparrow_01": "Find Sparrow 01", "sparrow_05": "Find Sparrow 05",
+               "sparrow_09": "Find Sparrow 09", "sparrow_20": "Find Sparrow 20"}
+HOTEL_ITEM_ROOMS = [
+    "03_02", "03_03", "03_04", "04_01", "04_02", "05_01", "05_02", "06_01", "06_02", "06_03", "06_04",
+    "07_01", "07_02", "07_03", "07_04", "08_01", "08_02", "08_03", "08_04", "09_01", "09_02", "09_03",
+    "09_04", "10_01", "10_02", "10_04", "11_01", "11_02", "12_01", "12_02", "13_01", "13_02", "14_01",
+    "14_02",
+]
 HOTEL_TOTAL_BALLS = 100000
 HOTEL_HALLWAY_BALLS = HOTEL_TOTAL_BALLS - 65287 - 1000
 

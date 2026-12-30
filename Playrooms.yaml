@@ -40,7 +40,7 @@ Playrooms:
 
   # Pits need any 3 hand upgrades. Only the rooms your goal needs are in the seed (plus one extra).
 
-  # Finding each sparrow sends a check (the 4 Hotel sparrows have none while hotel_room_locks is on)
+  # Finding each sparrow sends a check
   sparrowsanity: false
   # Horror events send checks: off | jumpscares (6) | horror_cues (89) | both. Never in cozy mode.
   scaresanity: off

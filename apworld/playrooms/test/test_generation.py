@@ -344,15 +344,25 @@ class TestSchoolLocks(PlayroomsTestBase):
 
 
 class TestHotelSparrowsWithLocks(PlayroomsTestBase):
-    options = {"sparrowsanity": True, "hotel_room_locks": True}
+    options = {"sparrowsanity": True, "hotel_room_locks": True, "goal": "all_pits"}
 
-    def test_hotel_sparrows_removed(self) -> None:
+    def test_hotel_items_need_their_room(self) -> None:
+        from ..data import HOTEL_ITEMS, HOTEL_ROOMS, HOTEL_TV_ROOM, hotel_key_item
         if "Hotel" not in self.world.kept_rooms:
+            self.assertEqual(self.world.fill_slot_data()["hotel_items"], {})
             return
-        names = {l.name for l in self.multiworld.get_locations(self.player)}
-        for n in ("01", "05", "09", "20"):
-            self.assertNotIn(f"Find Sparrow {n}", names)
-        self.assertIn("Find Sparrow 02", names)
+        numbers = {key: num for key, num, _ in HOTEL_ROOMS}
+        items = self.world.fill_slot_data()["hotel_items"]
+        self.assertEqual(set(items), set(HOTEL_ITEMS))
+        self.assertEqual(len(set(items.values())), 5)
+        self.assertNotIn(HOTEL_TV_ROOM, items.values())
+        keys = {item: hotel_key_item(numbers[room]) for item, room in items.items()}
+        self.collect_all_but(list(keys.values()))
+        for item in items:
+            self.assertFalse(self.can_reach_location(HOTEL_ITEMS[item]), item)
+        for item in items:
+            self.collect_by_name([keys[item]])
+            self.assertTrue(self.can_reach_location(HOTEL_ITEMS[item]), item)
 
 
 class TestHotelSparrowsWithoutLocks(PlayroomsTestBase):
@@ -375,21 +385,6 @@ class TestNoCoffeeFruitSkillChecks(PlayroomsTestBase):
                 self.assertFalse(n.startswith(f"Skills: {skill} "), n)
         items = {i.name for i in self.multiworld.itempool if i.player == self.player}
         self.assertTrue(any("Coffee" in i for i in items))
-
-
-class TestSculptureNeedsHotelKeys(PlayroomsTestBase):
-    options = {"hotel_room_locks": True}
-
-    def test_sculpture_needs_all_keys(self) -> None:
-        if "Hotel" not in self.world.kept_rooms:
-            return
-        from ..data import HOTEL_ROOMS, hotel_key_item
-        state = self.multiworld.get_all_state(False)
-        loc = self.multiworld.get_location("Find Abstract Sculpture", self.player)
-        self.assertTrue(loc.can_reach(state))
-        key = hotel_key_item(HOTEL_ROOMS[0][1])
-        state.remove(next(i for i in self.multiworld.itempool if i.player == self.player and i.name == key))
-        self.assertFalse(loc.can_reach(state))
 
 
 class TestLeftPoolLock(PlayroomsTestBase):

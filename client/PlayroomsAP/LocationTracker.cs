@@ -22,7 +22,7 @@ public static class LocationTracker
             if (!(kv.Value.StartsWith("pit:") || kv.Value.StartsWith("find:"))) continue;
             if (GameBridge.GetStatistic(kv.Key) <= 0) continue;
             if (kv.Value.StartsWith("pit:")) fullPits++;
-            if (HotelLocks.Enabled && HotelSparrows.Contains(kv.Value))
+            if (HotelLocks.Enabled && HotelSparrows.Contains(kv.Value) && !ApClient.Locations.ContainsKey(kv.Value))
             {
                 if (SaveState.Current.NoCheckToasts.Add(kv.Value))
                 {

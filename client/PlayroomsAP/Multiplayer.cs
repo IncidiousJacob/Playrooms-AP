@@ -24,14 +24,14 @@ public static class Multiplayer
 
     public const int MaxPlayers = 4;
 
-    const string Protocol = Plugin.Version + " build 5";
+    const string Protocol = Plugin.Version + " build 6";
 
     class Guest
     {
         public ulong Id;
         public string Name = "";
         public byte Number;
-        public bool Linked, Ready, In, Announced;
+        public bool Linked, Ready, In, Announced, Heard;
         public byte[] Payload;
         public int Sent, Acked, Chunks, ItemsSent = -1, ChecksSent = -1;
         public float LastHeard, StateAt = -100f;
@@ -100,10 +100,12 @@ public static class Multiplayer
         if (!SteamReady) { Status = "Steam isn't running."; return; }
         Leave(false);
         Mode = Role.Host;
+        _requests.Clear();
+        Listen();
         SteamFriends.SetRichPresence(KeyHost, "1");
         SteamFriends.SetRichPresence(KeyVersion, Plugin.Version);
         Status = "Hosting. Up to 3 friends can join from their multiplayer window (F7).";
-        Plugin.Logger.LogInfo("Multiplayer: hosting");
+        Plugin.Logger.LogInfo($"Multiplayer: hosting with {Protocol} on game {Application.version}, Steam online: {Online()}");
     }
 
     public static void Join(Hosting host)
@@ -117,8 +119,11 @@ public static class Multiplayer
         SteamFriends.SetRichPresence(KeyJoin, host.Id.ToString());
         Status = $"Joining {host.Name}...";
         _nextHello = 0f;
-        _lastHeard = Time.unscaledTime;
-        Plugin.Logger.LogInfo($"Multiplayer: joining {host.Name} ({host.Id})");
+        _lastHeard = _joinAt = Time.unscaledTime;
+        _nextJoinLog = _joinAt + 10f;
+        _hellos = 0;
+        _sessions.Remove(host.Id);
+        Plugin.Logger.LogInfo($"Multiplayer: joining {host.Name} ({host.Id}), who has {host.Version}. This is {Protocol} on game {Application.version}, Steam online: {Online()}");
     }
 
     public static void Leave(bool say = true)
@@ -236,6 +241,7 @@ public static class Multiplayer
             PollFriends();
         }
         if (Mode == Role.None) return;
+        AnswerRequests();
         Receive();
         if (Mode == Role.Guest && !_toHost && now >= _nextHello)
         {
@@ -244,8 +250,18 @@ public static class Multiplayer
             w.Str(Protocol);
             w.Str(Application.version);
             ToHost(w.Bytes(), ChannelReliable, P2PSend.Reliable);
+            _hellos++;
+            StillJoining(now);
         }
-        if (Mode == Role.Host) DropSilent(now);
+        if (Mode == Role.Host)
+        {
+            if (now >= _nextSessionLook)
+            {
+                _nextSessionLook = now + 1f;
+                foreach (var g in Guests) if (!g.Linked) Session(g.Id, g.Name);
+            }
+            DropSilent(now);
+        }
         if (Linked)
         {
             if (now >= _nextPing)
@@ -276,7 +292,7 @@ public static class Multiplayer
         {
             float quiet = now - g.LastHeard;
             if (g.Linked && quiet > Timeout) Drop(g, "lost contact with " + g.Name, $"Lost contact with {g.Name}.");
-            else if (!g.Linked && quiet > 20f) Drop(g, g.Name + " never finished joining", null);
+            else if (!g.Linked && quiet > 20f) Drop(g, $"{g.Name} never finished joining. {(g.Heard ? "Their game was heard" : "Nothing arrived from them")}, Steam connection: {Session(g.Id, g.Name)}", null);
         }
     }
 
@@ -643,24 +659,128 @@ public static class Multiplayer
             string name = f.Name;
             if (f.GetRichPresence(KeyHost) == "1")
                 Hosts.Add(new Hosting { Id = f.Id.Value, Name = name, Version = f.GetRichPresence(KeyVersion) });
-            if (Mode != Role.Host || f.GetRichPresence(KeyJoin) != me) continue;
-            ulong id = f.Id.Value;
-            if (Guests.Exists(g => g.Id == id)) continue;
-            if (Guests.Count >= MaxPlayers - 1)
-            {
-                var no = new Writer(MsgRefuse);
-                no.Str($"The game is full ({MaxPlayers} players).");
-                SendTo(id, no.Bytes(), ChannelReliable, P2PSend.Reliable);
-                continue;
-            }
-            byte number = 1;
-            while (Guests.Exists(g => g.Number == number)) number++;
-            Guests.Add(new Guest { Id = id, Name = name, Number = number, LastHeard = Time.unscaledTime });
-            Plugin.Logger.LogInfo($"Multiplayer: {name} wants to join, accepting as player {number}");
-            SteamNetworking.AcceptP2PSessionWithUser(f.Id);
+            string joins = f.GetRichPresence(KeyJoin);
+            Shows(f.Id.Value, name, f.GetRichPresence(KeyHost) == "1" ? "hosting" : string.IsNullOrEmpty(joins) ? "not in multiplayer" : joins == me ? "asking to join you" : "asking to join someone else");
+            if (Mode != Role.Host || joins != me) continue;
+            LetIn(f.Id.Value, name, "their Steam status");
         }
         string seen = $"{FriendsPlaying} friends in Playrooms, {Hosts.Count} hosting";
         if (seen != _seen) { _seen = seen; Plugin.Logger.LogInfo("Multiplayer: " + seen); }
+    }
+
+    static void LetIn(ulong id, string name, string how)
+    {
+        if (Guests.Exists(g => g.Id == id)) return;
+        if (Guests.Count >= MaxPlayers - 1)
+        {
+            var no = new Writer(MsgRefuse);
+            no.Str($"The game is full ({MaxPlayers} players).");
+            SendTo(id, no.Bytes(), ChannelReliable, P2PSend.Reliable);
+            return;
+        }
+        byte number = 1;
+        while (Guests.Exists(g => g.Number == number)) number++;
+        Guests.Add(new Guest { Id = id, Name = name, Number = number, LastHeard = Time.unscaledTime });
+        Plugin.Logger.LogInfo($"Multiplayer: {name} wants to join (seen by {how}), accepting as player {number}");
+        _sessions.Remove(id);
+        if (!SteamNetworking.AcceptP2PSessionWithUser(new SteamId { Value = id })) Plugin.Logger.LogInfo($"Multiplayer: Steam has no connection request from {name} yet");
+    }
+
+    static Il2CppSystem.Action<SteamId> _onRequest;
+    static readonly List<ulong> _requests = new();
+
+    static void Listen()
+    {
+        if (_onRequest != null) return;
+        try
+        {
+            _onRequest = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<SteamId>>(
+                new Action<SteamId>(id => _requests.Add(id.Value)));
+            SteamNetworking.OnP2PSessionRequest = _onRequest;
+            Plugin.Logger.LogInfo("Multiplayer: listening for join requests");
+        }
+        catch (Exception e) { Plugin.Logger.LogWarning("Multiplayer: can't listen for join requests, only friends shown as playing can join: " + e.Message); }
+    }
+
+    static void AnswerRequests()
+    {
+        if (_requests.Count == 0) return;
+        var ids = _requests.ToArray();
+        _requests.Clear();
+        if (Mode != Role.Host) return;
+        foreach (var id in ids)
+        {
+            var f = new Friend { Id = new SteamId { Value = id } };
+            if (!f.IsFriend) { Plugin.LogOnce($"Multiplayer: ignored a join request from {f.Name}, who isn't a Steam friend"); continue; }
+            if (Guests.Exists(g => g.Id == id)) SteamNetworking.AcceptP2PSessionWithUser(new SteamId { Value = id });
+            else LetIn(id, f.Name, "their connection request");
+        }
+    }
+
+    static float _joinAt, _nextJoinLog, _nextSessionLook;
+    static int _hellos;
+    static readonly Dictionary<ulong, string> _sessions = new(), _shown = new();
+
+    static string Online() { try { return SteamClient.IsLoggedOn ? "yes" : "no"; } catch { return "unknown"; } }
+
+    static void Shows(ulong id, string name, string what)
+    {
+        if (_shown.TryGetValue(id, out var was) && was == what) return;
+        _shown[id] = what;
+        Plugin.Logger.LogInfo($"Multiplayer: {name}'s Steam status: {what}");
+    }
+
+    static string Session(ulong id, string name) => Session(id, name, out _);
+
+    static string Session(ulong id, string name, out int error)
+    {
+        error = 0;
+        string now;
+        try
+        {
+            var st = new Steamworks.Data.P2PSessionState_t();
+            if (!SteamNetworking.Internal.GetP2PSessionState(new SteamId { Value = id }, ref st)) now = "none";
+            else
+            {
+                error = st.P2PSessionError;
+                now = (st.ConnectionActive != 0 ? "connected" : st.Connecting != 0 ? "connecting" : "not connected")
+                    + (st.UsingRelay != 0 ? " through Steam's relay" : "") + (error != 0 ? $", error {error} ({Reason(error)})" : "");
+            }
+        }
+        catch (Exception e) { Plugin.LogOnce("Multiplayer, connection state: " + e.Message); return "unknown"; }
+        if (!_sessions.TryGetValue(id, out var was) || was != now)
+        {
+            _sessions[id] = now;
+            Plugin.Logger.LogInfo($"Multiplayer: Steam connection to {name}: {now}");
+        }
+        return now;
+    }
+
+    static string Reason(int error) => error switch
+    {
+        1 => "the other player isn't running the game",
+        2 => "this account doesn't own the game",
+        3 => "the other player isn't connected to Steam",
+        4 => "timed out, the other player didn't answer",
+        _ => "unknown",
+    };
+
+    static void StillJoining(float now)
+    {
+        string state = Session(Peer, PeerName, out int error);
+        float waited = now - _joinAt;
+        bool hosting = Hosts.Exists(h => h.Id == Peer);
+        if (now >= _nextJoinLog)
+        {
+            _nextJoinLog = now + (waited < 60f ? 10f : 30f);
+            Plugin.Logger.LogInfo($"Multiplayer: no answer from {PeerName} after {waited:0} s ({_hellos} requests sent). Steam connection: {state}. "
+                + $"Still hosting: {(hosting ? "yes" : "no")}, Steam online: {Online()}");
+        }
+        if (waited < 30f) return;
+        Status = !hosting ? $"{PeerName} isn't hosting any more. Leave, then try again."
+            : error is 3 or 4 ? $"Steam can't reach {PeerName}. Leave and join again."
+            : error != 0 ? $"Can't join: {Reason(error)}."
+            : $"No answer from {PeerName} yet. Still trying...";
     }
 
     static string _seen = "";
@@ -691,6 +811,11 @@ public static class Multiplayer
     static void FromGuest(Guest g, byte[] data)
     {
         g.LastHeard = Time.unscaledTime;
+        if (!g.Heard)
+        {
+            g.Heard = true;
+            Plugin.Logger.LogInfo($"Multiplayer: first packet from {g.Name} (type {data[0]}, {data.Length} bytes)");
+        }
         var r = new Reader(data);
         byte type = r.Byte();
         if (!g.Linked && type != MsgHello) return;

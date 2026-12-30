@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.5.0";
+    public const string Version = "0.5.1";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -199,6 +199,7 @@ public static class ApDriver
         ApClient.ProcessMainThreadQueue();
         var now = Time.unscaledTime;
         try { WatchForLoad(now); } catch (System.Exception e) { Plugin.Logger.LogError(e); }
+        try { HotelItems.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Hotel items: " + e.Message); }
         try { DoorPortals.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Door portals: " + e.Message); }
         try { ItemHandler.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Item re-sync: " + e.Message); }
         try { SusanneTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Susanne Trap: " + e.Message); }

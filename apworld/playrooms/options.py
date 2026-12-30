@@ -112,7 +112,7 @@ class ScareItems(Choice):
 
 
 class Sparrowsanity(Toggle):
-    """Finding each of the 20 sparrows sends a check. With Hotel Room Locks on, the 4 Hotel sparrows have no checks."""
+    """Finding each of the 20 sparrows sends a check."""
     display_name = "Sparrowsanity"
 
 
@@ -152,8 +152,8 @@ class BallPalette(Choice):
 class HotelRoomLocks(DefaultOnToggle):
     """Locks the door of each of the Hotel's 56 rooms. Each room has a key item named after its door number
     (Hotel Room 684 Key), and a "Hotel: Clean Room 684" check for picking up every ball in it. The hallways and
-    lobby only need Hotel Access. Which hotel rooms hold sparrows changes, so the 4 Hotel sparrows have no checks
-    while this is on."""
+    lobby only need Hotel Access. The Abstract Sculpture and the 4 Hotel sparrows are each in a hotel room picked by
+    the seed, and need that room's key."""
     display_name = "Hotel Room Locks"
 
 

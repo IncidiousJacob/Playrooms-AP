@@ -223,6 +223,7 @@ public static class ApClient
         HotelLocks.Enabled = sd.TryGetValue("hotel_room_locks", out var hrl) && Convert.ToBoolean(hrl);
         RoboRave.Configure(sd.TryGetValue("photosensitive_mode", out var pho) && Convert.ToBoolean(pho));
         RobotNames.Configure(sd.TryGetValue("robot_names", out var rn) ? ((JArray)rn).ToObject<List<string>>() : null);
+        HotelItems.Configure(sd.TryGetValue("hotel_items", out var hi) ? ((JObject)hi).ToObject<Dictionary<string, string>>() : null);
         RainbowHunt.Sections.Clear();
         if (sd.TryGetValue("rainbow_sections", out var rs) && rs is Newtonsoft.Json.Linq.JObject rso)
             foreach (var kv in rso) RainbowHunt.Sections[kv.Key] = (string)kv.Value;

@@ -10,7 +10,7 @@ from .data import (ROOM_BY_NAME, PLAYROOM_DOORS, DOOR_ITEM_BY_KEY, CATEGORY_PIT,
                    HOTEL_HALLWAY_BALLS, hotel_clean_location, hotel_key_item,
                    LEFT_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK, BACKROOM_VENT_UNLOCK, BACKROOM_DOOR1_UNLOCK, BACKROOM_DOOR2_UNLOCK, BACKROOM_TOTAL_BALLS, AREA_LOCKS,
                    SCHOOL_CLASSROOMS, SCHOOL_TOTAL_BALLS, SCHOOL_HALLWAY_BALLS, school_clean_location, school_key_item,
-                   SPARROWS, TOTAL_BALLS, VENTS, pit_location)
+                   SPARROWS, TOTAL_BALLS, VENTS, HOTEL_ITEMS, HOTEL_ITEM_ROOMS, pit_location)
 from .tables import SCARE_TRAP, SUSANNE_TRAP, WEEPING_PUPPET_TRAP, BALLIE, RAINBOW_SCANNER, ROBO_RAVE, ROBO_RAVE_ROBOTS, rainbow_location
 from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, TRAPS, PlayroomsItem, classification, item_table,
                     skill_item)
@@ -35,6 +35,7 @@ HOTEL_CROUCH_FREE_PCT = 95
 NO_CHECK_SKILL_CATEGORIES = ("coffee", "fruit")
 CROUCH_FINDS = ("Find Television", "Find Three-Seat Couch")
 PIT_SPARROWS: Dict[str, str] = {}
+HOTEL_NUMBERS = {key: num for key, num, _ in HOTEL_ROOMS}
 CLASSROOM_SPARROWS = {"Find Sparrow 15": "Projector Classroom"}
 RAINBOW_SCANNER_ROOMS = ("Backroom", "Poolroom", "Office", "School", "Hotel")
 
@@ -141,6 +142,9 @@ class PlayroomsWorld(World):
         later = [r[1] for r in ROOMS if r[1] != "Playroom" and r[1] in self.kept_rooms]
         self.room_time_copies = {disp: min(i + 1, ROOM_TIME_MAX) for i, disp in enumerate(later)}
         self._choose_entrances()
+        self.hotel_items: Dict[str, str] = {}
+        if "Hotel" in self.kept_rooms:
+            self.hotel_items = dict(zip(HOTEL_ITEMS, self.random.sample(HOTEL_ITEM_ROOMS, len(HOTEL_ITEMS))))
         self.kept_balls = sum(r[2] for r in kept)
         self.cut_keys = {r[3] for r in ROOMS if r[3] and r[1] not in self.kept_rooms}
         goal = self.options.goal
@@ -216,8 +220,6 @@ class PlayroomsWorld(World):
         if d.kind == "pit":
             return PIT_INDEX[d.game_ref[4:]] < self.kept_pits
         if d.kind == "sparrow" and not self.options.sparrowsanity:
-            return False
-        if d.kind == "sparrow" and d.room == "Hotel" and self.hotel_locks:
             return False
         if name in PIT_SPARROWS and PIT_INDEX[PIT_SPARROWS[name]] >= self.kept_pits:
             return False
@@ -643,9 +645,10 @@ class PlayroomsWorld(World):
         if self.pool_lock and self._location_enabled("Find Telescope"):
             set_("Find Telescope", lambda st: st.has(LEFT_POOL_UNLOCK, p))
 
-        if self.hotel_locks and self._location_enabled("Find Abstract Sculpture"):
-            all_hotel_keys = [hotel_key_item(num) for _, num, _ in HOTEL_ROOMS]
-            set_("Find Abstract Sculpture", lambda st: st.has_all(all_hotel_keys, p))
+        if self.hotel_locks:
+            for item, key in self.hotel_items.items():
+                if self._location_enabled(HOTEL_ITEMS[item]):
+                    set_(HOTEL_ITEMS[item], lambda st, k=hotel_key_item(HOTEL_NUMBERS[key]): st.has(k, p))
 
         for name, gid in PIT_SPARROWS.items():
             if self._location_enabled(name):
@@ -704,8 +707,12 @@ class PlayroomsWorld(World):
         mw.completion_condition[p] = lambda s: s.has("Victory", p)
 
     def write_spoiler(self, spoiler_handle) -> None:
+        name = self.multiworld.get_player_name(self.player)
+        if self.hotel_items:
+            spoiler_handle.write(f"\n\nPlayrooms hotel rooms ({name}):\n")
+            for item, key in self.hotel_items.items():
+                spoiler_handle.write(f"    {HOTEL_ITEMS[item][5:]}: Hotel Room {HOTEL_NUMBERS[key]}\n")
         if self.entrances:
-            name = self.multiworld.get_player_name(self.player)
             spoiler_handle.write(f"\n\nPlayrooms entrances ({name}):\n")
             for door, room in self.entrances.items():
                 spoiler_handle.write(f"    The Playroom's {door} door -> {room}\n")
@@ -719,6 +726,7 @@ class PlayroomsWorld(World):
             "goal_balls": math.ceil(TOTAL_BALLS * self.options.ball_percentage.value / 100),
             "room_steps": self.room_steps,
             "kept_rooms": sorted(self.kept_rooms),
+            "hotel_items": self.hotel_items,
             "entrances": self.entrances,
             "cut_gates": sorted(gid for gid, name, _, _ in KEY_BOARD if name in self.cut_keys),
             "price_multiplier": self.price_multiplier,

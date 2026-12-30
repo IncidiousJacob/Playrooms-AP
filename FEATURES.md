@@ -38,7 +38,7 @@
 | **Hotel rooms** | 56 | *Hotel: Clean Room N*: pick up every ball in that hotel room. Needs its key. Only with *Hotel Room Locks* on. |
 | **Classrooms** | 3 | *School: Clean [Classroom]*: pick up every ball in that classroom. Needs its key. Only with *School Classroom Locks* on. |
 | **Rainbow Balls** | 7 | Pick up a room's Rainbow Ball. Only with the *rainbow_hunt* goal. The seed picks which part of each room it's in (the open part, one hotel room, one classroom, or one walled-off area). |
-| **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. With *Hotel Room Locks* on, the 4 Hotel sparrows have no checks (a toast says so when you catch one). |
+| **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. |
 | **Jumpscares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
 | **Horror cues** | 89 | The first time each smaller horror event happens (81 events plus 8 ball pit watchers). Only with *Scaresanity*. |
 
@@ -99,7 +99,8 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 - A room's 100% check needs every Ball Vent in that room (Waiting Area 1, Backroom 1, Poolroom 1, School 1, Office 1, Hotel 4).
 - Crouch is needed for Backroom checks above 80%, Hotel checks above 95%, the Television, and Hotel room 16 (which holds it).
 - With Hotel Room Locks, about a third of the Hotel's balls are in hallways and the lobby and only need Hotel Access;
-  Hotel % checks above that need keys to rooms holding enough balls. The Abstract Sculpture needs every room key.
+  Hotel % checks above that need keys to rooms holding enough balls. The Abstract Sculpture and Sparrows 1, 5, 9
+  and 20 each need the key of the hotel room they're in.
 - With School Classroom Locks, School % checks past the hallways need classroom keys, and Sparrow 15 needs the
   Projector Classroom Key.
 - Rainbow Hunt: each room's Rainbow Ball needs the key or unlock of the part of the room the seed put it in.
@@ -121,6 +122,9 @@ Each of the Hotel's 56 rooms has its own door. With *Hotel Room Locks* on, those
 arrives; a locked door rattles and shows which key it needs. The Hotel swaps its rooms every morning, and the door
 number, the lock and the room's balls all move together, so a key always opens the same room. archipelago.exe shows
 how many hotel keys you have and how many hotel rooms you've cleaned.
+
+Every seed puts the Abstract Sculpture and Sparrows 1, 5, 9 and 20 in five hotel rooms of its own, with or without the
+locks. They stay in that room when the Hotel swaps its rooms, and the spoiler log lists the room numbers.
 
 ## School Classroom Locks
 
