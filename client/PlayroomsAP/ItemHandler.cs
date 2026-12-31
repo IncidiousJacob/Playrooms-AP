@@ -66,11 +66,12 @@ public static class ItemHandler
                     if (st.Get(st.Received, kv.Key) == 0) { st.Received[kv.Key] = 1; Plugin.Logger.LogInfo("Applied Ballie"); GameBridge.Notify("Ballie is back on the computer!"); }
                     continue;
                 }
-                if (kind is not ("key" or "tool" or "skill" or "vent" or "clock")) continue;
+                if (kind is not ("key" or "tool" or "skill" or "vent" or "clock" or "advent" or "candy" or Christmas.ResetRef or Christmas.GingerbreadRef)) continue;
                 if (kv.Value <= had) continue;
                 st.Received[kv.Key] = kv.Value;
                 switch (kind)
                 {
+                    case "candy": if (!ApClient.Remote) Christmas.GiveCandy(int.Parse(arg) * (kv.Value - had)); break;
                     case "key": GameBridge.SetStatistic(arg, 1); GameBridge.RefreshDoors(); break;
                     case "tool": GameBridge.EnsurePurchase(arg, kv.Value); break;
                     case "skill": GameBridge.EnsureSkillLevel(arg, kv.Value); break;

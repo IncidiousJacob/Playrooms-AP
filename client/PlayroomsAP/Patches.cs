@@ -268,7 +268,8 @@ static class StatisticPatches
 
             return !(loc.StartsWith("vent:") || loc.StartsWith("clock:"));
         }
-        if (key.StartsWith("door_key_") || key.StartsWith("tool_")) return false;
+        if (key.StartsWith("door_key_")) return Christmas.On;
+        if (key.StartsWith("tool_")) return false;
         return true;
     }
 }
@@ -335,7 +336,7 @@ static class VentBuyPatch
 {
     static bool Prefix(BallVent __instance, ref bool __result)
     {
-        if (!FixtureCheck.TryBuy("vent:" + __instance.ventId, __instance.priceCents, "Ball Vent", __instance.IsUnlocked)) return true;
+        if (!FixtureCheck.TryBuy("vent:" + __instance.ventId, Christmas.On ? __instance.Price : __instance.priceCents, "Ball Vent", __instance.IsUnlocked)) return true;
         __result = true;
         return false;
     }
@@ -346,7 +347,7 @@ static class VentLabelPatch
 {
     static void Postfix(BallVent __instance, ref string __result)
     {
-        var l = FixtureCheck.Label("vent:" + __instance.ventId, __instance.priceCents, "Ball Vent");
+        var l = FixtureCheck.Label("vent:" + __instance.ventId, Christmas.On ? __instance.Price : __instance.priceCents, "Ball Vent");
         if (l != null) __result = l;
     }
 }
@@ -356,7 +357,7 @@ static class ClockBuyPatch
 {
     static bool Prefix(TwoPixels.Display.DayTimeClock __instance, ref bool __result)
     {
-        if (!FixtureCheck.TryBuy("clock:" + __instance.clockId, __instance.priceCents, "Day Clock", __instance.IsUnlocked)) return true;
+        if (!FixtureCheck.TryBuy("clock:" + __instance.clockId, Christmas.On ? __instance.Price : __instance.priceCents, "Day Clock", __instance.IsUnlocked)) return true;
         __result = true;
         return false;
     }
@@ -367,7 +368,7 @@ static class ClockLabelPatch
 {
     static void Postfix(TwoPixels.Display.DayTimeClock __instance, ref string __result)
     {
-        var l = FixtureCheck.Label("clock:" + __instance.clockId, __instance.priceCents, "Day Clock");
+        var l = FixtureCheck.Label("clock:" + __instance.clockId, Christmas.On ? __instance.Price : __instance.priceCents, "Day Clock");
         if (l != null) __result = l;
     }
 }
@@ -653,7 +654,36 @@ static class GameOverDismissedPatch
 
     static void Postfix()
     {
+        Retry = -1f;
+        _tries = 0;
         try { ItemHandler.OnDeathReload(); }
         catch (Exception e) { Plugin.LogOnce("Game over hook: " + e.Message); }
+    }
+
+    internal static float Retry = -1f;
+    static int _tries;
+    static EnemyService _who;
+
+    static Exception Finalizer(EnemyService __instance, Exception __exception)
+    {
+        if (__exception == null) return null;
+        if (++_tries > 8)
+        {
+            _tries = 0;
+            Plugin.Logger.LogError("Going back to the last save failed for good: " + __exception);
+            GameBridge.Notify("Your save couldn't be loaded. Go to the menu and open it again.");
+            return null;
+        }
+        Plugin.Logger.LogWarning($"Going back to the last save failed, trying again ({_tries}): {__exception.Message.Split('\n')[0]}");
+        _who = __instance;
+        Retry = UnityEngine.Time.unscaledTime + 0.5f;
+        return null;
+    }
+
+    internal static void Tick()
+    {
+        if (Retry < 0f || UnityEngine.Time.unscaledTime < Retry) return;
+        Retry = -1f;
+        if (_who != null) _who.OnGameOverDismissed();
     }
 }

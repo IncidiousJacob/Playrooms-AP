@@ -1,0 +1,284 @@
+# Q. What is this file?
+# A. This file contains options which allow you to configure your multiworld experience while allowing
+#    others to play how they want as well.
+#
+# Q. How do I use it?
+# A. The options in this file are weighted. This means the higher number you assign to a value, the
+#    more chances you have for that option to be chosen. For example, an option like this:
+#
+#    map_shuffle:
+#      on: 5
+#      off: 15
+#
+#    Means you have 5 chances for map shuffle to occur, and 15 chances for map shuffle to be turned
+#    off.
+#
+# Q. I've never seen a file like this before. What characters am I allowed to use?
+# A. This is a .yaml file. You are allowed to use most characters.
+#    To test if your yaml is valid or not, you can use this website:
+#        http://www.yamllint.com/
+#    You can also verify that your Archipelago options are valid at this site:
+#        https://archipelago.gg/check
+
+# Your name in-game, limited to 16 characters.
+#     {player} will be replaced with the player's slot number.
+#     {PLAYER} will be replaced with the player's slot number, if that slot number is greater than 1.
+#     {number} will be replaced with the counter value of the name.
+#     {NUMBER} will be replaced with the counter value of the name, if the counter value is greater than 1.
+name: Player{number}
+
+# Used to describe your yaml. Useful if you have multiple files.
+description: Default Playrooms Christmas Template
+
+game: Playrooms Christmas
+requires:
+  version: 0.6.4 # Version of Archipelago required for this yaml to work as expected.
+  game:
+    Playrooms Christmas: 0.1.0 # Version of the world required for this yaml to work as expected.
+
+Playrooms Christmas:
+  ################
+  # Game Options #
+  ################
+  progression_balancing:
+    # A system that can move progression earlier, to try and prevent the player from getting stuck and bored early.
+    # 
+    # A lower setting means more getting stuck. A higher setting means less getting stuck.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 99
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-99: 0 # random value between 0 and 99
+    disabled: 0 # equivalent to 0
+    normal: 50 # equivalent to 50
+    extreme: 0 # equivalent to 99
+
+  accessibility:
+    # Set rules for reachability of your items/locations.
+    # 
+    # **Full:** ensure everything can be reached and acquired.
+    # 
+    # **Minimal:** ensure what is needed to reach your goal can be acquired.
+    full: 50
+    minimal: 0
+
+  ########
+  # Goal #
+  ########
+  goal_reset:
+    # Which reset the goal is in. 0 is the mall before its first reset, 8 is the whole mall.
+    # The balls there are at each reset: 5,000 / 12,500 / 22,500 / 40,000 / 80,000 / 175,000 / 300,000 / 500,000 /
+    # 1,000,000. Sections, advent doors and everything else that opens later leave the seed.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 1
+    # Maximum value is 8
+    5: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-1-8: 0 # random value between 1 and 8
+
+  goal_percent:
+    # How much of the open mall has to be cleaned after the Goal Reset to finish.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 10
+    # Maximum value is 100
+    80: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-10-100: 0 # random value between 10 and 100
+
+  santas_house:
+    # The seed ends in Santa's house: cleaning Goal Percent of the mall after reset 8 opens advent door 24, and walking
+    # into the house behind it finishes the game. Only works with Goal Reset 8; with a lower one this is turned off.
+    'false': 50
+    'true': 0
+
+  #######################
+  # Locations and Logic #
+  #######################
+  clean_percent_step:
+    # Every reset sends a check for each X% of the open mall you clean. The balls come back with each reset, so
+    # every reset has its own checks. Checks above 80% can be missed by resetting, so they only hold filler and traps.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 1
+    # Maximum value is 50
+    10: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-1-50: 0 # random value between 1 and 50
+
+  logic_difficulty:
+    # easy: Sprint is expected from reset 2 on, and 1 / 2 / 3 Longer Days from reset 2 / 4 / 6 on. Cleaning a big mall
+    # expects tools. Reset 3 on: Push Broom or Hand Vacuum. Reset 4 on: additionally a Ball
+    # Vacuum and 2 levels of Big Pockets. Reset 5 on: additionally a Robot Vacuum and a Charging Station.
+    # hard: none of this is ever expected.
+    easy: 50
+    hard: 0
+
+  price_scale:
+    # Percentage of the normal cash prices for skills, tools, ball vents and day clocks. Lowered automatically if a mall
+    # can't pay for everything it sells. Candy has its own option.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 25
+    # Maximum value is 200
+    50: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-25-200: 0 # random value between 25 and 200
+
+  candy_price_scale:
+    # Percentage of the candy shop's normal prices. At 100 everything together costs 10,965 candy.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 25
+    # Maximum value is 200
+    100: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-25-200: 0 # random value between 25 and 200
+
+  #########
+  # Items #
+  #########
+  skill_progression:
+    # vanilla: each skill level is as strong as in the normal event.
+    # boosted: every level adds all earlier levels' bonuses again.
+    vanilla: 50
+    boosted: 0
+
+  buff_duration:
+    # How many seconds Coffee Break and Fruit Snack last.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 10
+    # Maximum value is 1800
+    180: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-10-1800: 0 # random value between 10 and 1800
+
+  free_candy_weight:
+    # Relative weight of Free Candy filler (200 candy).
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    40: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  cash_weight:
+    # Relative weight of Cash Bundle filler.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    40: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  bonus_balls_weight:
+    # Relative weight of Bonus Balls filler (fills 10% of the empty space in your carried balls).
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    30: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  buff_weight:
+    # Relative weight of Coffee Break / Fruit Snack buff filler.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    30: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  trap_percentage:
+    # Percentage of filler items that are replaced by traps: Lights Out, Butterfingers and Elf. In cozy mode the elf can
+    # only scare you.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    10: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  ########
+  # Game #
+  ########
+  game_mode:
+    # cozy: no elves. normal: getting caught by an elf sends you back to your last save. Hardcore is not allowed.
+    cozy: 0
+    normal: 50
+
+  death_link:
+    # When you die, everyone who enabled death link dies. Of course, the reverse is true too.
+    'false': 50
+    'true': 0
+
+  ###########################
+  # Item & Location Options #
+  ###########################
+  local_items:
+    # Forces these items to be in their native world.
+    []
+
+  non_local_items:
+    # Forces these items to be outside their native world.
+    []
+
+  start_inventory:
+    # Start with the specified amount of these items. Example: {Bomb: 1, Arrow: 3}
+    {}
+
+  start_hints:
+    # Start with these item's locations prefilled into the ``!hint`` command.
+    []
+
+  start_location_hints:
+    # Start with these locations and their item prefilled into the ``!hint`` command.
+    []
+
+  exclude_locations:
+    # Prevent these locations from having an important item.
+    []
+
+  priority_locations:
+    # Prevent these locations from having an unimportant item.
+    []
+
+  item_links:
+    # Share part of your item pool with other players.
+    []
+
+  plando_items:
+    # Generic items plando.
+    []

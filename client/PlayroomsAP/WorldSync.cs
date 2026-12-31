@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Newtonsoft.Json;
+using TwoPixels.BackroomCleaner;
 using TwoPixels.Ball;
 using TwoPixels.Room;
 using TwoPixels.Services.Skill;
@@ -12,7 +13,7 @@ namespace PlayroomsAP;
 
 public static class WorldSync
 {
-    public const byte MsgBalls = 20, MsgRestore = 21, MsgPit = 22, MsgCash = 23, MsgTotals = 24, MsgDay = 25;
+    public const byte MsgBalls = 20, MsgRestore = 21, MsgPit = 22, MsgCash = 23, MsgTotals = 24, MsgDay = 25, MsgMall = 26, MsgMask = 27, MsgNight = 28;
     const int PicksPerFrame = 400, PitBallsPerFrame = 25;
 
     class Totals
@@ -33,6 +34,7 @@ public static class WorldSync
     static readonly Dictionary<string, int> _roomSeen = new(), _pitSeen = new(), _pitLate = new(), _pitQueue = new(), _pitAhead = new();
     static readonly Queue<(string room, int index)> _pickQueue = new();
     static readonly Dictionary<string, (int diff, int times)> _drift = new();
+    static readonly Dictionary<string, (int diff, int asked)> _settled = new();
     static readonly Dictionary<string, float> _fullAt = new();
     static int _cashSeen, _sentPicks, _gotPicks;
     static float _nextSmall, _nextRooms, _nextTotals, _pausedUntil;
@@ -84,7 +86,7 @@ public static class WorldSync
         if (_on) Plugin.Logger.LogInfo($"World sync: stopped, {_sentPicks} balls sent, {_gotPicks} received");
         _picks = _on = _flush = _held = false;
         _out.Clear(); _waiting.Clear(); _picked.Clear(); _pickQueue.Clear(); _pitQueue.Clear(); _pitLate.Clear(); _pitAhead.Clear();
-        _drift.Clear(); _fullAt.Clear(); _rooms.Clear(); _pits.Clear();
+        _drift.Clear(); _fullAt.Clear(); _scans.Clear(); _settled.Clear(); _rooms.Clear(); _pits.Clear();
         _sentPicks = _gotPicks = 0;
         _pausedUntil = 0f;
     }
@@ -96,7 +98,7 @@ public static class WorldSync
         _held = true;
         EquipmentSync.OnReload();
         _out.Clear(); _waiting.Clear(); _picked.Clear(); _pickQueue.Clear(); _pitQueue.Clear(); _pitLate.Clear(); _pitAhead.Clear();
-        _drift.Clear(); _fullAt.Clear();
+        _drift.Clear(); _fullAt.Clear(); _scans.Clear(); _settled.Clear();
         _dayTarget = -1;
     }
 
@@ -120,6 +122,22 @@ public static class WorldSync
         _cashSeen = GameBridge.Cash();
         _daySeen = Day;
         _dayTarget = -1;
+        _nightSeen = IsNight;
+        _announce = _afterReset = _openingSeen = false;
+        _apart = 0;
+        _stageSeen = Christmas.Stage;
+        Christmas.Baseline();
+    }
+
+    static void WatchMall()
+    {
+        var s = Christmas.Changes();
+        if (s == null) return;
+        if (s.Stage >= 0) _scans.Clear();
+        SendPicks();
+        var w = new Multiplayer.Writer(MsgMall);
+        w.Str(JsonConvert.SerializeObject(s));
+        _out.Add(w.Bytes());
     }
 
     static void FindFixtures()
@@ -182,15 +200,84 @@ public static class WorldSync
     static void SendWholeRoom(string id, bool answer)
     {
         float now = Time.unscaledTime;
+        if (_scans.Exists(s => s.Room == id && s.Bits == null)) return;
         if (_fullAt.TryGetValue(id, out var next) && now < next) return;
-        _fullAt[id] = now + 10f;
         var room = Room(id);
-        if (room == null) return;
-        var spots = new List<int>();
-        foreach (var s in room._ballSpots) if (s != null && s.IsCollected) spots.Add(s.SpotIndex);
-        Plugin.Logger.LogInfo($"World sync: sending all {spots.Count} collected balls of {id}");
-        for (int at = 0; at < spots.Count || at == 0; at += 8000)
-            _out.Add(Picks(id, spots.GetRange(at, Math.Min(8000, spots.Count - at)), answer && at + 8000 >= spots.Count));
+        if (room == null || room._ballSpots == null) return;
+        _fullAt[id] = now + (room._ballSpots.Length > 50000 ? 60f : 10f);
+        _scans.Add(new Scan { Room = id, Answer = answer });
+    }
+
+    class Scan
+    {
+        public string Room;
+        public bool Answer;
+        public int At, Base, Found;
+        public byte[] Bits, Out;
+        public int OutBase = -1;
+    }
+
+    const int ScanPerFrame = 12000, MaskBalls = 160000;
+    static readonly List<Scan> _scans = new();
+
+    static void RunScans()
+    {
+        if (_scans.Count == 0) return;
+        var s = _scans[0];
+        var room = Room(s.Room);
+        var spots = room != null ? room._ballSpots : null;
+        if (spots == null) { _scans.RemoveAt(0); return; }
+        if (s.Bits != null)
+        {
+            int end = Math.Min(s.Bits.Length * 8, s.At + ScanPerFrame);
+            for (; s.At < end; s.At++)
+            {
+                if ((s.Bits[s.At >> 3] & (1 << (s.At & 7))) == 0) continue;
+                int slot = room.SpotSlot(s.Base + s.At);
+                if (slot < 0 || slot >= spots.Length) continue;
+                var spot = spots[slot];
+                if (spot == null || spot.IsCollected) continue;
+                _pickQueue.Enqueue((s.Room, s.Base + s.At));
+                s.Found++;
+            }
+            if (s.At < s.Bits.Length * 8) return;
+            if (s.Found > 0) Plugin.Logger.LogInfo($"World sync: {s.Found} balls of {s.Room} were missing here");
+        }
+        else
+        {
+            int end = Math.Min(spots.Length, s.At + ScanPerFrame);
+            for (; s.At < end; s.At++)
+            {
+                var spot = spots[s.At];
+                if (spot == null || !spot.IsCollected) continue;
+                int index = spot.SpotIndex, start = index / MaskBalls * MaskBalls;
+                if (s.OutBase != start)
+                {
+                    SendMask(s, false);
+                    s.OutBase = start;
+                    s.Out = new byte[MaskBalls / 8];
+                }
+                s.Out[(index - start) >> 3] |= (byte)(1 << ((index - start) & 7));
+                s.Found++;
+            }
+            if (s.At < spots.Length) return;
+            Plugin.Logger.LogInfo($"World sync: sent all {s.Found} collected balls of {s.Room}");
+            SendMask(s, true);
+        }
+        _scans.RemoveAt(0);
+    }
+
+    static void SendMask(Scan s, bool last)
+    {
+        if (s.Out == null && !(last && s.Answer)) return;
+        var w = new Multiplayer.Writer(MsgMask);
+        w.Str(s.Room);
+        w.Byte(last && s.Answer ? (byte)1 : (byte)0);
+        w.Int(Christmas.Stage);
+        w.Int(Math.Max(0, s.OutBase));
+        w.Blob(Multiplayer.Zip(s.Out ?? Array.Empty<byte>()));
+        _out.Add(w.Bytes());
+        s.Out = null;
     }
 
     public static void Tick(bool host)
@@ -212,8 +299,9 @@ public static class WorldSync
                 _waiting.Clear();
                 foreach (var m in held) Apply(m);
             }
+            RunScans();
             ApplyQueues();
-            if (now >= _nextSmall) { _nextSmall = now + 0.2f; WatchPitsAndCash(); WatchDay(); }
+            if (now >= _nextSmall) { _nextSmall = now + 0.2f; WatchPitsAndCash(); WatchDay(); WatchMall(); }
             if (now >= _nextRooms)
             {
                 _nextRooms = now + 2f;
@@ -234,34 +322,102 @@ public static class WorldSync
         _out.Clear();
     }
 
-    static int _daySeen = -1, _dayTarget = -1, _dayTries;
+    static int _daySeen = -1, _dayTarget = -1, _dayTries, _stageSeen, _apart;
+    static bool _nightSeen, _openingSeen, _announce, _afterReset;
     static float _nextDayTry;
     static Vector3 _wakeAt;
 
     static int Day { get { try { return GameBridge.DayTime != null ? GameBridge.DayTime.CurrentDay : -1; } catch { return -1; } } }
 
+    static bool IsNight { get { var d = GameBridge.DayTime; return d != null && (int)d._phase is 1 or 2; } }
+
     static void WatchDay()
     {
         int day = Day;
         if (day < 0) return;
+        int stage = Christmas.Stage;
+        if (stage > _stageSeen) _afterReset = true;
+        _stageSeen = stage;
         if (_dayTarget >= 0) { FollowDay(day); return; }
+        if (_afterReset && !SeasonalResetSequence.IsRunning)
+        {
+            _afterReset = false;
+            if (IsNight && day == _daySeen) { NewDay(day + 1, "the Mall was reset at night"); return; }
+        }
+        bool night = IsNight;
+        if (night && !_nightSeen && day == _daySeen)
+        {
+            SendPart(day, true);
+            Plugin.Logger.LogInfo($"World sync: night on day {day} here, taking the others along");
+        }
+
+        if (!night && _openingSeen && day == _daySeen)
+        {
+            SendPart(day, false);
+            Plugin.Logger.LogInfo("World sync: the opening night is over here, taking the others along");
+        }
+        _nightSeen = night;
+        _openingSeen = night && GameBridge.DayTime.IsOpeningNight;
         if (day > _daySeen && _daySeen >= 0)
         {
-            var body = Multiplayer.Body();
-            var pos = body != null ? body.position : Vector3.zero;
-            var w = new Multiplayer.Writer(MsgDay);
-            w.Int(day);
-            w.Float(pos.x); w.Float(pos.y); w.Float(pos.z);
-            w.Str(Multiplayer.MyName);
-            _out.Add(w.Bytes());
+            SendDay(day);
             Plugin.Logger.LogInfo($"World sync: day {_daySeen} -> {day} here, taking the others along");
         }
         _daySeen = day;
     }
 
+    static void SendPart(int day, bool night)
+    {
+        var w = new Multiplayer.Writer(MsgNight);
+        w.Int(day);
+        w.Int(night ? 1 : 0);
+        _out.Add(w.Bytes());
+    }
+
+    static void SendDay(int day, bool takeAlong = true)
+    {
+        var body = takeAlong ? Multiplayer.Body() : null;
+        var pos = body != null ? body.position : Vector3.zero;
+        var w = new Multiplayer.Writer(MsgDay);
+        w.Int(day);
+        w.Float(pos.x); w.Float(pos.y); w.Float(pos.z);
+        w.Str(Multiplayer.MyName);
+        _out.Add(w.Bytes());
+    }
+
+    static void NewDay(int day, string why)
+    {
+        Plugin.Logger.LogInfo($"World sync: starting day {day} for everyone, as {why}");
+        _dayTarget = day;
+        _dayTries = 0;
+        _nextDayTry = 0f;
+        _wakeAt = Vector3.zero;
+        _announce = true;
+    }
+
+    static void StartNight(int day, string why)
+    {
+        var d = GameBridge.DayTime;
+        if (d == null || day != Day || _dayTarget >= 0 || (int)d._phase != 0) return;
+        Plugin.Logger.LogInfo($"World sync: night on day {day}, as {why}");
+        d._timer = Math.Max(d._timer, d._currentDayDuration);
+    }
+
+    static void StartMorning(int day, string why)
+    {
+        var d = GameBridge.DayTime;
+        if (d == null || day != Day || _dayTarget >= 0 || !IsNight) return;
+        Plugin.Logger.LogInfo($"World sync: daytime on day {day}, as {why}");
+        if (d.IsOpeningNight) d.WakeUp();
+        else d.EnterPhase(TwoPixels.DayTime.DayTimeService.CyclePhase.ToDay, new Il2CppSystem.Nullable<TwoPixels.DayTime.DayTimeType>(TwoPixels.DayTime.DayTimeType.Day));
+        _nightSeen = IsNight;
+        _openingSeen = false;
+    }
+
     static void StartDay(int day, Vector3 at, string who)
     {
         if (Day >= day) return;
+        _announce = false;
         _dayTarget = day;
         _dayTries = 0;
         _nextDayTry = 0f;
@@ -277,6 +433,9 @@ public static class WorldSync
             Plugin.Logger.LogInfo($"World sync: followed to day {day}");
             _daySeen = day;
             _dayTarget = -1;
+            _nightSeen = IsNight;
+            if (_announce) SendDay(day, false);
+            _announce = false;
             return;
         }
         if (d == null || Time.unscaledTime < _nextDayTry) return;
@@ -286,6 +445,7 @@ public static class WorldSync
             Plugin.Logger.LogWarning($"World sync: couldn't start day {_dayTarget}, still on day {day}");
             _daySeen = day;
             _dayTarget = -1;
+            _announce = false;
             return;
         }
         var body = Multiplayer.Body();
@@ -306,6 +466,15 @@ public static class WorldSync
     static void FollowClock(Totals host)
     {
         var d = GameBridge.DayTime;
+
+        bool night = host.Phase is 1 or 2;
+        if (d == null || host.Day != Day || _dayTarget >= 0 || night == IsNight) _apart = 0;
+        else if (++_apart >= 2)
+        {
+            _apart = 0;
+            if (night) StartNight(host.Day, "it is night at the host");
+            else if (!d.IsPrologue) StartMorning(host.Day, "it is day at the host");
+        }
         if (d == null || host.Day != Day || host.Phase != (int)d._phase || Math.Abs(host.Timer - d._timer) < 2f) return;
         Plugin.LogOnce($"World sync: clock {d._timer:0.0} set to the host's {host.Timer:0.0}");
         d._currentDayDuration = host.DayLength;
@@ -362,7 +531,7 @@ public static class WorldSync
 
     public static byte[] ForOthers(byte[] data)
     {
-        if (data[0] != MsgBalls || data.Length < 5) return data;
+        if (data[0] is not (MsgBalls or MsgMask) || data.Length < 5) return data;
         int at = 5 + BitConverter.ToInt32(data, 1);
         if (at < 5 || at >= data.Length || data[at] == 0) return data;
         var copy = (byte[])data.Clone();
@@ -381,6 +550,21 @@ public static class WorldSync
                 int n = r.Int();
                 for (int i = 0; i < n; i++) _pickQueue.Enqueue((room, r.Int()));
                 if (answer) SendWholeRoom(room, false);
+                break;
+            case MsgMask:
+                string masked = r.Str();
+                bool reply = r.Byte() == 1;
+                int stage = r.Int(), from = r.Int();
+                if (stage != Christmas.Stage) break;
+                var bits = Multiplayer.Unzip(r.Blob());
+                if (bits.Length > 0) _scans.Add(new Scan { Room = masked, Base = from, Bits = bits });
+                if (reply) SendWholeRoom(masked, false);
+                break;
+            case MsgMall:
+                _scans.Clear();
+                while (_pickQueue.Count > 0) ApplyPick();
+                Christmas.Follow(JsonConvert.DeserializeObject<Christmas.Shared>(r.Str()));
+                foreach (var kv in _rooms) if (kv.Value != null) _roomSeen[kv.Key] = kv.Value.CollectedBallCount;
                 break;
             case MsgRestore:
                 while (_pickQueue.Count > 0) ApplyPick();
@@ -413,6 +597,11 @@ public static class WorldSync
             case MsgDay:
                 StartDay(r.Int(), new Vector3(r.Float(), r.Float(), r.Float()), r.Str());
                 break;
+            case MsgNight:
+                int partDay = r.Int();
+                if (r.Int() != 0) StartNight(partDay, "it became night for another player");
+                else StartMorning(partDay, "another player's opening night is over");
+                break;
             case MsgTotals:
                 Compare(JsonConvert.DeserializeObject<Totals>(r.Str()));
                 break;
@@ -426,6 +615,14 @@ public static class WorldSync
         int budget = PitBallsPerFrame;
         foreach (var id in _pitQueue.Keys.ToArray())
         {
+            if (_pitQueue[id] > 200 && _pits.TryGetValue(id, out var shaft) && shaft != null && shaft.IsEndless)
+            {
+                WatchPitsAndCash();
+                int rest = _pitQueue[id] - 100;
+                shaft.BallAmount += rest;
+                _pitSeen[id] = shaft.BallAmount;
+                _pitQueue[id] = 100;
+            }
             int n = Math.Min(budget, _pitQueue[id]);
             if (n <= 0) continue;
             budget -= n;
@@ -514,11 +711,17 @@ public static class WorldSync
     static void Compare(Totals host)
     {
         FollowClock(host);
-        if (_pickQueue.Count > 0 || _pitQueue.Count > 0) return;
+        if (_pickQueue.Count > 0 || _pitQueue.Count > 0 || _scans.Count > 0) return;
         foreach (var kv in host.Rooms)
         {
             var room = Room(kv.Key);
-            if (room == null || !Persists("room " + kv.Key, kv.Value - room.CollectedBallCount)) continue;
+            if (room == null) continue;
+            int off = kv.Value - room.CollectedBallCount;
+
+            if (_settled.TryGetValue(kv.Key, out var done) && done.diff == off && done.asked >= 2) continue;
+            if (!Persists("room " + kv.Key, off)) continue;
+            _settled[kv.Key] = (off, done.diff == off ? done.asked + 1 : 1);
+            if (_settled[kv.Key].asked == 2) Plugin.Logger.LogInfo($"World sync: leaving {kv.Key} at a difference of {off}");
             Plugin.Logger.LogWarning($"World sync: {kv.Key} has {room.CollectedBallCount} balls collected here, {kv.Value} at the host; comparing");
             SendWholeRoom(kv.Key, true);
         }
@@ -532,10 +735,10 @@ public static class WorldSync
             if (diff > 0) _pitQueue[kv.Key] = diff;
             else _pitAhead[kv.Key] = -diff;
         }
-        int off = host.Cash - GameBridge.Cash();
-        if (!Persists("cash", off)) return;
+        int cash = host.Cash - GameBridge.Cash();
+        if (!Persists("cash", cash)) return;
         Plugin.Logger.LogWarning($"World sync: cash is {GameBridge.Cash()} here, {host.Cash} at the host; using the host's");
-        AddCash(off);
+        AddCash(cash);
     }
 }
 

@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.5.1";
+    public const string Version = "0.5.2";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -51,6 +51,7 @@ public class Plugin : BasePlugin
             if (cls != System.IntPtr.Zero) Il2CppInterop.Runtime.IL2CPP.il2cpp_runtime_class_init(cls);
         }
         PatchClass(typeof(MenuPatches));
+        PatchClass(typeof(Christmas.StartPatch));
     }
 
     internal static void PatchClass(System.Type t)
@@ -184,6 +185,7 @@ public static class ApDriver
             Performance.Reset();
             SusanneTrap.Reset();
             PuppetTrap.Reset();
+            ElfTrap.Reset();
             DoorPortals.Loaded();
             GameBridge.ReapplySkillTemplates();
             if (ApClient.Connected) { ItemHandler.ResyncAfterLoad(); ItemHandler.ApplyPending(); }
@@ -205,12 +207,18 @@ public static class ApDriver
         try { SusanneTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Susanne Trap: " + e.Message); }
         try { Scares.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Scare Trap: " + e.Message); }
         try { PuppetTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Weeping Puppet Trap: " + e.Message); }
+        try { GameOverDismissedPatch.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Going back to the save: " + e.Message); }
+        try { ElfTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Elf Trap: " + e.Message); }
         try { Performance.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Performance: " + e.Message); }
         try { ApSaves.Guard(); } catch (System.Exception e) { Plugin.LogOnce("Save guard: " + e.Message); }
-        if (ApSaves.AtMenu) return;
+        if (ApSaves.AtMenu)
+        {
+            try { Christmas.AtMenu(); } catch (System.Exception e) { Plugin.LogOnce("Christmas, menu: " + e.Message); }
+            return;
+        }
         if (!ApClient.Connected)
         {
-            if (ApClient.UserDisconnected || !ApSaves.OnApSlot || ApSaves.ActiveSlot == ApSaves.GuestSlot) return;
+            if (ApClient.UserDisconnected || !ApSaves.OnApSlot || ApSaves.IsGuestSlot(ApSaves.ActiveSlot)) return;
             if (string.IsNullOrWhiteSpace(Plugin.Slot.Value))
             {
                 if (!_announced) { GameBridge.Notify("Archipelago: press F8 to open the connection window."); _announced = true; }
@@ -226,7 +234,7 @@ public static class ApDriver
         try { Ballie.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ballie: " + e.Message); }
         try { Equipment.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Equipment: " + e.Message); }
         try { RainbowHunt.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ball Hunt: " + e.Message); }
-        try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
+        if (!Christmas.On) try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
         try { HotelLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Hotel locks: " + e.Message); }
         try { CozyDeathPatches.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Cozy DeathLink: " + e.Message); }
         try { Lexi.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Lexi: " + e.Message); }

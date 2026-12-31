@@ -24,7 +24,7 @@ public static class Multiplayer
 
     public const int MaxPlayers = 4;
 
-    const string Protocol = Plugin.Version + " build 6";
+    const string Protocol = Plugin.Version + " build 9";
 
     class Guest
     {
@@ -67,6 +67,7 @@ public static class Multiplayer
         public int Mode;
         public List<ApClient.ApItem> Items;
         public List<long> Checked;
+        public Christmas.Shared Mall;
     }
 
     class ApUpdate { public List<ApClient.ApItem> Items; public List<long> Checked; }
@@ -394,6 +395,7 @@ public static class Multiplayer
             Seed = ApClient.Seed, SlotName = ApClient.SlotName, SlotData = ApClient.SlotDataJson,
             State = JsonConvert.SerializeObject(SaveState.Current), Mode = (int)TwoPixels.BackroomCleaner.GameMode.Current,
             Items = ApClient.ReceivedItems, Checked = ApClient.CheckedIds,
+            Mall = Christmas.Now(),
         };
         var head = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(world));
         var all = new byte[4 + head.Length + save.Length];
@@ -616,6 +618,7 @@ public static class Multiplayer
             Array.Copy(all, 4 + n, save, 0, save.Length);
             Plugin.Logger.LogInfo($"Multiplayer: got the world: save {save.Length} bytes, {world.Items.Count} items, {world.Checked.Count} checks done");
             ApClient.BeginRemote(world.Seed, world.SlotName, world.SlotData, world.State, world.Items, world.Checked);
+            Christmas.Join(world.Mall);
             Status = $"Loading {PeerName}'s world...";
             ApSaves.PlayGuest(save, world.Mode);
         }
@@ -1064,14 +1067,14 @@ public static class Multiplayer
         catch (Exception e) { Plugin.LogOnce("Multiplayer send: " + e.Message); }
     }
 
-    static byte[] Zip(byte[] data)
+    internal static byte[] Zip(byte[] data)
     {
         using var ms = new MemoryStream();
         using (var z = new GZipStream(ms, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(data, 0, data.Length);
         return ms.ToArray();
     }
 
-    static byte[] Unzip(byte[] data)
+    internal static byte[] Unzip(byte[] data)
     {
         using var z = new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
         using var o = new MemoryStream();

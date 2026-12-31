@@ -475,6 +475,7 @@ public static class DoorPortals
         }
         return b;
     }
+
 }
 
 [HarmonyLib.HarmonyPatch(typeof(TwoPixels.Room.RoomService), nameof(TwoPixels.Room.RoomService.IsAnyDoorOpenInto))]

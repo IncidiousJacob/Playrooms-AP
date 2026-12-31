@@ -157,8 +157,16 @@ public static class ApClient
         try
         {
             Session = ArchipelagoSessionFactory.CreateSession(host);
-            var result = Session.TryConnectAndLogin("Playrooms", slot, ItemsHandlingFlags.AllItems,
+            LoginResult Login(string game) => Session.TryConnectAndLogin(game, slot, ItemsHandlingFlags.AllItems,
                 new Version(0, 6, 4), password: string.IsNullOrEmpty(password) ? null : password);
+            string first = Christmas.On ? Christmas.Game : "Playrooms", second = Christmas.On ? "Playrooms" : Christmas.Game;
+            var result = Login(first);
+            if (result is LoginFailure wrong && wrong.ErrorCodes.Contains(ConnectionRefusedError.InvalidGame))
+            {
+                try { Session.Socket.DisconnectAsync(); } catch { }
+                Session = ArchipelagoSessionFactory.CreateSession(host);
+                result = Login(second);
+            }
             if (result is LoginFailure fail)
             {
                 Status = "Failed: " + string.Join(", ", fail.Errors);
@@ -200,10 +208,12 @@ public static class ApClient
         Locations = ((JObject)sd["locations"]).ToObject<Dictionary<string, long>>();
         Items = ((JObject)sd["items"]).ToObject<Dictionary<string, string>>()
             .ToDictionary(kv => long.Parse(kv.Key), kv => kv.Value);
-        RoomSteps = ((JArray)sd["room_steps"]).ToObject<List<int>>();
-        Goal = Convert.ToInt32(sd["goal"]);
-        PitsRequired = Convert.ToInt32(sd["pits_required"]);
-        GoalBalls = Convert.ToInt32(sd["goal_balls"]);
+        bool christmas = sd.ContainsKey("goal_reset");
+        Christmas.Configure(christmas, sd);
+        RoomSteps = christmas ? new List<int>() : ((JArray)sd["room_steps"]).ToObject<List<int>>();
+        Goal = christmas ? -1 : Convert.ToInt32(sd["goal"]);
+        PitsRequired = christmas ? 0 : Convert.ToInt32(sd["pits_required"]);
+        GoalBalls = christmas ? 0 : Convert.ToInt32(sd["goal_balls"]);
         GameMode = Convert.ToInt32(sd["game_mode"]);
         PriceScale = sd.TryGetValue("price_multiplier", out var pm) ? Convert.ToDouble(pm) : Convert.ToInt32(sd["price_scale"]) / 100.0;
         Palette = sd.TryGetValue("ball_palette", out var bp) ? ((JArray)bp).ToObject<List<string>>() : new List<string>();

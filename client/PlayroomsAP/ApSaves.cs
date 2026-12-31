@@ -41,8 +41,10 @@ public static class ApSaves
         catch (Exception e) { Plugin.Logger.LogWarning("saves.json: " + e.Message); }
     }
 
-    public const int GuestSlot = 19999;
-    static readonly Entry GuestEntry = new() { Slot = GuestSlot };
+    const int NormalGuestSlot = 19999;
+    public static int GuestSlot => Christmas.On ? Christmas.GuestSlot : NormalGuestSlot;
+    public static bool IsGuestSlot(int slot) => slot is NormalGuestSlot or Christmas.GuestSlot;
+    static readonly Entry GuestEntry = new() { Slot = NormalGuestSlot };
 
     public static string Key => ApClient.Connected && !ApClient.Remote ? $"{ApClient.Seed}_{ApClient.SlotName}" : null;
     public static Entry Current => ApClient.Remote ? GuestEntry : Key != null && D.Saves.TryGetValue(Key, out var e) ? e : null;
@@ -88,7 +90,7 @@ public static class ApSaves
     {
         if (AtMenu) return;
         int active = ActiveSlot;
-        if (active < 0 || active == GuestSlot) return;
+        if (active < 0 || IsGuestSlot(active)) return;
         if (D.Last != (active >= FirstSlot ? active : -1)) { D.Last = active >= FirstSlot ? active : -1; Save(); }
         if (!ApClient.Connected) return;
         if (active < FirstSlot)
@@ -159,12 +161,14 @@ public static class ApSaves
         string to = PathOf(GuestSlot);
         try { File.Delete(to + ".bac"); } catch { }
         File.WriteAllBytes(to, save);
+        GuestEntry.Slot = GuestSlot;
         GuestEntry.Mode = mode;
+        if (Christmas.On) Christmas.DeleteGuestProfile();
         Plugin.Logger.LogInfo($"Multiplayer: wrote the host's save ({save.Length} bytes) to slot {GuestSlot}");
         Start(GuestSlot, false, mode);
     }
 
-    public static bool InGuestWorld => !AtMenu && ActiveSlot == GuestSlot;
+    public static bool InGuestWorld => !AtMenu && IsGuestSlot(ActiveSlot);
 
     public static void LeaveGuestWorld()
     {
@@ -177,9 +181,15 @@ public static class ApSaves
     {
         try
         {
-            string p = PathOf(GuestSlot);
-            bool had = File.Exists(p);
-            foreach (var f in new[] { p, p + ".bac" }) if (File.Exists(f)) File.Delete(f);
+            bool had = false;
+            foreach (int slot in new[] { NormalGuestSlot, Christmas.GuestSlot })
+            {
+                string p = PathOf(slot);
+                if (!File.Exists(p)) continue;
+                had = true;
+                foreach (var f in new[] { p, p + ".bac" }) if (File.Exists(f)) File.Delete(f);
+                if (slot == Christmas.GuestSlot) Christmas.DeleteGuestProfile();
+            }
             if (had) Plugin.Logger.LogInfo("Multiplayer: removed the borrowed copy of the host's save");
         }
         catch (Exception e) { Plugin.LogOnce("Guest save cleanup: " + e.Message); }
@@ -187,7 +197,7 @@ public static class ApSaves
 
     static int NewSlot()
     {
-        int s = FirstSlot;
+        int s = Christmas.On ? Christmas.FirstSlot : FirstSlot;
         var used = new HashSet<int>(D.Saves.Values.Select(v => v.Slot));
         while (used.Contains(s) || Exists(s)) s++;
         return s;
@@ -302,7 +312,7 @@ public static class ApSaves
     public static int SavedMode(int slot)
     {
         if (slot < FirstSlot) return -1;
-        if (slot == GuestSlot) return GuestEntry.Mode;
+        if (IsGuestSlot(slot)) return GuestEntry.Mode;
         var key = OwnerOf(slot);
         return key != null ? D.Saves[key].Mode : -1;
     }

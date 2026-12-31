@@ -1,0 +1,247 @@
+from typing import Any, Callable, Dict, List
+
+from BaseClasses import CollectionState, Item, ItemClassification as IC, Location, LocationProgressType, Region, Tutorial
+from Options import OptionError
+from worlds.AutoWorld import WebWorld, World
+
+from .data import ADVENT_DOORS, CLOCKS, DECOR, GINGERBREAD, HIDDEN_DECOR, LEXI_DOOR, SHOP, SKILLS, VENTS
+from .options import ChristmasOptions, option_groups
+from .tables import (BALLS, GAME, GIFT_GINGERBREAD, GINGERBREAD_ITEM, ITEM_GROUPS, ITEM_NAME_TO_ID, LOCATION_GROUPS,
+                     LOCATION_NAME_TO_ID, RESET_ITEM, STARTER_SKILLS, TRAPS, clean_name, clock_item, door_item, item_table,
+                     location_table, MAX_RESET, pct_steps, skill_item, vent_item)
+
+RESET_QUOTA = 80
+SANTA_DOOR = 24
+EASY_PCT = 90
+SANTA_REFS = {f"advent:{SANTA_DOOR}"} | {"decor:" + i for i, _, _, door in HIDDEN_DECOR if door == SANTA_DOOR}
+Rule = Callable[[CollectionState], bool]
+
+
+class ChristmasItem(Item):
+    game = GAME
+
+
+class ChristmasLocation(Location):
+    game = GAME
+
+
+class ChristmasWeb(WebWorld):
+    theme = "ice"
+    option_groups = option_groups
+    tutorials = [Tutorial("Multiworld Setup Guide", "Setting up the Playrooms Christmas event for Archipelago.", "English",
+                          "setup_en.md", "setup/en", ["Playrooms AP"])]
+
+
+class ChristmasWorld(World):
+    game = GAME
+    web = ChristmasWeb()
+    options_dataclass = ChristmasOptions
+    options: ChristmasOptions
+    item_name_to_id = ITEM_NAME_TO_ID
+    location_name_to_id = LOCATION_NAME_TO_ID
+    item_name_groups = ITEM_GROUPS
+    location_name_groups = LOCATION_GROUPS
+    origin_region_name = "Mall 0"
+
+    def generate_early(self) -> None:
+        self.santa = bool(self.options.santas_house) and self.options.goal_reset.value == MAX_RESET
+        self.options.santas_house.value = int(self.santa)
+        self.last = self.options.goal_reset.value
+        self.doors = [(n, stage) for n, stage in ADVENT_DOORS if stage <= self.last and not (self.santa and n == SANTA_DOOR)]
+        self.steps = pct_steps(self.options.clean_percent_step.value)
+        self.goal_steps = [s for s in self.steps if s <= self.options.goal_percent.value]
+        self._choose_prices()
+
+    def _choose_prices(self) -> None:
+        priced = sorted((d.stage, d.price, n) for n, d in location_table.items()
+                        if d.price and d.kind != "candy" and self._enabled(n))
+        self.earned = [sum(BALLS[i] * RESET_QUOTA // 100 for i in range(s + 1)) for s in range(self.last + 1)]
+        scale = self.options.price_scale.value / 100
+        cost = lambda price, sc: max(1, round(price * sc))
+        for s in range(self.last + 1):
+            while scale > 0.01 and sum(cost(p, scale) for st, p, _ in priced if st <= s) > self.earned[s]:
+                scale *= 0.98
+        self.price_multiplier = scale
+        self.money: Dict[str, int] = {}
+        running = 0
+        for _, price, name in priced:
+            running += cost(price, scale)
+            self.money[name] = running
+
+    def _enabled(self, name: str) -> bool:
+        d = location_table[name]
+        if d.stage > self.last:
+            return False
+        if d.kind == "lexi" and not LEXI_DOOR:
+            return False
+        if self.santa and d.game_ref in SANTA_REFS:
+            return False
+        if d.kind == "clean":
+            pct = int(d.game_ref.split(":")[2])
+            return pct in (self.goal_steps if d.stage == self.last else self.steps)
+        return True
+
+    def _tools(self, state: CollectionState, reset: int) -> bool:
+        p = self.player
+        if reset >= 1 and not state.has_from_list([skill_item(s) for s in STARTER_SKILLS], p, 3):
+            return False
+        if self.options.logic_difficulty != self.options.logic_difficulty.option_easy or reset < 3:
+            return True
+        if not state.has_any(("Push Broom", "Hand Vacuum"), p):
+            return False
+        if reset >= 4 and not (state.has("Ball Vacuum", p) and state.has(skill_item("Big Pockets"), p, 2)):
+            return False
+        return reset < 5 or state.has_all(("Robot Vacuum", "Charging Station"), p)
+
+    def _at(self, state: CollectionState, reset: int) -> bool:
+        p = self.player
+        if reset >= 2 and self.options.logic_difficulty == self.options.logic_difficulty.option_easy:
+            if not (state.has("Sprint", p) and state.has(skill_item("Longer Days"), p, min(reset // 2, 3))):
+                return False
+        return state.has(RESET_ITEM, p, reset) and all(self._tools(state, r) for r in range(reset))
+
+    def _money(self, state: CollectionState) -> int:
+        got = 0
+        for r in range(self.last + 1):
+            if not self._at(state, r):
+                break
+            if self._tools(state, r):
+                got = self.earned[r]
+            else:
+                got = (self.earned[r - 1] if r else 0) + BALLS[r] // 5
+        return got
+
+    def create_regions(self) -> None:
+        p, mw = self.player, self.multiworld
+        malls = [Region(f"Mall {r}", p, mw) for r in range(self.last + 1)]
+        mw.regions += malls
+        for r in range(1, self.last + 1):
+            malls[r - 1].connect(malls[r], f"Reset {r}", lambda s, n=r: self._at(s, n))
+        for name, d in location_table.items():
+            if not self._enabled(name):
+                continue
+            loc = ChristmasLocation(p, name, d.id, malls[d.stage])
+            if d.kind == "gingerbread" and int(d.game_ref.split(":")[1]) in GIFT_GINGERBREAD:
+                loc.progress_type = LocationProgressType.EXCLUDED
+            if d.kind == "clean" and int(d.game_ref.split(":")[2]) > RESET_QUOTA:
+                loc.progress_type = LocationProgressType.EXCLUDED
+            malls[d.stage].locations.append(loc)
+        goal = ChristmasLocation(p, "Goal", None, malls[self.last])
+        malls[self.last].locations.append(goal)
+        goal.place_locked_item(ChristmasItem("Victory", IC.progression, None, p))
+
+    def create_item(self, name: str) -> Item:
+        d = item_table[name]
+        return ChristmasItem(name, d.classification, d.id, self.player)
+
+    def create_items(self) -> None:
+        last = self.last
+        names: List[str] = [RESET_ITEM] * last + [GINGERBREAD_ITEM] * 20
+        names += [door_item(n) for n, _ in self.doors]
+        for _, name, copies in SHOP:
+            names += [name] * sum(1 for stage, _ in copies if stage <= last)
+        names += ["Sprint"]
+        if last >= 2:
+            names += ["Coffee Machine", "Crouch"]
+        if last >= 4:
+            names += ["Fruit Basket"]
+        for _, name, _, levels in SKILLS:
+            names += [skill_item(name)] * sum(1 for stage, _ in levels if stage <= last)
+        names += [vent_item(stage) for _, stage, _ in VENTS if stage <= last]
+        names += [clock_item(stage) for _, stage, _ in CLOCKS if stage <= last]
+        pool = [self.create_item(n) for n in names]
+        slots = len(self.multiworld.get_unfilled_locations(self.player))
+        if len(pool) > slots:
+            keep = {IC.filler: 0, IC.useful: 1}
+            pool.sort(key=lambda i: (keep.get(i.classification, 2), self.random.random()))
+            drop = len(pool) - slots
+            if pool[drop - 1].classification & IC.progression:
+                raise OptionError("Playrooms Christmas: not enough locations; lower clean_percent_step.")
+            pool = pool[drop:]
+        while len(pool) < slots:
+            pool.append(self.create_item(self.get_filler_item_name()))
+        spare = [i for i in pool if i.classification == IC.useful]
+        self.random.shuffle(spare)
+        excluded = sum(loc.progress_type == LocationProgressType.EXCLUDED
+                       for loc in self.multiworld.get_unfilled_locations(self.player))
+        short = excluded - sum(1 for i in pool if i.classification in (IC.filler, IC.trap))
+        for item in spare[:max(0, short)]:
+            pool.remove(item)
+            pool.append(self.create_item(self.get_filler_item_name()))
+        self.multiworld.itempool += pool
+
+    def get_filler_item_name(self) -> str:
+        if self.random.randint(1, 100) <= self.options.trap_percentage.value:
+            return self.random.choice(TRAPS)
+        weights = {"Free Candy": self.options.free_candy_weight.value, "Cash Bundle": self.options.cash_weight.value,
+                   "Bonus Balls": self.options.bonus_balls_weight.value,
+                   "Coffee Break": self.options.buff_weight.value / 2, "Fruit Snack": self.options.buff_weight.value / 2}
+        if not any(weights.values()):
+            return "Free Candy"
+        return self.random.choices(list(weights), list(weights.values()))[0]
+
+    def set_rules(self) -> None:
+        p, mw = self.player, self.multiworld
+
+        def need(name: str, rule: Rule) -> None:
+            if not self._enabled(name):
+                return
+            loc = mw.get_location(name, p)
+            old = loc.access_rule
+            loc.access_rule = lambda s, a=old, b=rule: a(s) and b(s)
+
+        for r in range(self.last + 1):
+            for pct in self.steps:
+                need(clean_name(r, pct), self._clean_rule(r, pct))
+        for n, _ in ADVENT_DOORS:
+            need(f"Open Advent Door {n}", lambda s, i=door_item(n): s.has(i, p))
+        for n, _, door in GINGERBREAD:
+            if door:
+                need(f"Find Gingerbread Man {n}", lambda s, i=door_item(door): s.has(i, p))
+        for _, name, _, door in HIDDEN_DECOR:
+            need(f"Find the {name}", lambda s, i=door_item(door): s.has(i, p))
+        if LEXI_DOOR:
+            need("Find Lexi the cat", lambda s: s.has(door_item(LEXI_DOOR), p))
+        for i, (_, name, _) in enumerate(DECOR):
+            need(f"Candy Shop: {name}", lambda s, r=i * (self.last + 1) // len(DECOR): self._at(s, r))
+        for n in GIFT_GINGERBREAD:
+            need(f"Find Gingerbread Man {n}", lambda s: s.has(skill_item("Gifts"), p))
+        vents = [vent_item(stage) for _, stage, _ in VENTS]
+        for _, name, tool, levels in SKILLS:
+            for lv in range(1, len(levels) + 1):
+                loc = f"Skills: {name} Level {lv}"
+                if tool == "@any_vent":
+                    need(loc, lambda s: s.has_any(vents, p))
+                elif tool:
+                    need(loc, lambda s, t=tool: s.has(t, p))
+        for name, amount in self.money.items():
+            need(name, lambda s, m=amount: self._money(s) >= m)
+        need_goal = self._clean_rule(self.last, self.options.goal_percent.value)
+        mw.get_location("Goal", p).access_rule = need_goal
+        mw.completion_condition[p] = lambda s: s.has("Victory", p)
+
+    def _clean_rule(self, reset: int, pct: int) -> Rule:
+        p = self.player
+        doors = [door_item(n) for n, stage in self.doors if stage <= reset]
+        hidden = doors + (["Crouch"] if reset >= 2 else [])
+
+        def rule(state: CollectionState) -> bool:
+            if pct > 20 and not self._tools(state, reset):
+                return False
+            return pct <= EASY_PCT or state.has_all(hidden, p)
+        return rule
+
+    def fill_slot_data(self) -> Dict[str, Any]:
+        enabled = sorted(loc.name for loc in self.multiworld.get_locations(self.player) if loc.address is not None)
+        return {
+            **self.options.as_dict("goal_reset", "goal_percent", "logic_difficulty", "candy_price_scale", "skill_progression", "buff_duration",
+                                   "game_mode", "death_link"),
+            "event": "xmas2026",
+            "santas_house": self.santa,
+            "buff_duration_mode": 0,
+            "skill_costs": {i: [price for _, price in levels] for i, _, _, levels in SKILLS},
+            "clean_steps": self.steps,
+            "price_multiplier": self.price_multiplier,
+            "locations": {location_table[n].game_ref: location_table[n].id for n in enabled},
+            "items": {str(d.id): d.game_ref for d in item_table.values()},
+        }

@@ -164,7 +164,7 @@ public static class GameBridge
             foreach (var hud in FindAll<TwoPixels.UserInterfaces.HUD.CashHUD>())
             {
                 hud._pendingCents = 0;
-                hud._displayedCents = bal;
+                hud._displayedCents = hud._eventCurrency ? hud.EventBalance() : bal;
                 hud.RefreshBalance();
             }
         }
@@ -484,6 +484,9 @@ public static class GameBridge
                 break;
             case "puppet":
                 PuppetTrap.Start();
+                break;
+            case "elf":
+                ElfTrap.Start();
                 break;
         }
     }

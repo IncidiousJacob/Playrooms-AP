@@ -8,6 +8,8 @@ public static class LocationTracker
     public static int FullPits;
     public static void Poll()
     {
+        if (Christmas.On) { Christmas.Poll(); return; }
+
         foreach (var (roomId, collected, total) in GameBridge.RoomProgress())
         {
             if (total <= 0) continue;

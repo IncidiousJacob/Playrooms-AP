@@ -155,10 +155,31 @@ their disco.
 Up to four people can play one slot together over Steam (F7). Only the host connects to Archipelago.
 
 - Shared: balls, ball pits, cash, items, checks, robots, charging stations and ball vacuums.
-- When someone starts a new day, everyone moves to it.
+- Day and night are the same for everyone: a new day or nightfall for one player happens for all.
 - Most traps hit one random player. The Lights Out Trap and incoming Death Links hit everyone.
 - If anyone is caught in normal mode, everyone goes back to the host's last save and one Death Link is sent.
 - Everyone needs the same version of the game and of the mod, and has to be Steam friends with the host.
+
+## Playrooms Christmas
+
+The Christmas event's mall is its own Archipelago game, with its own apworld (`playrooms_christmas.apworld`) and yaml. The
+mod notices which game your slot is for. It uses its own AP saves, candy and decorations, so your own event progress is
+never touched.
+
+- **Goal:** clean *Goal Percent* % (default 80) of the open mall after reset *Goal Reset* (1–8, default 5). With *Santa's
+  House* on and *Goal Reset* 8, that opens advent door 24, and you finish by walking into the house behind it.
+- **Resets:** each one needs 80% of the open mall cleaned and the next *Progressive Reset* item. There are none after the
+  goal's reset.
+- **Items:** Progressive Resets, an unlock for each advent door, 20 Gingerbread Men, tools, Sprint, Crouch, the coffee
+  machine, the fruit basket, skill levels, ball vents, day clocks, and filler: Free Candy (200 candy), Cash Bundle, Bonus
+  Balls and buffs.
+- **Locations:** mall cleaning steps after each reset, advent doors, gingerbread men, the four hidden decorations, Lexi,
+  everything in the candy shop, and the skills, tools, ball vents and day clocks you buy. Cleaning checks above 80% can
+  be missed by resetting, so they only hold filler and traps.
+- **Traps:** Lights Out, Butterfingers and Elf.
+- **Prices:** *Price Scale* sets cash prices and *Candy Price Scale* sets candy prices.
+- **Multiplayer:** works as in the main game. Resets, advent doors, candy and decorations are shared, and a reset at night
+  starts a new day for everyone.
 
 ## Dying with items on the way
 

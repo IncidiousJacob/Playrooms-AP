@@ -2,7 +2,10 @@ namespace PlayroomsAP;
 
 public static class SkillCosts
 {
-    public static readonly System.Collections.Generic.Dictionary<string, int[]> Levels = new()
+    public static System.Collections.Generic.Dictionary<string, int[]> Event;
+    public static System.Collections.Generic.Dictionary<string, int[]> Levels => Event ?? Main;
+
+    static readonly System.Collections.Generic.Dictionary<string, int[]> Main = new()
     {
         ["ball_capacity"] = new[] { 60, 140, 190, 440, 1400 },
         ["ball_collect_interval"] = new[] { 60, 140, 190, 350, 490 },

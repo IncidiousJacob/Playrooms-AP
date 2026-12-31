@@ -1,17 +1,17 @@
 # Playrooms-AP
-An archipelago implementation for Playrooms
+An archipelago implementation for Playrooms, and for its Christmas event as a second game (Playrooms Christmas). The same mod plays both.
 
 Made for Playrooms 1.0.11. The Rainbow Hunt goal needs 1.0.5 or newer.
 
 Installing the mod
 
-Unzip Playrooms_AP_0.5.1.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
+Unzip Playrooms_AP_0.5.2.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
 Setting up the multiworld
 
-Put playrooms.apworld in Archipelago's custom_worlds folder (it must be named exactly playrooms.apworld).
-Put each player's yaml in the Players folder. Playrooms.yaml is a sample to start from.
+Put playrooms.apworld in Archipelago's custom_worlds folder (it must be named exactly playrooms.apworld). For Playrooms Christmas, put playrooms_christmas.apworld there too.
+Put each player's yaml in the Players folder. Playrooms.yaml and Playrooms Christmas.yaml are samples to start from.
 Generate and host as usual, then share the address and port.
 
 Connecting
@@ -35,7 +35,8 @@ The robots' disco has flashing coloured lights. Set photosensitive_mode: true in
 
 Updating from an earlier version
 
-Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_051.dll is left. Seeds made with an older apworld keep working, but new options (like the seeded hotel rooms, the Backroom unlocks, turning a room's locks off, Entrance Rando, Robo Rave, Photosensitive Mode or Robot Slot Names) need a seed generated with the matching apworld.
+Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_052.dll is left. Seeds made with an older apworld keep working, but new options (like the seeded hotel rooms, the Backroom unlocks, turning a room's locks off, Entrance Rando, Robo Rave, Photosensitive Mode or Robot Slot Names) need a seed generated with the matching apworld.
+If you tested Playrooms Christmas before 0.1.0, replace both its apworld and your yaml: an older test yaml asks for a higher version number and won't generate.
 Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
 
 Crashes from video memory

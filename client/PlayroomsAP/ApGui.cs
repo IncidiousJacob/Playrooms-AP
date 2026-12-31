@@ -162,7 +162,7 @@ public class ApGui : MonoBehaviour
         var cur = ApSaves.Current;
         if (cur != null && ApSaves.Exists(cur.Slot)) return 45;
         int n = 0;
-        for (int i = 0; i < ApSaves.VanillaSlotCount; i++) if (ApSaves.Exists(i)) n++;
+        if (!Christmas.On) for (int i = 0; i < ApSaves.VanillaSlotCount; i++) if (ApSaves.Exists(i)) n++;
         return 65 + (n > 0 ? 20 + 35 * n : 0);
     }
 
@@ -176,6 +176,7 @@ public class ApGui : MonoBehaviour
         }
         Try("Label", () => GUI.Label(new Rect(x + 10, y, w - 20, 22), "No AP save for this seed yet."));
         if (Try("Button", () => GUI.Button(new Rect(x + 10, y + 25, w - 20, 30), "Start new AP save"), false)) ApSaves.StartNew();
+        if (Christmas.On) return;
         float yy = y + 65;
         bool header = false;
         for (int i = 0; i < ApSaves.VanillaSlotCount; i++)
