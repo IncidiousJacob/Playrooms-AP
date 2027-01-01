@@ -34,7 +34,7 @@ game: Playrooms Christmas
 requires:
   version: 0.6.4 # Version of Archipelago required for this yaml to work as expected.
   game:
-    Playrooms Christmas: 0.1.0 # Version of the world required for this yaml to work as expected.
+    Playrooms Christmas: 0.1.1 # Version of the world required for this yaml to work as expected.
 
 Playrooms Christmas:
   ################
@@ -68,6 +68,16 @@ Playrooms Christmas:
   ########
   # Goal #
   ########
+  goal:
+    # What you need to do to finish.
+    # clean_mall: clean Goal Percent % of the open mall after reset number Goal Reset.
+    # rainbow_hunt: every section of the mall that opens by Goal Reset hides one Rainbow Ball that slowly changes colour.
+    # Collect the number set in Rainbow Balls Required. Each Rainbow Ball is also a check, and a found one stays found when
+    # the mall is reset. Past the Fountain Hall and the Concourse they need the Scanner and the Rainbow Scanner Mod, an
+    # item that makes the scanner mark them in gold. Goal Percent and Santa's House do nothing with this goal.
+    clean_mall: 50
+    rainbow_hunt: 0
+
   goal_reset:
     # Which reset the goal is in. 0 is the mall before its first reset, 8 is the whole mall.
     # The balls there are at each reset: 5,000 / 12,500 / 22,500 / 40,000 / 80,000 / 175,000 / 300,000 / 500,000 /
@@ -100,6 +110,26 @@ Playrooms Christmas:
     'false': 50
     'true': 0
 
+  rainbow_balls_required:
+    # Rainbow Hunt goal: how many Rainbow Balls you need to collect. There is one for each section that opens by Goal
+    # Reset: one more than the Goal Reset number. A higher number here is lowered to that.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 1
+    # Maximum value is 9
+    5: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-1-9: 0 # random value between 1 and 9
+
+  ballie_required:
+    # Ballie, the mascot on the in-game computer, is an item and stays hidden until it is received.
+    # On: Ballie is a progression item and the goal is only sent once he has been received.
+    # Off: Ballie is a filler item and the goal does not need him.
+    'false': 0
+    'true': 50
+
   #######################
   # Locations and Logic #
   #######################
@@ -123,6 +153,29 @@ Playrooms Christmas:
     # hard: none of this is ever expected.
     easy: 50
     hard: 0
+
+  flashlight:
+    # start_with: you start with the Flashlight and it is not in the item pool.
+    # randomized: the Flashlight is in the item pool (it is only needed for the Flashlight upgrades in skills.exe).
+    start_with: 0
+    randomized: 50
+
+  start_with_hand_upgrades:
+    # Start with level 1 of each hand upgrade: Quick Hands, Big Pockets, Quick Grab,
+    # Vacuum Collect, Long Arms and Ball Magnet. Those levels are removed from the item pool;
+    # the purchase checks for them stay in the game.
+    'false': 50
+    'true': 0
+
+  early_hand_vacuum:
+    # Force the Hand Vacuum into the first sphere of the multiworld.
+    # off: placed normally.
+    # early: in sphere 1, in any player's world.
+    # local_early: in sphere 1, in your own world.
+    # The Hand Vacuum is only in the item pool with Goal Reset 5 or higher; below that this does nothing.
+    'off': 50
+    early: 0
+    local_early: 0
 
   price_scale:
     # Percentage of the normal cash prices for skills, tools, ball vents and day clocks. Lowered automatically if a mall
@@ -149,26 +202,54 @@ Playrooms Christmas:
     random-high: 0 # random value weighted towards higher values
     random-range-25-200: 0 # random value between 25 and 200
 
-  #########
-  # Items #
-  #########
   skill_progression:
     # vanilla: each skill level is as strong as in the normal event.
     # boosted: every level adds all earlier levels' bonuses again.
     vanilla: 50
     boosted: 0
 
-  buff_duration:
-    # How many seconds Coffee Break and Fruit Snack last.
+  #############
+  # Item Pool #
+  #############
+  ball_vacuum_count:
+    # How many Ball Vacuums are placed in the item pool at most (vanilla: 3). A short goal has fewer: one from
+    # Goal Reset 2, two from 4, three from 6.
     #
     # You can define additional values between the minimum and maximum values.
-    # Minimum value is 10
-    # Maximum value is 1800
-    180: 50
+    # Minimum value is 1
+    # Maximum value is 3
+    3: 50
     random: 0
     random-low: 0 # random value weighted towards lower values
     random-high: 0 # random value weighted towards higher values
-    random-range-10-1800: 0 # random value between 10 and 1800
+    random-range-1-3: 0 # random value between 1 and 3
+
+  robot_vacuum_count:
+    # How many Robot Vacuums are placed in the item pool at most (vanilla: 8). A short goal has fewer: two from
+    # Goal Reset 3, three from 5, five from 6, six from 7, all eight at 8.
+    # With 0 there are no robots, and the robot skills have no checks and no items.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 8
+    8: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-8: 0 # random value between 0 and 8
+
+  charging_station_count:
+    # How many Charging Stations are placed in the item pool at most (vanilla: 3). A short goal has fewer: one from
+    # Goal Reset 3, two from 6, three from 7. Robots need at least one.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 1
+    # Maximum value is 3
+    3: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-1-3: 0 # random value between 1 and 3
 
   free_candy_weight:
     # Relative weight of Free Candy filler (200 candy).
@@ -243,6 +324,78 @@ Playrooms Christmas:
     # When you die, everyone who enabled death link dies. Of course, the reverse is true too.
     'false': 50
     'true': 0
+
+  ball_palette:
+    # Colours of the balls (cosmetic only).
+    # vanilla: the game's own colours.
+    # random_theme: one of the themes below, picked by the randomizer.
+    # random_colors: completely random colours.
+    # Or pick a theme by name.
+    vanilla: 0
+    random_theme: 50
+    random_colors: 0
+    pastel: 0
+    neon: 0
+    sunset: 0
+    ocean: 0
+    forest: 0
+    candy: 0
+    monochrome: 0
+    autumn: 0
+    galaxy: 0
+    retro: 0
+    rainbow: 0
+    ice: 0
+    fire: 0
+    halloween: 0
+    festive: 0
+    earth: 0
+    royal: 0
+    bubblegum: 0
+    toxic: 0
+    vaporwave: 0
+
+  equipment_colors:
+    # Colours of the equipment: robot vacuums, charging stations, ball vacuums and the hand vacuum (cosmetic only).
+    # Every copy gets its own colour, and a seed always uses the same colours.
+    # vanilla: the game's own colours.
+    # random_colors: random colours.
+    # match_ball_palette: colours from the seed's ball palette (vanilla if the ball palette is vanilla).
+    vanilla: 0
+    random_colors: 50
+    match_ball_palette: 0
+
+  robot_slot_names:
+    # The Robot Vacuums carry the names of other slots in the multiworld instead of their own. The names are picked at
+    # random and stay the same for the whole seed. With fewer than 8 other slots, the last robots keep their own names.
+    # The robots' voices are recordings, so lines that say a renamed robot's name are shown without sound.
+    'false': 50
+    'true': 0
+
+  buff_duration_mode:
+    # How long Coffee Break and Fruit Snack buffs from the multiworld last.
+    # seconds: they wear off after Buff Duration seconds of play.
+    # end_of_day: they wear off when the in-game day ends.
+    # permanent: they never wear off.
+    # skills: like the coffee machine and fruit basket. Coffee lasts as long as your Coffee Strong Brew level allows
+    # (all day once maxed) and gets stronger with Coffee Special Blend; fruit lasts as long as your Fruit Fresh Picked
+    # level allows. These are the Progressive skills.exe items, so buffs grow as you receive them.
+    seconds: 50
+    end_of_day: 0
+    permanent: 0
+    skills: 0
+
+  buff_duration:
+    # With Buff Duration Mode set to seconds: how many seconds each buff lasts. Each buff has its own timer.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 10
+    # Maximum value is 1800
+    180: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-10-1800: 0 # random value between 10 and 1800
 
   ###########################
   # Item & Location Options #

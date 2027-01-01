@@ -211,7 +211,7 @@ public static class ApClient
         bool christmas = sd.ContainsKey("goal_reset");
         Christmas.Configure(christmas, sd);
         RoomSteps = christmas ? new List<int>() : ((JArray)sd["room_steps"]).ToObject<List<int>>();
-        Goal = christmas ? -1 : Convert.ToInt32(sd["goal"]);
+        Goal = !christmas ? Convert.ToInt32(sd["goal"]) : sd.TryGetValue("goal", out var cgo) && Convert.ToInt32(cgo) == 1 ? RainbowHunt.GoalId : -1;
         PitsRequired = christmas ? 0 : Convert.ToInt32(sd["pits_required"]);
         GoalBalls = christmas ? 0 : Convert.ToInt32(sd["goal_balls"]);
         GameMode = Convert.ToInt32(sd["game_mode"]);

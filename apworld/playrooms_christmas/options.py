@@ -1,6 +1,21 @@
 from dataclasses import dataclass
 
-from Options import Choice, DeathLink, OptionGroup, PerGameCommonOptions, Range, Toggle
+from Options import Choice, DeathLink, DefaultOnToggle, OptionGroup, PerGameCommonOptions, Range, Toggle
+
+
+class Goal(Choice):
+    """
+    What you need to do to finish.
+    clean_mall: clean Goal Percent % of the open mall after reset number Goal Reset.
+    rainbow_hunt: every section of the mall that opens by Goal Reset hides one Rainbow Ball that slowly changes colour.
+    Collect the number set in Rainbow Balls Required. Each Rainbow Ball is also a check, and a found one stays found when
+    the mall is reset. Past the Fountain Hall and the Concourse they need the Scanner and the Rainbow Scanner Mod, an
+    item that makes the scanner mark them in gold. Goal Percent and Santa's House do nothing with this goal.
+    """
+    display_name = "Goal"
+    option_clean_mall = 0
+    option_rainbow_hunt = 1
+    default = 0
 
 
 class GoalReset(Range):
@@ -25,6 +40,22 @@ class SantasHouse(Toggle):
     """The seed ends in Santa's house: cleaning Goal Percent of the mall after reset 8 opens advent door 24, and walking
     into the house behind it finishes the game. Only works with Goal Reset 8; with a lower one this is turned off."""
     display_name = "Santa's House"
+
+
+class RainbowBallsRequired(Range):
+    """Rainbow Hunt goal: how many Rainbow Balls you need to collect. There is one for each section that opens by Goal
+    Reset: one more than the Goal Reset number. A higher number here is lowered to that."""
+    display_name = "Rainbow Balls Required"
+    range_start = 1
+    range_end = 9
+    default = 5
+
+
+class BallieRequired(DefaultOnToggle):
+    """Ballie, the mascot on the in-game computer, is an item and stays hidden until it is received.
+    On: Ballie is a progression item and the goal is only sent once he has been received.
+    Off: Ballie is a filler item and the goal does not need him."""
+    display_name = "Ballie Required for Goal"
 
 
 class CleanPercentStep(Range):
@@ -73,8 +104,26 @@ class SkillProgression(Choice):
     default = 0
 
 
+class BuffDurationMode(Choice):
+    """
+    How long Coffee Break and Fruit Snack buffs from the multiworld last.
+    seconds: they wear off after Buff Duration seconds of play.
+    end_of_day: they wear off when the in-game day ends.
+    permanent: they never wear off.
+    skills: like the coffee machine and fruit basket. Coffee lasts as long as your Coffee Strong Brew level allows
+    (all day once maxed) and gets stronger with Coffee Special Blend; fruit lasts as long as your Fruit Fresh Picked
+    level allows. These are the Progressive skills.exe items, so buffs grow as you receive them.
+    """
+    display_name = "Buff Duration Mode"
+    option_seconds = 0
+    option_end_of_day = 1
+    option_permanent = 2
+    option_skills = 3
+    default = 0
+
+
 class BuffDuration(Range):
-    """How many seconds Coffee Break and Fruit Snack last."""
+    """With Buff Duration Mode set to seconds: how many seconds each buff lasts. Each buff has its own timer."""
     display_name = "Buff Duration"
     range_start = 10
     range_end = 1800
@@ -130,16 +179,140 @@ class GameMode(Choice):
     default = 1
 
 
+class FlashlightMode(Choice):
+    """
+    start_with: you start with the Flashlight and it is not in the item pool.
+    randomized: the Flashlight is in the item pool (it is only needed for the Flashlight upgrades in skills.exe).
+    """
+    display_name = "Flashlight"
+    option_start_with = 0
+    option_randomized = 1
+    default = 1
+
+
+class StartWithHandUpgrades(Toggle):
+    """Start with level 1 of each hand upgrade: Quick Hands, Big Pockets, Quick Grab,
+    Vacuum Collect, Long Arms and Ball Magnet. Those levels are removed from the item pool;
+    the purchase checks for them stay in the game."""
+    display_name = "Start With Hand Upgrades"
+
+
+class EarlyHandVacuum(Choice):
+    """Force the Hand Vacuum into the first sphere of the multiworld.
+    off: placed normally.
+    early: in sphere 1, in any player's world.
+    local_early: in sphere 1, in your own world.
+    The Hand Vacuum is only in the item pool with Goal Reset 5 or higher; below that this does nothing."""
+    display_name = "Early Hand Vacuum"
+    option_off = 0
+    option_early = 1
+    option_local_early = 2
+    default = 0
+
+
+class BallVacuumCount(Range):
+    """How many Ball Vacuums are placed in the item pool at most (vanilla: 3). A short goal has fewer: one from
+    Goal Reset 2, two from 4, three from 6."""
+    display_name = "Ball Vacuum Count"
+    range_start = 1
+    range_end = 3
+    default = 3
+
+
+class RobotVacuumCount(Range):
+    """How many Robot Vacuums are placed in the item pool at most (vanilla: 8). A short goal has fewer: two from
+    Goal Reset 3, three from 5, five from 6, six from 7, all eight at 8.
+    With 0 there are no robots, and the robot skills have no checks and no items."""
+    display_name = "Robot Vacuum Count"
+    range_start = 0
+    range_end = 8
+    default = 8
+
+
+class ChargingStationCount(Range):
+    """How many Charging Stations are placed in the item pool at most (vanilla: 3). A short goal has fewer: one from
+    Goal Reset 3, two from 6, three from 7. Robots need at least one."""
+    display_name = "Charging Station Count"
+    range_start = 1
+    range_end = 3
+    default = 3
+
+
+class BallPalette(Choice):
+    """Colours of the balls (cosmetic only).
+    vanilla: the game's own colours.
+    random_theme: one of the themes below, picked by the randomizer.
+    random_colors: completely random colours.
+    Or pick a theme by name."""
+    display_name = "Ball Palette"
+    option_vanilla = 0
+    option_random_theme = 1
+    option_random_colors = 2
+    option_pastel = 3
+    option_neon = 4
+    option_sunset = 5
+    option_ocean = 6
+    option_forest = 7
+    option_candy = 8
+    option_monochrome = 9
+    option_autumn = 10
+    option_galaxy = 11
+    option_retro = 12
+    option_rainbow = 13
+    option_ice = 14
+    option_fire = 15
+    option_halloween = 16
+    option_festive = 17
+    option_earth = 18
+    option_royal = 19
+    option_bubblegum = 20
+    option_toxic = 21
+    option_vaporwave = 22
+    default = 1
+
+
+class EquipmentColors(Choice):
+    """Colours of the equipment: robot vacuums, charging stations, ball vacuums and the hand vacuum (cosmetic only).
+    Every copy gets its own colour, and a seed always uses the same colours.
+    vanilla: the game's own colours.
+    random_colors: random colours.
+    match_ball_palette: colours from the seed's ball palette (vanilla if the ball palette is vanilla)."""
+    display_name = "Equipment Colors"
+    option_vanilla = 0
+    option_random_colors = 1
+    option_match_ball_palette = 2
+    default = 1
+
+
+class RobotSlotNames(Toggle):
+    """
+    The Robot Vacuums carry the names of other slots in the multiworld instead of their own. The names are picked at
+    random and stay the same for the whole seed. With fewer than 8 other slots, the last robots keep their own names.
+    The robots' voices are recordings, so lines that say a renamed robot's name are shown without sound.
+    """
+    display_name = "Robot Slot Names"
+
+
 @dataclass
 class ChristmasOptions(PerGameCommonOptions):
+    goal: Goal
     goal_reset: GoalReset
     goal_percent: GoalPercent
     santas_house: SantasHouse
+    rainbow_balls_required: RainbowBallsRequired
+    ballie_required: BallieRequired
     clean_percent_step: CleanPercentStep
     logic_difficulty: LogicDifficulty
+    flashlight: FlashlightMode
+    start_with_hand_upgrades: StartWithHandUpgrades
+    early_hand_vacuum: EarlyHandVacuum
     price_scale: PriceScale
     candy_price_scale: CandyPriceScale
+    ball_vacuum_count: BallVacuumCount
+    robot_vacuum_count: RobotVacuumCount
+    charging_station_count: ChargingStationCount
     skill_progression: SkillProgression
+    buff_duration_mode: BuffDurationMode
     buff_duration: BuffDuration
     free_candy_weight: FreeCandyWeight
     cash_weight: CashWeight
@@ -147,13 +320,18 @@ class ChristmasOptions(PerGameCommonOptions):
     buff_weight: BuffWeight
     trap_percentage: TrapPercentage
     game_mode: GameMode
+    ball_palette: BallPalette
+    equipment_colors: EquipmentColors
+    robot_slot_names: RobotSlotNames
     death_link: DeathLink
 
 
 option_groups = [
-    OptionGroup("Goal", [GoalReset, GoalPercent, SantasHouse]),
-    OptionGroup("Locations and Logic", [CleanPercentStep, LogicDifficulty, PriceScale, CandyPriceScale]),
-    OptionGroup("Items", [SkillProgression, BuffDuration, FreeCandyWeight, CashWeight, BonusBallsWeight, BuffWeight,
-                          TrapPercentage]),
-    OptionGroup("Game", [GameMode, DeathLink]),
+    OptionGroup("Goal", [Goal, GoalReset, GoalPercent, SantasHouse, RainbowBallsRequired, BallieRequired]),
+    OptionGroup("Locations and Logic", [CleanPercentStep, LogicDifficulty, FlashlightMode, StartWithHandUpgrades,
+                                        EarlyHandVacuum, PriceScale, CandyPriceScale, SkillProgression]),
+    OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount, FreeCandyWeight, CashWeight,
+                              BonusBallsWeight, BuffWeight, TrapPercentage]),
+    OptionGroup("Game", [GameMode, DeathLink, BallPalette, EquipmentColors, RobotSlotNames, BuffDurationMode,
+                         BuffDuration]),
 ]

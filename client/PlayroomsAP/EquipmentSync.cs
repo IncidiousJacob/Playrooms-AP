@@ -428,6 +428,26 @@ public static class EquipmentSync
         return null;
     }
 
+    internal static void LogPress()
+    {
+        var cam = Camera.main;
+        if (!ApClient.Remote || cam == null) return;
+        Item near = null;
+        float best = 4f;
+        foreach (var it in Items.Values)
+        {
+            if (!it.Alive) continue;
+            var to = it.Tr.position - cam.transform.position;
+            if (to.magnitude > best || Vector3.Angle(cam.transform.forward, to) > 35f) continue;
+            best = to.magnitude;
+            near = it;
+        }
+        if (near == null) return;
+        var box = near.Box;
+        Plugin.Logger.LogInfo($"Equipment: carry key at {near.Name}, {best:0.0} m away. Owned {near.Usable}, carried {near.Carried}, holder {near.Holder}, "
+            + $"from the host {near.Known}, can be hit {box != null && box.enabled && box.gameObject.activeInHierarchy}, layer {(box != null ? box.gameObject.layer : -1)}");
+    }
+
     internal static bool Use(RobotVacuum robot)
     {
         if (!IsCopy(robot.Pointer)) return false;
@@ -468,6 +488,12 @@ public static class EquipmentSync
 static class EquipmentRobotPatch
 {
     static bool Prefix(RobotVacuum __instance) => !EquipmentSync.IsCopy(__instance.Pointer);
+}
+
+[HarmonyPatch(typeof(CarryBehaviour), nameof(CarryBehaviour.HandlePress))]
+static class EquipmentPressLog
+{
+    static void Prefix() { try { EquipmentSync.LogPress(); } catch (Exception e) { Plugin.LogOnce("Equipment, press: " + e.Message); } }
 }
 
 [HarmonyPatch(typeof(VacuumDevice), nameof(VacuumDevice.FixedUpdate))]

@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.5.2";
+    public const string Version = "0.5.3";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -234,7 +234,7 @@ public static class ApDriver
         try { Ballie.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ballie: " + e.Message); }
         try { Equipment.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Equipment: " + e.Message); }
         try { RainbowHunt.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Ball Hunt: " + e.Message); }
-        if (!Christmas.On) try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
+        try { ArchipelagoExe.Tick(); } catch (System.Exception e) { Plugin.LogOnce("archipelago.exe: " + e.Message); }
         try { HotelLocks.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Hotel locks: " + e.Message); }
         try { CozyDeathPatches.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Cozy DeathLink: " + e.Message); }
         try { Lexi.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Lexi: " + e.Message); }

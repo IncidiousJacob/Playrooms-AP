@@ -62,8 +62,11 @@ public static class RainbowHunt
         return true;
     }
 
+    static Dictionary<string, string> Places => Christmas.On ? Christmas.Sections() : Names;
+    public static int Total => Places.Count;
+
     public static string Ref(string roomId) => "rainbow:" + roomId;
-    public static string Name(string roomId) => roomId != null && Names.TryGetValue(roomId, out var n) ? n : roomId;
+    public static string Name(string roomId) => roomId != null && Places.TryGetValue(roomId, out var n) ? n : roomId;
 
     public static void Reset()
     {
@@ -78,7 +81,7 @@ public static class RainbowHunt
     public static int Found()
     {
         int n = 0;
-        foreach (var id in Names.Keys)
+        foreach (var id in Places.Keys)
             if (SaveState.Current.RainbowFound.Contains(id) || ApClient.IsChecked(Ref(id))) n++;
         return n;
     }
@@ -104,6 +107,12 @@ public static class RainbowHunt
         float now = Time.unscaledTime;
         if (now < _nextScan) return;
         _nextScan = now + 0.5f;
+        if (Christmas.On)
+        {
+            if (Christmas.Settled)
+                foreach (var (id, room, first, count) in Christmas.BallRanges()) ScanSection(balls, id, room, first, count);
+            return;
+        }
         foreach (var room in rooms)
             if (room != null) Scan(balls, room);
         RoomEntryToast();
@@ -144,7 +153,7 @@ public static class RainbowHunt
                 }
             if (source == null) { source = b.GetColorMaterial(0); from = $"plain ball material '{source.name}'"; }
             _mat = new Material(source) { name = "AP Rainbow Ball" };
-            Plugin.Logger.LogInfo($"Rainbow Hunt: look from {from} ({source.shader?.name}), cycle {_cycle:0.0}s, emissive {_emissive:0.0}, glow {(_glowTemplate != null ? _glowTemplate.name : "none")}, needs {Required} of 7");
+            Plugin.Logger.LogInfo($"Rainbow Hunt: look from {from} ({source.shader?.name}), cycle {_cycle:0.0}s, emissive {_emissive:0.0}, glow {(_glowTemplate != null ? _glowTemplate.name : "none")}, needs {Required} of {Total}");
             return true;
         }
         catch (System.Exception e)
@@ -218,6 +227,84 @@ public static class RainbowHunt
 
         if (spot.IsCollected)
         {
+            PickedUp(id);
+            return;
+        }
+        Paint(b, spot, id, room);
+    }
+
+    static void ScanSection(BallService b, string id, RoomObject room, int first, int count)
+    {
+        var st = SaveState.Current;
+        if (st.RainbowFound.Contains(id) || ApClient.IsChecked(Ref(id)))
+        {
+            if (_targets.Remove(id)) Glow(id, null);
+            ApClient.Check(Ref(id));
+            return;
+        }
+        if (!st.RainbowSpots.TryGetValue(id, out int idx))
+        {
+            if (ApClient.Remote) return;
+            idx = ChooseInSection(b, id, room, first, count);
+            if (idx < 0) return;
+            st.RainbowSpots[id] = idx;
+            SaveState.Save();
+            WorldSync.SendRainbow(id, idx);
+            GameBridge.Notify($"A Rainbow Ball is hiding somewhere in the {Name(id)}.");
+        }
+        var spot = SpotAt(room, idx);
+        if (spot == null) return;
+        if (spot.IsCollected) PickedUp(id);
+        else Paint(b, spot, id, room);
+    }
+
+    static BallSpot SpotAt(RoomObject room, int index)
+    {
+        int slot = room.SpotSlot(index);
+        var spots = room._ballSpots;
+        var spot = spots != null && slot >= 0 && slot < spots.Length ? spots[slot] : null;
+        return spot != null && spot.SpotIndex == index ? spot : null;
+    }
+
+    static int ChooseInSection(BallService b, string id, RoomObject room, int first, int count)
+    {
+        if (count <= 0) return -1;
+        uint h = 2166136261;
+        foreach (char ch in ApClient.Seed + ":" + ApClient.SlotName + ":" + id) { h ^= ch; h *= 16777619; }
+        var rng = new System.Random((int)(h & 0x7fffffff));
+        var rooms = Christmas.AdventRoomBounds();
+        int spare = -1, hidden = 0, indoors = 0, offFloor = 0, buried = 0;
+        for (int k = 0; k < 3000; k++)
+        {
+            int index = first + rng.Next(count);
+            var s = SpotAt(room, index);
+            if (s == null || s.IsCollected) continue;
+            if (room.IsSpotHidden(index)) { hidden++; continue; }
+            var p = s.Position;
+            bool inside = false;
+            foreach (var r in rooms) if (r.Contains(p)) { inside = true; break; }
+            if (inside) { indoors++; continue; }
+            if (spare < 0) spare = index;
+
+            if (!Christmas.OnFloor(p)) { offFloor++; continue; }
+            try { if (b.IsBuried(p)) { buried++; continue; } } catch { }
+            Plugin.Logger.LogInfo($"Rainbow Hunt: {id} Rainbow Ball is spot {index} at {p} ({count} spots; passed over {hidden} hidden, {indoors} behind advent doors, {offFloor} off the floor, {buried} buried)");
+            return index;
+        }
+        Plugin.Logger.LogWarning($"Rainbow Hunt: {id} has no good spot, using {spare} ({hidden} hidden, {indoors} behind advent doors, {offFloor} off the floor, {buried} buried)");
+        return spare;
+    }
+
+    public static IEnumerable<BallSpot> Out(RoomObject room)
+    {
+        foreach (var (r, s) in _targets.Values)
+            if (r != null && s != null && r.Pointer == room.Pointer && !s.IsCollected) yield return s;
+    }
+
+    static void PickedUp(string id)
+    {
+        var st = SaveState.Current;
+        {
             _targets.Remove(id);
             Glow(id, null);
             if (st.RainbowFound.Add(id))
@@ -227,9 +314,7 @@ public static class RainbowHunt
                 GameBridge.Notify($"Rainbow Ball found in the {Name(id)}! ({Found()}/{Required})");
             }
             ApClient.Check(Ref(id));
-            return;
         }
-        Paint(b, spot, id, room);
     }
 
     static BallSpot Find(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<BallSpot> spots, int idx)
@@ -369,11 +454,12 @@ static class RainbowScanner
     static void KeepTarget(TwoPixels.Player.ScannerBehaviour scanner, Il2CppSystem.Collections.Generic.List<BallSpot> spots)
     {
         var room = GameBridge.Rooms?.PlayerRoom;
-        int index = RainbowHunt.SpotIndexFor(room?.RoomId);
-        var all = room?._ballSpots;
-        if (index < 0 || all == null || index >= all.Length) return;
-        var target = all[index];
-        if (target == null || target.IsCollected || !RainbowHunt.IsTarget(target)) return;
+        if (room == null) return;
+        foreach (var target in RainbowHunt.Out(room)) KeepTarget(scanner, spots, target);
+    }
+
+    static void KeepTarget(TwoPixels.Player.ScannerBehaviour scanner, Il2CppSystem.Collections.Generic.List<BallSpot> spots, BallSpot target)
+    {
         float d = Vector3.Distance(scanner._origin, target.Position);
         if (d > scanner._pulseRange) return;
         int at = spots.Count;

@@ -69,6 +69,11 @@ public static class Avatars
         return go;
     }
 
+    public static IEnumerable<(int player, Vector3 pos)> Positions()
+    {
+        foreach (var kv in _all) if (Time.unscaledTime - kv.Value.Heard < 3f) yield return (kv.Key, kv.Value.Target);
+    }
+
     public static void Tick()
     {
         float k = 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime);

@@ -27,7 +27,9 @@ public static class Christmas
         _stageSeen = -1;
         _lastCandy = -1;
         _owned.Clear();
-        _santa = false;
+        _santa = _waitingForBallie = false;
+        _rainbowSections = null;
+        _bounds = null;
         if (!on) return;
         _santa = sd.TryGetValue("santas_house", out var santa) && Convert.ToInt32(santa) != 0;
         _candyScale = sd.TryGetValue("candy_price_scale", out var candy) ? Convert.ToInt32(candy) : 100;
@@ -177,7 +179,7 @@ public static class Christmas
         get
         {
             int stage = SeasonalEventProgress.Stage;
-            return stage < GoalReset && !SaveState.Current.GoalSent && Count(ResetRef) > stage;
+            return stage < GoalReset && (Hunt || !SaveState.Current.GoalSent) && Count(ResetRef) > stage;
         }
     }
 
@@ -226,7 +228,7 @@ public static class Christmas
     }
 
     const int SantaDoor = 24;
-    const string SantaOpen = "ap_santa_open", SantaVisited = "ap_santa_visited";
+    const string Cleaned = "ap_mall_cleaned", SantaOpen = "ap_santa_open", SantaVisited = "ap_santa_visited";
     static readonly Vector3 SantaAt = new(-55.1f, 18.5f, 103.2f);
 
     static bool HasDoor(int number) => _santa && number == SantaDoor
@@ -273,6 +275,7 @@ public static class Christmas
 
     static int _stageSeen = -1, _toldStage = -1;
     static float _settleUntil;
+    static bool _waitingForBallie;
 
     public static void Poll()
     {
@@ -305,7 +308,7 @@ public static class Christmas
         if (room == null || open <= 0) return;
         int got = SeasonalEventProgress.OpenCollected(room);
         LimitRain(got);
-        if (Time.unscaledTime < _settleUntil) return;
+        if (!Settled) return;
         double pct = 100.0 * got / open;
         foreach (var step in _steps) if (pct >= step) ApClient.Check($"mall:{stage}:{step}");
 
@@ -316,7 +319,11 @@ public static class Christmas
         }
         var st = SaveState.Current;
         if (st.GoalSent) return;
-        if (_santa)
+        if (Hunt)
+        {
+            if (ApClient.Remote || RainbowHunt.Found() < RainbowHunt.Required) return;
+        }
+        else if (_santa)
         {
             if (stage >= GoalReset && pct >= GoalPercent && GameBridge.GetStatistic(SantaOpen) <= 0)
             {
@@ -331,11 +338,154 @@ public static class Christmas
             }
             if (ApClient.Remote || GameBridge.GetStatistic(SantaVisited) <= 0) return;
         }
-        else if (ApClient.Remote || stage < GoalReset || pct < GoalPercent) return;
+        else
+        {
+            if (stage >= GoalReset && pct >= GoalPercent && GameBridge.GetStatistic(Cleaned) <= 0) GameBridge.SetStatistic(Cleaned, 1);
+            if (ApClient.Remote || GameBridge.GetStatistic(Cleaned) <= 0) return;
+        }
+        if (Ballie.InSeed && Ballie.RequiredForGoal && !Ballie.Received)
+        {
+            if (!_waitingForBallie) { _waitingForBallie = true; GameBridge.Notify("Goal reached, but Ballie hasn't arrived yet. The goal is sent once he does."); }
+            return;
+        }
         st.GoalSent = true;
         SaveState.Save();
         ApClient.SendGoal();
         GameBridge.Notify("Goal complete!");
+    }
+
+    static bool Hunt => RainbowHunt.Active;
+
+    public static bool Settled => Active && !SeasonalResetSequence.IsRunning && Time.unscaledTime >= _settleUntil
+        && SeasonalEventProgress.Stage == _stageSeen;
+
+    static Dictionary<string, string> _rainbowSections;
+    public static Dictionary<string, string> Sections()
+    {
+        if (_rainbowSections != null) return _rainbowSections;
+        var all = new Dictionary<string, string>();
+        var d = Definition();
+        if (d == null) return all;
+        foreach (var s in d.sections) if (s != null && ApClient.Locations.ContainsKey("rainbow:" + s.SectionId)) all[s.SectionId] = s.Title;
+        return _rainbowSections = all;
+    }
+
+    public static IEnumerable<(string id, TwoPixels.Room.RoomObject room, int first, int count)> BallRanges()
+    {
+        var room = SeasonalEventProgress.FindEventRoom();
+        var d = Definition();
+        if (room == null || d == null) yield break;
+        foreach (var s in d.sections)
+            if (s != null && Sections().ContainsKey(s.SectionId) && SeasonalEventProgress.IsOpen(s))
+                yield return (s.SectionId, room, s.FirstBall, s.ActiveBalls(s.RequiredStage));
+    }
+
+    static List<Bounds> _bounds;
+    static System.IntPtr _boundsRoom;
+
+    public static List<Bounds> AdventRoomBounds()
+    {
+        var room = SeasonalEventProgress.FindEventRoom();
+        if (room == null) return new List<Bounds>();
+        if (_bounds != null && _boundsRoom == room.Pointer) return _bounds;
+        _bounds = new List<Bounds>();
+        _boundsRoom = room.Pointer;
+        var root = room.transform.Find("AdventRooms");
+        if (root == null) root = GameObject.Find("Room_Mall/AdventRooms")?.transform;
+        if (root == null) { Plugin.Logger.LogWarning("Rainbow Hunt: the rooms behind the advent doors weren't found"); return _bounds; }
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+        {
+            var b = r.bounds;
+            if (b.size.sqrMagnitude < 0.01f) continue;
+            b.Expand(new Vector3(0.6f, 0f, 0.6f));
+            b.max += Vector3.up * 3f;
+            _bounds.Add(b);
+        }
+        Plugin.Logger.LogInfo($"Rainbow Hunt: {_bounds.Count} pieces of rooms behind advent doors left out");
+        return _bounds;
+    }
+
+    public static bool OnFloor(Vector3 p)
+    {
+        try
+        {
+            return UnityEngine.AI.NavMesh.SamplePosition(p, out var hit, 1f, -1)
+                && Math.Abs(hit.position.x - p.x) < 0.5f && Math.Abs(hit.position.z - p.z) < 0.5f;
+        }
+        catch (Exception e) { Plugin.LogOnce("Rainbow Hunt, floor: " + e.Message); return true; }
+    }
+
+    internal static void GoalTab(TMPro.TMP_Text header, TwoPixels.Windows95.Win95Meter meter, TMPro.TMP_Text left, TMPro.TMP_Text right,
+                                 Dictionary<string, int> counts, int total, int checkedCount)
+    {
+        int stage = SeasonalEventProgress.Stage, open = SeasonalEventProgress.OpenBalls();
+        var room = SeasonalEventProgress.FindEventRoom();
+        double pct = room != null && open > 0 ? 100.0 * SeasonalEventProgress.OpenCollected(room) / open : 0;
+        int need = stage >= GoalReset ? GoalPercent : (int)Math.Round(100.0 * SeasonalEventProgress.ResetQuota() / Math.Max(1, open));
+        bool done = SaveState.Current.GoalSent;
+        header.text = $"<b>Clean {GoalPercent}% of the Mall after reset {GoalReset}{(_santa ? ", then visit Santa's house" : "")}</b>\n"
+            + $"Reset {stage} / {GoalReset}, {(int)pct}% clean, {need}% needed" + (done ? "   <color=#007A00><b>Goal complete!</b></color>" : "");
+        meter.SetFraction(Mathf.Clamp01((float)(pct / Math.Max(1, need))));
+        if (Hunt)
+        {
+            header.text = $"<b>Rainbow Hunt: find {RainbowHunt.Required} Rainbow Balls</b>\n{RainbowHunt.Found()} / {RainbowHunt.Required}"
+                + (done ? "   <color=#007A00><b>Goal complete!</b></color>" : "");
+            meter.SetFraction(Mathf.Clamp01((float)RainbowHunt.Found() / Math.Max(1, RainbowHunt.Required)));
+        }
+
+        int Got(string r) => counts.TryGetValue(r, out var n) ? n : 0;
+        left.text = $"Slot: <b>{ApClient.SlotName}</b>\nItems received: {total}\nLocations checked: {checkedCount} / {ApClient.Locations.Count}\n"
+            + $"Progressive Resets: {Got(ResetRef)} / {GoalReset}\nGingerbread Men: {Got(GingerbreadRef)} / {SeasonalGingerbread.Total}"
+            + (Ballie.InSeed ? $"\nBallie: {YesNo(Ballie.Received)}{(Ballie.RequiredForGoal ? " (needed for goal)" : "")}" : "")
+            + (Hunt ? $"\nReset {stage} / {GoalReset}, {(int)pct}% clean" + (GoalReset >= 2 ? $"\nRainbow Scanner Mod: {YesNo(Got("rainbowscanner") > 0)}" : "") : "");
+
+        int owned = 0, sold = 0, found = 0, hidden = 0;
+        foreach (var r in ApClient.Locations.Keys)
+        {
+            if (r.StartsWith("gingerbread:")) { hidden++; if (ApClient.IsChecked(r)) found++; }
+            if (r.StartsWith("decor:")) { sold++; if (ApClient.IsChecked(r)) owned++; }
+        }
+        right.text = $"Candy: {SeasonalProfile.GetCurrency(Currency)}\nDecorations: {owned} / {sold}\nGingerbread Men found: {found} / {hidden}"
+            + (ApClient.Locations.ContainsKey("lexi:find") ? $"\nLexi: {(ApClient.IsChecked("lexi:find") ? "<color=#007A00>found</color>" : "-")}" : "");
+        if (Hunt)
+        {
+            right.text += "\n\n<b>Rainbow Balls</b>";
+            foreach (var (id, title) in Sections())
+                right.text += $"\n{title}: " + (SaveState.Current.RainbowFound.Contains(id) || ApClient.IsChecked("rainbow:" + id) ? "<color=#007A00>found</color>" : "-");
+        }
+    }
+
+    static string YesNo(bool yes) => yes ? "<color=#007A00>received</color>" : "<color=#9A0000>not yet</color>";
+
+    internal static void MallTab(TMPro.TMP_Text header, TMPro.TMP_Text left, TMPro.TMP_Text right, Dictionary<string, int> counts)
+    {
+        header.text = "<b>The Mall</b>\nSections and advent doors";
+        var room = SeasonalEventProgress.FindEventRoom();
+        var l = new System.Text.StringBuilder();
+        var d = Definition();
+        if (d != null)
+            foreach (var s in d.sections)
+            {
+                if (s == null || s.RequiredStage > GoalReset) continue;
+                l.AppendLine(SeasonalEventProgress.IsOpen(s)
+                    ? $"{s.Title}: <color=#007A00>{(room != null ? (int)(100 * SeasonalEventProgress.Fill(room, s)) : 0)}% cleaned</color>"
+                    : $"<color=#777777>{s.Title}: opens at reset {s.RequiredStage}</color>");
+            }
+        left.text = l.ToString();
+
+        var ready = new List<string>();
+        int got = 0, all = 0, opened = 0;
+        for (int n = 1; n <= SeasonalAdventDoor.Total; n++)
+        {
+            if (!ApClient.Locations.ContainsKey("advent:" + n)) continue;
+            all++;
+            bool has = counts.ContainsKey("advent:" + n), isOpen = GameBridge.GetStatistic(SeasonalAdventDoor.OpenedKey(n)) > 0;
+            if (has) got++;
+            if (isOpen) opened++;
+            else if (has) ready.Add(n.ToString());
+        }
+        right.text = $"<b>Advent doors</b>\nUnlocks received: {got} / {all}\nOpened: {opened} / {all}"
+            + (ready.Count > 0 ? "\nReady to open: " + string.Join(", ", ready) : "");
     }
 
     public class Shared
@@ -365,6 +515,7 @@ public static class Christmas
         for (int i = 1; i <= SeasonalGingerbread.Total; i++) _keys.Add(SeasonalGingerbread.FoundKey(i));
         _keys.Add(SeasonalAdventLexiRide.FoundStatistic);
         _keys.Add(SantaOpen);
+        _keys.Add(Cleaned);
         _keys.Add(SantaVisited);
         return _keys;
     }

@@ -87,6 +87,10 @@ _item("Fruit Snack", IC.filler, "Filler", "buff:fruit_random")
 _item("Lights Out Trap", IC.trap, "Traps", "trap:lights_out")
 _item("Butterfingers Trap", IC.trap, "Traps", "trap:drop_carried")
 _item("Elf Trap", IC.trap, "Traps", "trap:elf")
+BALLIE = "Ballie"
+RAINBOW_SCANNER = "Rainbow Scanner Mod"
+_item(BALLIE, IC.progression, "Ballie", "ballie")
+_item(RAINBOW_SCANNER, IC.progression, "Rainbow Hunt", "rainbowscanner")
 TRAPS = [_k for _k, _v in item_table.items() if _v.group == "Traps"]
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
@@ -128,6 +132,8 @@ for _id, _name, _stage, _ in HIDDEN_DECOR:
 for _id, _name, _price in DECOR:
     _loc(f"Candy Shop: {_name}", "candy", "decor:" + _id, 0, _price)
 _loc("Find Lexi the cat", "lexi", "lexi:find", next((s for n, s in ADVENT_DOORS if n == LEXI_DOOR), 0))
+for _id, _title, _stage, _ in SECTIONS:
+    _loc(f"{_title} Rainbow Ball", "rainbow", "rainbow:" + _id, _stage)
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 LOCATION_GROUPS: Dict[str, set] = {}

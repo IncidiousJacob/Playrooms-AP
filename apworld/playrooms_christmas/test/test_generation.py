@@ -85,3 +85,101 @@ class TestSantaNeedsResetEight(ChristmasTestBase):
     def test_turned_off(self) -> None:
         self.assertEqual(self.world.options.goal_reset.value, 7)
         self.assertFalse(self.world.fill_slot_data()["santas_house"])
+
+
+class TestStartingItems(ChristmasTestBase):
+    options = {"goal_reset": 8, "flashlight": "start_with", "start_with_hand_upgrades": True, "early_hand_vacuum": "local_early"}
+
+    def test_start(self) -> None:
+        start = {i.name for i in self.multiworld.precollected_items[self.player]}
+        self.assertIn("Flashlight", start)
+        self.assertIn("Progressive Big Pockets", start)
+        self.assertEqual(len(start), 7)
+        self.assertFalse([i for i in self.multiworld.itempool if i.name == "Flashlight"])
+        self.assertEqual(self.multiworld.local_early_items[self.player], {"Hand Vacuum": 1})
+
+
+class TestEarlyHandVacuumShortGoal(ChristmasTestBase):
+    options = {"goal_reset": 2, "early_hand_vacuum": "early"}
+
+    def test_ignored(self) -> None:
+        self.assertFalse(self.multiworld.early_items[self.player])
+
+
+class TestCounts(ChristmasTestBase):
+    options = {"goal_reset": 8, "ball_vacuum_count": 1, "robot_vacuum_count": 3, "charging_station_count": 2}
+
+    def test_counts(self) -> None:
+        for name, count in (("Ball Vacuum", 1), ("Robot Vacuum", 3), ("Charging Station", 2)):
+            self.assertEqual(len(self.get_items_by_name(name)), count, name)
+
+
+class TestNoRobots(ChristmasTestBase):
+    options = {"goal_reset": 8, "robot_vacuum_count": 0}
+
+    def test_none(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertFalse(self.get_items_by_name("Robot Vacuum"))
+        self.assertNotIn("Skills: Robot Turbo Motor Level 1", names)
+        self.assertNotIn("Skills: Wide Suction Level 1", names)
+        self.assertFalse(self.get_items_by_name("Progressive Robot Turbo Motor"))
+
+
+class TestColors(ChristmasTestBase):
+    options = {"ball_palette": "ocean", "equipment_colors": "match_ball_palette", "buff_duration_mode": "skills"}
+
+    def test_slot_data(self) -> None:
+        data = self.world.fill_slot_data()
+        self.assertEqual(data["ball_palette_name"], "ocean")
+        self.assertEqual(data["equipment_colors"], data["ball_palette"])
+        self.assertEqual(data["buff_duration_mode"], 3)
+
+
+class TestBallie(ChristmasTestBase):
+    def test_needed(self) -> None:
+        self.collect_all_but(["Ballie", "Victory"])
+        self.assertBeatable(False)
+        self.collect_by_name(["Ballie"])
+        self.assertBeatable(True)
+
+
+class TestBallieNotNeeded(ChristmasTestBase):
+    options = {"ballie_required": False}
+
+    def test_not_needed(self) -> None:
+        self.collect_all_but(["Ballie", "Victory"])
+        self.assertBeatable(True)
+        self.assertEqual(len(self.get_items_by_name("Ballie")), 1)
+
+
+class TestRainbowHunt(ChristmasTestBase):
+    options = {"goal": "rainbow_hunt", "goal_reset": 3, "rainbow_balls_required": 9, "santas_house": True}
+
+    def test_balls(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player) if loc.name.endswith("Rainbow Ball")}
+        self.assertEqual(names, {"Fountain Hall Rainbow Ball", "Concourse Rainbow Ball", "Slide Hall Rainbow Ball",
+                                 "Concourse, 1st Floor Rainbow Ball"})
+        self.assertEqual(self.world.fill_slot_data()["rainbow_balls_required"], 4)
+
+    def test_scanner(self) -> None:
+        self.assertEqual(len(self.get_items_by_name("Scanner")), 1)
+        self.collect_all_but(["Scanner", "Victory"])
+        self.assertTrue(self.can_reach_location("Concourse Rainbow Ball"))
+        self.assertFalse(self.can_reach_location("Slide Hall Rainbow Ball"))
+        self.assertBeatable(False)
+        self.collect_by_name(["Scanner"])
+        self.assertBeatable(True)
+
+
+class TestRainbowHuntWholeMall(ChristmasTestBase):
+    options = {"goal": "rainbow_hunt", "goal_reset": 8, "santas_house": True}
+
+    def test_no_santa(self) -> None:
+        self.assertFalse(self.world.fill_slot_data()["santas_house"])
+        self.assertEqual(len(self.get_items_by_name("Rainbow Scanner Mod")), 1)
+
+
+class TestNoHunt(ChristmasTestBase):
+    def test_none(self) -> None:
+        self.assertFalse(self.get_items_by_name("Rainbow Scanner Mod"))
+        self.assertFalse([n for n in self.multiworld.regions.location_cache[self.player] if n.endswith("Rainbow Ball")])

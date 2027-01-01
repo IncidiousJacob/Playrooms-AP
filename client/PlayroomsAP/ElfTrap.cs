@@ -11,6 +11,8 @@ public static class ElfTrap
     static bool _sent;
     static Vector3 _target;
 
+    public static bool Is(SeasonalElf elf) => _elf is not null && elf != null && _elf.Pointer == elf.Pointer;
+
     public static void Reset()
     {
         _elf = null;

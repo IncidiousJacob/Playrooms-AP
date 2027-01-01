@@ -24,7 +24,7 @@ public static class Multiplayer
 
     public const int MaxPlayers = 4;
 
-    const string Protocol = Plugin.Version + " build 9";
+    const string Protocol = Plugin.Version + " build 11";
 
     class Guest
     {
@@ -94,6 +94,8 @@ public static class Multiplayer
     }
 
     static ulong Me => SteamClient.SteamId.Value;
+
+    public static bool Playing => InWorld && (Mode == Role.Host ? Guests.Exists(g => g.In) : Mode == Role.Guest && _entered);
     static bool InWorld => !ApSaves.AtMenu && GameBridge.InGame;
 
     public static void Host()
@@ -152,6 +154,7 @@ public static class Multiplayer
         _pendingChecks.Clear();
         Avatars.Clear();
         try { EquipmentSync.Reset(); } catch (Exception e) { Plugin.LogOnce("Equipment, stopping: " + e.Message); }
+        try { ElfSync.Reset(); } catch (Exception e) { Plugin.LogOnce("Elves, stopping: " + e.Message); }
         WorldSync.Stop();
         if (say) Status = "";
         if (wasGuest)
@@ -277,6 +280,7 @@ public static class Multiplayer
         {
             WorldSync.Tick(Mode == Role.Host);
             EquipmentSync.Tick(Mode == Role.Host);
+            ElfSync.Tick();
         }
         if (Linked && InWorld && now >= _nextState)
         {
@@ -822,6 +826,13 @@ public static class Multiplayer
         var r = new Reader(data);
         byte type = r.Byte();
         if (!g.Linked && type != MsgHello) return;
+        if (type is WorldSync.MsgElves or WorldSync.MsgElfGive)
+        {
+            if (!g.In || g.Behind) return;
+            foreach (var other in Guests) if (other != g && other.In) SendElf(other.Id, data, type == WorldSync.MsgElfGive);
+            ElfSync.Handle(data);
+            return;
+        }
         if (type >= WorldSync.MsgBalls)
         {
             if (g.Behind) return;
@@ -926,6 +937,7 @@ public static class Multiplayer
         var r = new Reader(data);
         byte type = r.Byte();
         if (!_toHost && type is not (MsgWelcome or MsgRefuse)) return;
+        if (type is WorldSync.MsgElves or WorldSync.MsgElfGive) { if (InWorld && !_needSave) ElfSync.Handle(data); return; }
         if (type >= WorldSync.MsgBalls) { WorldSync.Handle(data); return; }
         switch (type)
         {
@@ -1040,6 +1052,15 @@ public static class Multiplayer
         var how = reliable ? P2PSend.Reliable : P2PSend.UnreliableNoDelay;
         if (Mode == Role.Guest) ToHost(data, channel, how);
         else foreach (var g in Guests) if (g.In) SendTo(g.Id, data, channel, how);
+    }
+
+    static void SendElf(ulong to, byte[] data, bool reliable) =>
+        SendTo(to, data, reliable ? ChannelReliable : ChannelState, reliable ? P2PSend.Reliable : P2PSend.UnreliableNoDelay);
+
+    internal static void SendElves(byte[] data, bool reliable)
+    {
+        if (Mode == Role.Guest) SendElf(Peer, data, reliable);
+        else foreach (var g in Guests) if (g.In) SendElf(g.Id, data, reliable);
     }
 
     static void ToHost(byte[] data, int channel, P2PSend how) => SendTo(Peer, data, channel, how);

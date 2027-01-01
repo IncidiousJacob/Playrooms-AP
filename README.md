@@ -5,7 +5,7 @@ Made for Playrooms 1.0.11. The Rainbow Hunt goal needs 1.0.5 or newer.
 
 Installing the mod
 
-Unzip Playrooms_AP_0.5.2.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
+Unzip Playrooms_AP_0.5.3.zip straight into your Playrooms folder, the one with Playrooms.exe. Say yes if Windows asks to merge folders.
 Start Playrooms. The first launch takes a few minutes and may look frozen; that's normal. A console window may open too; leave it open.
 
 Setting up the multiworld
@@ -35,8 +35,9 @@ The robots' disco has flashing coloured lights. Set photosensitive_mode: true in
 
 Updating from an earlier version
 
-Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_052.dll is left. Seeds made with an older apworld keep working, but new options (like the seeded hotel rooms, the Backroom unlocks, turning a room's locks off, Entrance Rando, Robo Rave, Photosensitive Mode or Robot Slot Names) need a seed generated with the matching apworld.
+Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or after unzipping, so only PlayroomsAP_053.dll is left. Seeds made with an older apworld keep working, but new options (like the seeded hotel rooms, the Backroom unlocks, turning a room's locks off, Entrance Rando, Robo Rave, Photosensitive Mode or Robot Slot Names) need a seed generated with the matching apworld.
 If you tested Playrooms Christmas before 0.1.0, replace both its apworld and your yaml: an older test yaml asks for a higher version number and won't generate.
+Playrooms Christmas seeds made with 0.1.0 keep working. Rainbow Hunt, Ballie and the other options added in 0.1.1 need a new seed.
 Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
 
 Crashes from video memory

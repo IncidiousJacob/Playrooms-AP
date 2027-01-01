@@ -13,7 +13,7 @@ namespace PlayroomsAP;
 
 public static class WorldSync
 {
-    public const byte MsgBalls = 20, MsgRestore = 21, MsgPit = 22, MsgCash = 23, MsgTotals = 24, MsgDay = 25, MsgMall = 26, MsgMask = 27, MsgNight = 28;
+    public const byte MsgBalls = 20, MsgRestore = 21, MsgPit = 22, MsgCash = 23, MsgTotals = 24, MsgDay = 25, MsgMall = 26, MsgMask = 27, MsgNight = 28, MsgElves = 29, MsgElfGive = 30, MsgRainbow = 31;
     const int PicksPerFrame = 400, PitBallsPerFrame = 25;
 
     class Totals
@@ -97,6 +97,7 @@ public static class WorldSync
     {
         _held = true;
         EquipmentSync.OnReload();
+        ElfSync.Reset();
         _out.Clear(); _waiting.Clear(); _picked.Clear(); _pickQueue.Clear(); _pitQueue.Clear(); _pitLate.Clear(); _pitAhead.Clear();
         _drift.Clear(); _fullAt.Clear(); _scans.Clear(); _settled.Clear();
         _dayTarget = -1;
@@ -109,6 +110,7 @@ public static class WorldSync
         if (_held && ApClient.Remote) EmptyPockets();
         _held = false;
         EquipmentSync.OnReload();
+        ElfSync.Reset();
         _pausedUntil = Time.unscaledTime + 3f;
         Plugin.Logger.LogInfo("World sync: paused while the game reloads its save");
     }
@@ -366,6 +368,15 @@ public static class WorldSync
         _daySeen = day;
     }
 
+    public static void SendRainbow(string section, int spot)
+    {
+        if (!_on) return;
+        var w = new Multiplayer.Writer(MsgRainbow);
+        w.Str(section);
+        w.Int(spot);
+        _out.Add(w.Bytes());
+    }
+
     static void SendPart(int day, bool night)
     {
         var w = new Multiplayer.Writer(MsgNight);
@@ -596,6 +607,12 @@ public static class WorldSync
                 break;
             case MsgDay:
                 StartDay(r.Int(), new Vector3(r.Float(), r.Float(), r.Float()), r.Str());
+                break;
+            case MsgRainbow:
+                string section = r.Str();
+                SaveState.Current.RainbowSpots[section] = r.Int();
+                SaveState.Save();
+                Plugin.Logger.LogInfo($"Rainbow Hunt: {section} Rainbow Ball is spot {SaveState.Current.RainbowSpots[section]}, from the host");
                 break;
             case MsgNight:
                 int partDay = r.Int();

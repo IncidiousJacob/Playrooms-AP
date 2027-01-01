@@ -166,20 +166,32 @@ The Christmas event's mall is its own Archipelago game, with its own apworld (`p
 mod notices which game your slot is for. It uses its own AP saves, candy and decorations, so your own event progress is
 never touched.
 
-- **Goal:** clean *Goal Percent* % (default 80) of the open mall after reset *Goal Reset* (1–8, default 5). With *Santa's
-  House* on and *Goal Reset* 8, that opens advent door 24, and you finish by walking into the house behind it.
-- **Resets:** each one needs 80% of the open mall cleaned and the next *Progressive Reset* item. There are none after the
-  goal's reset.
+- **Goal clean_mall** *(default)*: clean *Goal Percent* % (default 80) of the open mall after reset *Goal Reset* (1–8,
+  default 5). With *Santa's House* on and *Goal Reset* 8, that opens advent door 24, and you finish by walking into the
+  house behind it.
+- **Goal rainbow_hunt:** every section that opens by *Goal Reset* hides one Rainbow Ball. Find *Rainbow Balls Required* of
+  them (1–9, default 5, lowered to what the seed has). Each is a check and stays found after a reset. Past the Fountain
+  Hall and the Concourse they need the Scanner and the Rainbow Scanner Mod. The Mall's own rainbow-coloured ball behind an
+  advent door doesn't count.
+- **Ballie** works as in the main game: he stays hidden until you receive him, and with *Ballie Required for Goal* on
+  (default) either goal is only sent once you have him.
+- **Resets:** each one needs 80% of the open mall cleaned and the next *Progressive Reset* item. There are none after
+  *Goal Reset*.
 - **Items:** Progressive Resets, an unlock for each advent door, 20 Gingerbread Men, tools, Sprint, Crouch, the coffee
   machine, the fruit basket, skill levels, ball vents, day clocks, and filler: Free Candy (200 candy), Cash Bundle, Bonus
-  Balls and buffs.
+  Balls and buffs. *Ball Vacuum*, *Robot Vacuum* and *Charging Station Count* limit how many there are, and you can start
+  with the Flashlight or the first hand upgrades, or get the Hand Vacuum early.
 - **Locations:** mall cleaning steps after each reset, advent doors, gingerbread men, the four hidden decorations, Lexi,
   everything in the candy shop, and the skills, tools, ball vents and day clocks you buy. Cleaning checks above 80% can
   be missed by resetting, so they only hold filler and traps.
 - **Traps:** Lights Out, Butterfingers and Elf.
 - **Prices:** *Price Scale* sets cash prices and *Candy Price Scale* sets candy prices.
+- **Looks and buffs:** *Ball Palette*, *Equipment Colors*, *Robot Slot Names* and *Buff Duration Mode* work as in the main
+  game. Coffee Strong Brew and Fruit Fresh Picked are always items and checks here.
+- **archipelago.exe** shows your goal, the mall's sections, advent doors, equipment and skills.
 - **Multiplayer:** works as in the main game. Resets, advent doors, candy and decorations are shared, and a reset at night
-  starts a new day for everyone.
+  starts a new day for everyone. All players see the same elves, and each elf goes after whoever is nearest. An Elf
+  Trap's elf is seen by everyone but only hunts the player it was meant for.
 
 ## Dying with items on the way
 

@@ -21,7 +21,7 @@ public static class ArchipelagoExe
     static float _nextRefresh, _nextTry;
     static bool _failed;
 
-    static readonly string[] Tabs = { "Goal", "Rooms", "Equipment", "Skills" };
+    static string[] Tabs => new[] { "Goal", Christmas.On ? "Mall" : "Rooms", "Equipment", "Skills" };
 
     static readonly (string key, string room)[] Keys =
     {
@@ -187,6 +187,7 @@ public static class ArchipelagoExe
 
     static void Build(Win95RuntimeKit kit, RectTransform client)
     {
+        var Tabs = ArchipelagoExe.Tabs;
         var size = client.rect.size;
         float w = size.x > 50 ? size.x : 544f, h = size.y > 50 ? size.y : 400f;
         const float pad = 8f, tabH = 24f;
@@ -239,8 +240,8 @@ public static class ArchipelagoExe
             _left.fontSize = _right.fontSize = _tab == 3 ? 11f : 13f;
             switch (_tab)
             {
-                case 0: GoalTab(counts, total); break;
-                case 1: RoomsTab(counts); break;
+                case 0: if (Christmas.On) Christmas.GoalTab(_header, _meter, _left, _right, counts, total, CheckedCount()); else GoalTab(counts, total); break;
+                case 1: if (Christmas.On) Christmas.MallTab(_header, _left, _right, counts); else RoomsTab(counts); break;
                 case 2: EquipmentTab(counts); break;
                 default: SkillsTab(counts); break;
             }
