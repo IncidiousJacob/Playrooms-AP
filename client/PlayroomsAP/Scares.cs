@@ -54,7 +54,7 @@ static class Scares
             total++;
             if (!c.gameObject.scene.IsValid()) continue;
             inScene++;
-            if (Scripted.Contains(c.cueId) || c.cueId.StartsWith("pit_watcher_")) { scripted++; continue; }
+            if (c.cueId == "waitingarea_portal_sight" || Scripted.Contains(c.cueId) || c.cueId.StartsWith("pit_watcher_")) { scripted++; continue; }
             RoomObject cueRoom = null;
             try { cueRoom = c.GetComponentInParent<RoomObject>(true); } catch { }
             bool fired = Try(() => c.HasFired);

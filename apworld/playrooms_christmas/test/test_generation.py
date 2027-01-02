@@ -74,6 +74,89 @@ class TestUpgradesNeedResetEight(ChristmasTestBase):
         self.assertNotIn("Skills: Golden Balls Level 1", names)
 
 
+class TestStartWithVacuumCollect(ChristmasTestBase):
+    options = {"start_with_vacuum_collect": True}
+
+    def test_only_vacuum_collect_is_given(self) -> None:
+        name = "Progressive Vacuum Collect"
+        self.assertEqual([i.name for i in self.multiworld.precollected_items[self.player]], [name])
+        self.assertNotIn(name, [i.name for i in self.multiworld.itempool])
+        self.assertIn("Skills: Vacuum Collect Level 1", {loc.name for loc in self.multiworld.get_locations(self.player)})
+
+
+class TestStartWithVacuumCollectAndHandUpgrades(ChristmasTestBase):
+    options = {"start_with_vacuum_collect": True, "start_with_hand_upgrades": True}
+
+    def test_given_once(self) -> None:
+        start = [i.name for i in self.multiworld.precollected_items[self.player]]
+        self.assertEqual(start.count("Progressive Vacuum Collect"), 1)
+        self.assertEqual(len(start), 6)
+
+
+class TestRandomizeColors(ChristmasTestBase):
+    options = {"randomize_colors": True}
+
+    def test_all_colors_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        colors = [i for i in self.multiworld.itempool if i.name.endswith(" Color")]
+        self.assertEqual(sorted(i.name for i in colors),
+                         ["Blue Color", "Green Color", "Orange Color", "Purple Color", "Red Color", "Yellow Color"])
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in colors))
+
+
+class TestRandomizeColorsSmallSeed(ChristmasTestBase):
+    options = {"randomize_colors": True, "goal_reset": 1}
+
+    def test_all_colors_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        colors = [i for i in self.multiworld.itempool if i.name.endswith(" Color")]
+        self.assertEqual(sorted(i.name for i in colors),
+                         ["Blue Color", "Green Color", "Orange Color", "Purple Color", "Red Color", "Yellow Color"])
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in colors))
+
+
+class TestRandomizeLetters(ChristmasTestBase):
+    options = {"randomize_letters": True}
+
+    def test_every_letter_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        letters = [i for i in self.multiworld.itempool if i.name.startswith("Letter ")]
+        self.assertEqual(sorted(i.name[-1] for i in letters), list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in letters))
+
+
+class TestRandomizeLettersSmallSeed(ChristmasTestBase):
+    options = {"randomize_letters": True, "randomize_colors": True, "goal_reset": 1}
+
+    def test_every_letter_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        letters = [i for i in self.multiworld.itempool if i.name.startswith("Letter ")]
+        self.assertEqual(sorted(i.name[-1] for i in letters), list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in letters))
+
+
+class TestRepairs(ChristmasTestBase):
+    options = {"goal_reset": 6}
+
+    def test_each_station_needs_its_kit_and_the_door(self) -> None:
+        for n in range(1, 5):
+            kit = f"Station Repair Kit {n}"
+            for missing in (kit, "Advent Door 16 Unlock"):
+                state = self.multiworld.get_all_state(False)
+                state.remove(self.get_item_by_name(missing))
+                self.assertFalse(state.can_reach_location(f"Repair Station {n}", self.player))
+            self.assertTrue(self.multiworld.get_all_state(False).can_reach_location(f"Repair Station {n}", self.player))
+
+
+class TestNoRepairsBeforeTheDoor(ChristmasTestBase):
+    options = {"goal_reset": 5}
+
+    def test_left_out(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertNotIn("Repair Station 1", names)
+        self.assertFalse(any("Repair Kit" in i.name for i in self.multiworld.itempool))
+
+
 class TestShortHard(ChristmasTestBase):
     options = {"goal_reset": 1, "goal_percent": 10, "logic_difficulty": "hard"}
 

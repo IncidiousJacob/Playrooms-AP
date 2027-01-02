@@ -223,6 +223,12 @@ class StartWithHandUpgrades(Toggle):
     display_name = "Start With Hand Upgrades"
 
 
+class StartWithVacuumCollect(Toggle):
+    """Start with Vacuum Collect, which lets you hold the button to keep picking up balls. It is removed from the
+    item pool; the purchase check for it stays in the game. Start With Hand Upgrades already includes it."""
+    display_name = "Start With Vacuum Collect"
+
+
 class EarlyHandVacuum(Choice):
     """Force the Hand Vacuum into the first sphere of the multiworld.
     off: placed normally.
@@ -248,7 +254,8 @@ class BallVacuumCount(Range):
 class RobotVacuumCount(Range):
     """How many Robot Vacuums are placed in the item pool at most (vanilla: 8). A short goal has fewer: two from
     Goal Reset 3, three from 5, five from 6, six from 7, all eight at 8.
-    With 0 there are no robots, and the robot skills have no checks and no items."""
+    With 0 there are none in the pool, and the robot skills have no checks and no items. From Goal Reset 6 on, the four
+    broken stations behind advent door 16 still give a robot each once you repair them."""
     display_name = "Robot Vacuum Count"
     range_start = 0
     range_end = 8
@@ -297,6 +304,19 @@ class BallPalette(Choice):
     default = 1
 
 
+class RandomizeColors(Toggle):
+    """The game starts in greyscale, and six useful items bring its colours back: Red, Orange, Yellow, Green, Blue and
+    Purple. Pink comes back with Purple and brown with Orange. No check or goal needs a colour."""
+    display_name = "Randomize Colors"
+
+
+class RandomizeLetters(Toggle):
+    """The letters A to Z are missing from the game's texts until you receive them: 26 useful items, Letter A to
+    Letter Z. Numbers and symbols always show, and so do letters that are part of a picture. No check or goal needs a
+    letter. Very small seeds drop some skill levels to make room."""
+    display_name = "Randomize Letters"
+
+
 class EquipmentColors(Choice):
     """Colours of the equipment: robot vacuums, charging stations, ball vacuums and the hand vacuum (cosmetic only).
     Every copy gets its own colour, and a seed always uses the same colours.
@@ -331,6 +351,7 @@ class ChristmasOptions(PerGameCommonOptions):
     logic_difficulty: LogicDifficulty
     flashlight: FlashlightMode
     start_with_hand_upgrades: StartWithHandUpgrades
+    start_with_vacuum_collect: StartWithVacuumCollect
     early_hand_vacuum: EarlyHandVacuum
     price_scale: PriceScale
     candy_price_scale: CandyPriceScale
@@ -351,6 +372,8 @@ class ChristmasOptions(PerGameCommonOptions):
     game_mode: GameMode
     ball_palette: BallPalette
     equipment_colors: EquipmentColors
+    randomize_colors: RandomizeColors
+    randomize_letters: RandomizeLetters
     robot_slot_names: RobotSlotNames
     death_link: DeathLink
 
@@ -358,10 +381,10 @@ class ChristmasOptions(PerGameCommonOptions):
 option_groups = [
     OptionGroup("Goal", [Goal, GoalReset, GoalPercent, SantasHouse, RainbowBallsRequired, BallieRequired]),
     OptionGroup("Locations and Logic", [CleanPercentStep, LogicDifficulty, FlashlightMode, StartWithHandUpgrades,
-                                        EarlyHandVacuum, PriceScale, CandyPriceScale, SkillProgression]),
+                                        StartWithVacuumCollect, EarlyHandVacuum, PriceScale, CandyPriceScale, SkillProgression]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount, FreeCandyWeight, CashWeight,
                               BonusBallsWeight, BuffWeight]),
     OptionGroup("Traps", [TrapPercentage, LightsOutTrapWeight, ButterfingersTrapWeight, ElfTrapWeight]),
-    OptionGroup("Game", [GameMode, DeathLink, BallPalette, EquipmentColors, RobotSlotNames, BuffDurationMode,
-                         BuffDuration]),
+    OptionGroup("Game", [GameMode, DeathLink, BallPalette, EquipmentColors, RandomizeColors, RandomizeLetters, RobotSlotNames,
+                         BuffDurationMode, BuffDuration]),
 ]

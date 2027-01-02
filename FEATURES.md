@@ -39,8 +39,8 @@
 | **Classrooms** | 3 | *School: Clean [Classroom]*: pick up every ball in that classroom. Needs its key. Only with *School Classroom Locks* on. |
 | **Rainbow Balls** | 7 | Pick up a room's Rainbow Ball. Only with the *rainbow_hunt* goal. The seed picks which part of each room it's in (the open part, one hotel room, one classroom, or one walled-off area). |
 | **Sparrows** | 20 | Find a sparrow. Only with *Sparrowsanity* on. |
-| **Jumpscares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
-| **Horror cues** | 89 | The first time each smaller horror event happens (81 events plus 8 ball pit watchers). Only with *Scaresanity*. |
+| **DeathScares** | 6 | Get caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet or Susanne (hall monitor, office). Only with *Scaresanity*. |
+| **Horror cues** | 88 | The first time each smaller horror event happens (80 events plus 8 ball pit watchers). Only with *Scaresanity*. |
 
 Each seed only includes the Playroom plus enough random rooms to reach the goal, then one extra room (earlier rooms
 are picked more often). Each room after the Playroom needs one more copy of Progressive Longer Days and Progressive Slow
@@ -74,6 +74,7 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Backroom Locks | on (default) / off. Closes off the Backroom's vent area and its two doors until their items arrive. |
 | Entrance Rando | on / off (default). The Playroom's six side doors lead to different rooms than usual. |
 | Scaresanity | off / jumpscares / horror_cues / both (never in cozy mode) |
+| Scare Frequency | normal (default, up to 3 a day) / more / many |
 | Scare Items | filler_only / any_item. Scares are random, so any_item can leave players stuck. |
 | Skill Progression | vanilla (normal strength) / boosted (each level re-adds all earlier levels) |
 | Buff Duration Mode | seconds / end_of_day / permanent / skills (Coffee Strong Brew and Fruit Fresh Picked are only randomized with skills) |
@@ -81,6 +82,9 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Logic Difficulty | easy / hard |
 | Flashlight | start_with / randomized |
 | Start With Hand Upgrades | on / off |
+| Randomize Colors | on / off. The game starts in greyscale; six useful items bring the colours back |
+| Randomize Letters | on / off. Letters are missing from all texts; 26 useful items bring them back. The F7 and F8 windows stay readable |
+| Start With Vacuum Collect | on / off (only that one upgrade) |
 | Early Hand Vacuum | off / early / local_early |
 | Price Scale | 25–200% (default 50) |
 | Ball Vacuum / Robot Vacuum / Charging Station Count | How many of each are in the item pool. With 0 Robot Vacuums, the robot skills have no checks or items. |
@@ -114,8 +118,13 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
   Coffee Table and Sparrow 10) and the 1st door (12,401 balls, the Three-Seat Couch and Sparrow 11) need their unlocks; the
   2nd door (8,982 balls and Sparrow 18) needs both door unlocks.
 - With a room's locks off, everything in it only needs the room itself (and Crouch where noted).
+- Scares in one spot need its key or unlock when that lock is on: Hotel rooms 838, 638, 125, 338, 5 and one of 280, 289 or 395,
+  the Projector Classroom, the Classroom Near Ball Vent (the three detention scares), and the Backroom, Poolroom, Office and
+  Waiting Area parts the scare happens in. Ball Pit Watchers need their pit to be full.
+- Playroom Ball Wake, Waiting Area Ball Rain, Playroom Pit Deposit and Pit Hand Catch come sooner than other scares. Once they
+  can't happen any more (the room is 95% clean, or every pit is full), their check is sent.
 - Robo Rave needs all 8 Robot Vacuums.
-- Every collectable needs its room. The Three-Seat Couch (Backroom) needs Crouch, and the Weeping Puppet jumpscare needs the Office. Sparrow 4 has no requirements.
+- Every collectable needs its room. The Three-Seat Couch (Backroom) needs Crouch, and the Weeping Puppet DeathScare needs the Office. Sparrow 4 has no requirements.
 
 ## Hotel Room Locks
 
@@ -123,6 +132,9 @@ Each of the Hotel's 56 rooms has its own door. With *Hotel Room Locks* on, those
 arrives; a locked door rattles and shows which key it needs. The Hotel swaps its rooms every morning, and the door
 number, the lock and the room's balls all move together, so a key always opens the same room. archipelago.exe shows
 how many hotel keys you have and how many hotel rooms you've cleaned.
+
+With the locks on or off, a hotel room's number plaque is crossed out by itself once the room's last ball is picked up.
+You can still click a plaque to change it.
 
 Every seed puts the Abstract Sculpture and Sparrows 1, 5, 9 and 20 in five hotel rooms of its own, with or without the
 locks. They stay in that room when the Hotel swaps its rooms, and the spoiler log lists the room numbers.
@@ -156,6 +168,12 @@ their disco.
 In the main game, **P** ends the day and starts the lights out sequence right away. In multiplayer any player can press it, and
 it gets dark for everyone. It works once the first day has started, and not at the computer or in Playrooms Christmas.
 
+## Clear buffs key
+
+**O** takes off all your coffee and fruit buffs at once: the ones from *Coffee Break* and *Fruit Snack* items and the ones from the
+coffee machine and fruit basket. Cleared buffs don't come back, even with *Buff Duration Mode* on permanent, but you can get new
+ones as usual. It works in both games, not at the computer, and in multiplayer it only clears your own.
+
 ## Multiplayer
 
 Up to four people can play one slot together over Steam (F7). Only the host connects to Archipelago.
@@ -181,12 +199,15 @@ never touched.
   advent door doesn't count.
 - **Ballie** works as in the main game: he stays hidden until you receive him, and with *Ballie Required for Goal* on
   (default) either goal is only sent once you have him.
+- **Randomize Colors** and **Randomize Letters** work as in the main game.
+- **Station repairs:** with *Goal Reset* 6 or more, the four broken charging stations behind advent door 16 are checks. Each
+  needs its own *Station Repair Kit* instead of cash and a later reset. Once repaired, the station and its robot work.
 - **Resets:** each one needs 80% of the open mall cleaned and the next *Progressive Reset* item. There are none after
   *Goal Reset*.
 - **Items:** Progressive Resets, an unlock for each advent door, 20 Gingerbread Men, tools, Sprint, Crouch, the coffee
   machine, the fruit basket, skill levels, ball vents, day clocks, and filler: Free Candy (200 candy), Cash Bundle, Bonus
   Balls and buffs. *Ball Vacuum*, *Robot Vacuum* and *Charging Station Count* limit how many there are, and you can start
-  with the Flashlight or the first hand upgrades, or get the Hand Vacuum early.
+  with the Flashlight, the first hand upgrades or only Vacuum Collect, or get the Hand Vacuum early.
 - **Locations:** mall cleaning steps after each reset, advent doors, gingerbread men, the four hidden decorations, Lexi,
   everything in the candy shop, and the skills, tools, ball vents and day clocks you buy. Cleaning checks above 80% can
   be missed by resetting, so they only hold filler and traps.
@@ -223,6 +244,7 @@ Start menu entry). Its tabs show:
 - **Rooms:** which rooms you have access to and how much of each is cleaned, plus hotel and classroom keys.
 - **Equipment:** tools and upgrades received, plus how many vents, clocks and furniture pieces you have.
 - **Skills:** levels received for every randomized skill.
+- **Scares** (only with *Scaresanity*): the scares still missing in each room, with a hint for each. *Back* and *Next* switch rooms.
 
 ## AP saves
 

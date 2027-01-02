@@ -35,6 +35,12 @@ Playrooms:
   flashlight: randomized
   # Start with level 1 of all six hand upgrades
   start_with_hand_upgrades: false
+  # Start with only Vacuum Collect (hold the button to keep picking up balls)
+  start_with_vacuum_collect: false
+  # Start in greyscale; six useful items bring the colours back
+  randomize_colors: false
+  # Letters are missing from all texts; 26 useful items bring them back
+  randomize_letters: false
   # off | early (sphere 1, anyone's world) | local_early (sphere 1, your world)
   early_hand_vacuum: off
 
@@ -42,11 +48,13 @@ Playrooms:
 
   # Finding each sparrow sends a check
   sparrowsanity: false
-  # Horror events send checks: off | jumpscares (6) | horror_cues (89) | both. Never in cozy mode.
+  # Horror events send checks: off | jumpscares (6 DeathScares) | horror_cues (88) | both. Never in cozy mode.
   scaresanity: off
   # filler_only (recommended) | any_item
   # WARNING: scares are random and many may never happen; any_item can leave players stuck.
   scare_items: filler_only
+  # How often the smaller scares happen: normal (up to 3 a day) | more | many. Never in cozy mode.
+  scare_frequency: normal
   # vanilla (normal game strength) | boosted (each level re-adds every earlier level's bonus)
   skill_progression: vanilla
   # How long Coffee Break / Fruit Snack last: seconds | end_of_day | permanent | skills

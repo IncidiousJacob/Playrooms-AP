@@ -87,6 +87,7 @@ public class ApGui : MonoBehaviour
         var e = Event.current;
         if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.F8) { SetVisible(!Visible); e.Use(); }
         if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.P && !Visible && !MpVisible) GameBridge.NightKey();
+        if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.O && !Visible && !MpVisible) Buffs.ClearKey();
         if (e != null && e.type == EventType.Repaint) DrawToasts();
         if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.F7 && !(Visible && _focus >= 0)) { MpVisible = !MpVisible; Multiplayer.CloseWindow = false; e.Use(); }
         if (MpVisible) DrawMultiplayer();
@@ -213,8 +214,8 @@ public class ApGui : MonoBehaviour
             var r = new Rect(x, y, w, h);
             Try("Box", () => GUI.Box(r, ""));
             Try("Box", () => GUI.Box(r, ""));
-            Try("Label", () => GUI.Label(new Rect(x + 10, y + 5, w - 20, 20), t.Title));
-            Try("Label", () => GUI.Label(new Rect(x + 10, y + 25, w - 20, 22), t.Body));
+            Try("Label", () => GUI.Label(new Rect(x + 10, y + 5, w - 20, 20), LetterLock.Hide(t.Title)));
+            Try("Label", () => GUI.Label(new Rect(x + 10, y + 25, w - 20, 22), LetterLock.Hide(t.Body)));
             y += h + 6;
         }
         Try("color", () => GUI.color = old);

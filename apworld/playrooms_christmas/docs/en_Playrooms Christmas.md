@@ -22,6 +22,7 @@ opens another section and brings all the balls back, more of them every time.
 
 - Every *Clean Percent Step* % of the open mall, for each reset
 - Opening each advent door and finding each gingerbread man
+- Repairing the four broken charging stations behind advent door 16 (Goal Reset 6 and up)
 - The four hidden decorations
 - Finding Lexi
 - The Rainbow Balls, with the *rainbow_hunt* goal
@@ -33,6 +34,11 @@ opens another section and brings all the balls back, more of them every time.
 
 - *Progressive Reset*
 - *Advent Door N Unlock* for each door
+- *Red*, *Orange*, *Yellow*, *Green*, *Blue* and *Purple Color* with *Randomize Colors* on: the game starts in greyscale, and
+  each brings its colour back
+- *Letter A* to *Letter Z* with *Randomize Letters* on: each letter is missing from the game's texts until you receive it
+- *Station Repair Kit 1* to *4*: each repairs its own broken station behind advent door 16, at no cost and at any reset.
+  The station and its robot work from then on
 - *Gingerbread Man* (20): one more helper when you call them in to collect balls
 - The tools, Sprint, Crouch, the coffee machine and the fruit basket, which the event's resets no longer hand out
 - Every skill level, ball vent and day clock

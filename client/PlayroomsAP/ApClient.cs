@@ -230,6 +230,9 @@ public static class ApClient
         RoomGates.Configure(sd.TryGetValue("room_gates", out var rga) && rga is Newtonsoft.Json.Linq.JObject rgo ? rgo.ToObject<Dictionary<string, string>>() : null);
         if (DoorPortals.Entrances.Count > 0)
             Plugin.Logger.LogInfo("Entrance Rando: " + string.Join(", ", DoorPortals.Entrances.Select(kv => $"{kv.Key} door -> {kv.Value}")));
+        ColorLock.Configure(sd.TryGetValue("randomize_colors", out var rcl) && Convert.ToBoolean(rcl));
+        LetterLock.Configure(sd.TryGetValue("randomize_letters", out var rlt) && Convert.ToBoolean(rlt));
+        ScarePacing.Configure(sd.TryGetValue("scare_frequency", out var sfq) ? Convert.ToInt32(sfq) : 0);
         SchoolLocks.Enabled = sd.TryGetValue("school_classroom_locks", out var scl) && Convert.ToBoolean(scl);
         HotelLocks.Enabled = sd.TryGetValue("hotel_room_locks", out var hrl) && Convert.ToBoolean(hrl);
         RoboRave.Configure(sd.TryGetValue("photosensitive_mode", out var pho) && Convert.ToBoolean(pho));

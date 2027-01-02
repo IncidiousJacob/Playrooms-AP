@@ -11,7 +11,7 @@ namespace PlayroomsAP;
 public class Plugin : BasePlugin
 {
     public const string Guid = "ap.playrooms";
-    public const string Version = "0.5.4";
+    public const string Version = "0.5.5";
     internal static ManualLogSource Logger;
     internal static ConfigEntry<string> Server, Slot, Password;
     internal static ConfigEntry<bool> ShowWindow, GlowEnabled;
@@ -205,6 +205,9 @@ public static class ApDriver
         try { DoorPortals.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Door portals: " + e.Message); }
         try { ItemHandler.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Item re-sync: " + e.Message); }
         try { SusanneTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Susanne Trap: " + e.Message); }
+        try { ColorLock.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Randomize Colors: " + e); }
+        try { LetterLock.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Randomize Letters: " + e); }
+        try { ScarePacing.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Scare pacing: " + e.Message); }
         try { Scares.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Scare Trap: " + e.Message); }
         try { PuppetTrap.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Weeping Puppet Trap: " + e.Message); }
         try { GameOverDismissedPatch.Tick(); } catch (System.Exception e) { Plugin.LogOnce("Going back to the save: " + e.Message); }

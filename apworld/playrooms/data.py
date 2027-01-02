@@ -588,6 +588,36 @@ HORROR_CUES = [
     ("waitingarea_sitter", "Waiting Area Sitter", 'Waiting Area'),
 ]
 PIT_WATCHERS = [(f"pit_watcher_{p[0]}", f"Ball Pit {i + 1} Watcher", i) for i, p in enumerate(PITS)]
+BROKEN_CUES = {"waitingarea_portal_sight"}
+SCARE_HOTEL_ROOMS = {"hotel_abyss_climb": (838,), "hotel_angel_camera": (638,), "hotel_bed_sitter": (125,),
+                     "hotel_ceiling_steps": (338,), "hotel_window_watcher": (5,), "hotel_upside_ceiling": (280, 289, 395)}
+SCARE_ANY_HOTEL_ROOM = "hotel_room_000"
+SCARE_CLASSROOMS = {
+    "school_projector_shadow": ("Projector Classroom",),
+    "school_detention": ("Classroom Near Ball Vent",),
+    "school_detention_monster": ("Classroom Near Ball Vent",),
+    "school_detention_player": ("Classroom Near Ball Vent",),
+    "school_door_window": ("Classroom Near Entrance", "Classroom Near Ball Vent", "Projector Classroom"),
+}
+SCARE_AREAS = {
+    "backroom_door_behind": ("Backroom", ("Backroom: 1st Door Unlock",)),
+    "backroom_door_fingers": ("Backroom", ("Backroom: 1st Door Unlock",)),
+    "backroom_floor_crawler": ("Backroom", ("Backroom: Vent Area Unlock",)),
+    "poolroom_head_in_balls": ("Poolroom", ("Poolroom: Left Pool Unlock",)),
+    "poolroom_edge_sitter": ("Poolroom", ("Poolroom: Centre Pool Unlock",)),
+    "poolroom_slide_crawl": ("Poolroom", ("Poolroom: Centre Pool Unlock",)),
+    "poolroom_slide_mouth": ("Poolroom", ("Poolroom: Centre Pool Unlock",)),
+    "office_partition": ("Office", ("Office: Front Cubicles Unlock",)),
+    "office_typing": ("Office", ("Office: Front Cubicles Unlock",)),
+    "office_chair_swivel": ("Office", ("Office: Front Cubicles Unlock",)),
+    "office_door_behind": ("Office", ("Office: Front Cubicles Unlock",)),
+    "office_elevator_ding": ("Office", ("Office: Front Cubicles Unlock", "Office: Elevator Hallway Unlock")),
+    "waitingarea_ceiling": ("Waiting Area", ("Waiting Area: Left Hallway Unlock",)),
+    "waitingarea_corridor_end": ("Waiting Area", ("Waiting Area: Centre Hallway Unlock",)),
+    "waitingarea_sitter": ("Waiting Area", ("Waiting Area: Right Hallway Unlock",)),
+}
+SCARE_ANY_WAITING_HALLWAY = ("waitingarea_portal_knock",)
+SCARE_OPEN_DOOR = {"playroom_waitingarea_door_peek": "Waiting Area"}
 JUMPSCARES = [
     ("night_grip", "Night Grip", None),
     ("night_fall", "Night Fall", None),

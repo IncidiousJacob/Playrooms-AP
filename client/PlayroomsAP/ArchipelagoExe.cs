@@ -21,7 +21,10 @@ public static class ArchipelagoExe
     static float _nextRefresh, _nextTry;
     static bool _failed;
 
-    static string[] Tabs => new[] { "Goal", Christmas.On ? "Mall" : "Rooms", "Equipment", "Skills" };
+    static string[] Tabs => ScareHints.InSeed
+        ? new[] { "Goal", "Rooms", "Equipment", "Skills", "Scares" }
+        : new[] { "Goal", Christmas.On ? "Mall" : "Rooms", "Equipment", "Skills" };
+    static readonly List<Button> _pageButtons = new();
 
     static readonly (string key, string room)[] Keys =
     {
@@ -188,6 +191,7 @@ public static class ArchipelagoExe
     static void Build(Win95RuntimeKit kit, RectTransform client)
     {
         var Tabs = ArchipelagoExe.Tabs;
+        if (_tab >= Tabs.Length) _tab = 0;
         var size = client.rect.size;
         float w = size.x > 50 ? size.x : 544f, h = size.y > 50 ? size.y : 400f;
         const float pad = 8f, tabH = 24f;
@@ -201,6 +205,14 @@ public static class ArchipelagoExe
         float top = pad + tabH + 8f;
         _header = kit.Text(client, "Header", pad, top, w - pad * 2, 40f, "", 16f, TextAlignmentOptions.TopLeft, Color.black);
         _meter = kit.Meter(client, "Progress", pad, top + 42f, w - pad * 2, 20f);
+        _pageButtons.Clear();
+        for (int i = 0; i < 2; i++)
+        {
+            int by = i == 0 ? -1 : 1;
+            var b = kit.Button(client, by < 0 ? "PageBack" : "PageNext", w - pad - 148f + i * 76f, top + 8f, 72f, tabH, by < 0 ? "< Back" : "Next >", out TextMeshProUGUI _);
+            b.onClick.AddListener((UnityEngine.Events.UnityAction)(() => { ScareHints.Turn(by); Refresh(); }));
+            _pageButtons.Add(b);
+        }
         float bodyTop = top + 70f, bodyH = h - bodyTop - pad;
         kit.Field(client, "Body", pad, bodyTop, w - pad * 2, bodyH);
         float colW = (w - pad * 2 - 24f) / 2f;
@@ -237,12 +249,14 @@ public static class ArchipelagoExe
         {
             var (counts, total) = Received();
             _meter.gameObject.SetActive(_tab == 0);
-            _left.fontSize = _right.fontSize = _tab == 3 ? 11f : 13f;
+            _left.fontSize = _right.fontSize = _tab >= 3 ? 11f : 13f;
+            foreach (var b in _pageButtons) if (b != null) b.gameObject.SetActive(_tab == 4);
             switch (_tab)
             {
                 case 0: if (Christmas.On) Christmas.GoalTab(_header, _meter, _left, _right, counts, total, CheckedCount()); else GoalTab(counts, total); break;
                 case 1: if (Christmas.On) Christmas.MallTab(_header, _left, _right, counts); else RoomsTab(counts); break;
                 case 2: EquipmentTab(counts); break;
+                case 4: ScareHints.Show(_header, _left, _right); break;
                 default: SkillsTab(counts); break;
             }
         }
@@ -271,6 +285,8 @@ public static class ArchipelagoExe
         l.AppendLine($"Items received: {total}");
         l.AppendLine($"Locations checked: {CheckedCount()} / {ApClient.Locations.Count}");
         if (Ballie.InSeed) l.AppendLine($"Ballie: {Got(Ballie.Received)}" + (Ballie.RequiredForGoal ? " (needed for goal)" : ""));
+        if (ColorLock.InSeed) l.AppendLine(ColorLock.Summary());
+        if (LetterLock.InSeed) l.AppendLine(LetterLock.Summary());
         if (ApClient.Goal == RainbowHunt.GoalId && InSeed("rainbowscanner"))
             l.AppendLine($"Rainbow Scanner Mod: {Got(Count(counts, "rainbowscanner") > 0)}");
         _left.text = l.ToString();

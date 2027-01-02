@@ -26,6 +26,46 @@ static class Buffs
         try { return GameBridge.DayTime != null ? GameBridge.DayTime.CurrentDay : -1; } catch { return -1; }
     }
 
+    public static void ClearKey()
+    {
+        if (!GameBridge.InGame || ApSaves.AtMenu || !ApClient.Connected || !ApSaves.OnMatchingSave) return;
+        if (Cursor.lockState != CursorLockMode.Locked) return;
+        var status = GameBridge.Status;
+        if (status == null) return;
+
+        var ids = new System.Collections.Generic.HashSet<string>();
+        foreach (var b in SaveState.Current.Buffs) ids.Add(b.Id);
+        var active = status.Status?.StatusEffects;
+        if (active != null)
+            for (int i = 0; i < active.Count; i++)
+            {
+                var e = active[i];
+                if (e == null) continue;
+                string kind = e.EffectId ?? "", id = e.EffectUniqueId ?? "";
+                if (kind.Contains("CoffeeBoost") || kind.Contains("FruitBoost")) ids.Add(id);
+            }
+
+        int before = active?.Count ?? 0;
+        foreach (var s in GameBridge.FindAll<TwoPixels.Coffee.CoffeeStation>())
+            try { s.EndBoost(); } catch (System.Exception e) { Plugin.LogOnce("Clear buffs, coffee: " + e.Message); }
+        foreach (var s in GameBridge.FindAll<TwoPixels.Coffee.FruitBasketStation>())
+            try { s.EndBoost(); } catch (System.Exception e) { Plugin.LogOnce("Clear buffs, fruit: " + e.Message); }
+        foreach (var id in ids)
+        {
+            if (string.IsNullOrEmpty(id) || status.Status?.GetStatusEffectByUniqueId(id) == null) continue;
+            try { status.RemoveStatusEffect(id); } catch (System.Exception e) { Plugin.LogOnce("Clear buffs: " + e.Message); }
+        }
+        int cleared = before - (active?.Count ?? 0);
+
+        if (SaveState.Current.Buffs.Count > 0)
+        {
+            SaveState.Current.Buffs.Clear();
+            SaveState.Save();
+        }
+        Plugin.Logger.LogInfo($"O pressed: {cleared} coffee and fruit buffs cleared ({before} effects before)");
+        GameBridge.Notify(cleared > 0 ? "Coffee and fruit buffs cleared." : "You have no coffee or fruit buffs.");
+    }
+
     public static void Update()
     {
         var list = SaveState.Current.Buffs;

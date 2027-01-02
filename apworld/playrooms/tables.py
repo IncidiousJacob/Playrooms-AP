@@ -115,6 +115,13 @@ _add(BACKROOM_DOOR2_UNLOCK, IC.progression, "Backroom", "arealock:backroom_door2
 for _gid, _dname, _ in PLAYROOM_DOORS:
     _add(_dname, IC.progression, "Doors", "key:" + _gid)
 
+COLOR_ITEMS = [f"{c} Color" for c in ("Red", "Orange", "Yellow", "Green", "Blue", "Purple")]
+for _name in COLOR_ITEMS:
+    _add(_name, IC.useful, "Colors", "color:" + _name.split()[0].lower())
+LETTER_ITEMS = [f"Letter {c}" for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+for _name in LETTER_ITEMS:
+    _add(_name, IC.useful, "Letters", "letter:" + _name[-1].lower())
+
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
 ITEM_GROUPS: Dict[str, set] = {}
 for _k, _v in item_table.items():
@@ -123,7 +130,7 @@ ITEM_GROUPS["Ball Vent"] = set(ITEM_GROUPS["Ball Vents"])
 ALL_VENTS: List[str] = sorted(ITEM_GROUPS["Ball Vents"])
 
 
-from .data import (CLOCKS, FINDS, HORROR_CUES, JUMPSCARES, KEY_BOARD, PIT_WATCHERS, PITS, ROOMS, SHOP, SKILLS,
+from .data import (BROKEN_CUES, CLOCKS, FINDS, HORROR_CUES, JUMPSCARES, KEY_BOARD, PIT_WATCHERS, PITS, ROOMS, SHOP, SKILLS,
                    SPARROWS, VENTS, fixture_name, pit_location)
 
 LOCATION_BASE = 0x504C_1000
@@ -182,11 +189,14 @@ for gid, name, room in FINDS:
 for gid, room in SPARROWS:
     _add(f"Find Sparrow {gid[-2:]}", "sparrow", "find:" + gid, room, 0)
 for cid, name, room in HORROR_CUES:
+    if cid in BROKEN_CUES:
+        _next += 1
+        continue
     _add(f"Scare: {name}", "scare", "scare:" + cid, room, 0)
 for cid, name, _ in PIT_WATCHERS:
     _add(f"Scare: {name}", "scare", "scare:" + cid, None, 0)
 for jid, name, room in JUMPSCARES:
-    _add(f"Jumpscare: {name}", "jumpscare", "jump:" + jid, room, 0)
+    _add(f"DeathScare: {name}", "jumpscare", "jump:" + jid, room, 0)
 for gid, disp, _, _ in ROOMS:
     _add(rainbow_location(disp), "rainbow", "rainbow:" + gid, disp, 0)
 for _key, _num, _ in HOTEL_ROOMS:

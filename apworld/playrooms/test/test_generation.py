@@ -1,3 +1,4 @@
+from BaseClasses import CollectionState
 from . import PlayroomsTestBase
 
 
@@ -51,6 +52,67 @@ class TestStartWithHandUpgrades(PlayroomsTestBase):
             self.assertIn(name, start)
 
 
+class TestStartWithVacuumCollect(PlayroomsTestBase):
+    options = {"start_with_vacuum_collect": True}
+
+    def test_only_vacuum_collect_is_given(self) -> None:
+        name = "Progressive Vacuum Collect"
+        self.assertEqual([i.name for i in self.multiworld.precollected_items[self.player]], [name])
+        self.assertNotIn(name, [i.name for i in self.multiworld.itempool])
+        self.assertIn("Skills: Vacuum Collect Level 1", {loc.name for loc in self.multiworld.get_locations(self.player)})
+
+
+class TestStartWithVacuumCollectAndHandUpgrades(PlayroomsTestBase):
+    options = {"start_with_vacuum_collect": True, "start_with_hand_upgrades": True}
+
+    def test_given_once(self) -> None:
+        start = [i.name for i in self.multiworld.precollected_items[self.player]]
+        self.assertEqual(start.count("Progressive Vacuum Collect"), 1)
+        self.assertEqual(len(start), 6)
+
+
+class TestRandomizeColors(PlayroomsTestBase):
+    options = {"randomize_colors": True}
+
+    def test_all_colors_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        colors = [i for i in self.multiworld.itempool if i.name.endswith(" Color")]
+        self.assertEqual(sorted(i.name for i in colors),
+                         ["Blue Color", "Green Color", "Orange Color", "Purple Color", "Red Color", "Yellow Color"])
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in colors))
+
+
+class TestRandomizeColorsSmallSeed(PlayroomsTestBase):
+    options = {"randomize_colors": True, "goal": "pit_count", "pits_required": 1, "room_percent_step": 50}
+
+    def test_all_colors_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        colors = [i for i in self.multiworld.itempool if i.name.endswith(" Color")]
+        self.assertEqual(sorted(i.name for i in colors),
+                         ["Blue Color", "Green Color", "Orange Color", "Purple Color", "Red Color", "Yellow Color"])
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in colors))
+
+
+class TestRandomizeLetters(PlayroomsTestBase):
+    options = {"randomize_letters": True}
+
+    def test_every_letter_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        letters = [i for i in self.multiworld.itempool if i.name.startswith("Letter ")]
+        self.assertEqual(sorted(i.name[-1] for i in letters), list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in letters))
+
+
+class TestRandomizeLettersSmallSeed(PlayroomsTestBase):
+    options = {"randomize_letters": True, "randomize_colors": True, "goal": "pit_count", "pits_required": 1, "room_percent_step": 50}
+
+    def test_every_letter_in_pool_as_useful(self) -> None:
+        from BaseClasses import ItemClassification
+        letters = [i for i in self.multiworld.itempool if i.name.startswith("Letter ")]
+        self.assertEqual(sorted(i.name[-1] for i in letters), list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+        self.assertTrue(all(i.classification == ItemClassification.useful for i in letters))
+
+
 class TestSmallSeedTrimsRooms(PlayroomsTestBase):
     options = {"goal": "pit_count", "pits_required": 2}
 
@@ -73,8 +135,8 @@ class TestScaresFillerOnly(PlayroomsTestBase):
     def test_scares_are_excluded(self) -> None:
         from BaseClasses import LocationProgressType
         scares = [loc for loc in self.multiworld.get_locations(self.player)
-                  if loc.name.startswith(("Scare: ", "Jumpscare: "))]
-        self.assertEqual(len(scares), 95)
+                  if loc.name.startswith(("Scare: ", "DeathScare: "))]
+        self.assertEqual(len(scares), 94)
         for loc in scares:
             self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED, loc.name)
 
@@ -84,8 +146,43 @@ class TestScaresAnyItem(PlayroomsTestBase):
 
     def test_only_cues(self) -> None:
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
-        self.assertFalse(any(n.startswith("Jumpscare: ") for n in names))
+        self.assertFalse(any(n.startswith("DeathScare: ") for n in names))
         self.assertIn("Scare: Playroom Monitor Face", names)
+
+    def test_start_room_scares_can_hold_anything(self) -> None:
+        from BaseClasses import LocationProgressType
+        loc = self.multiworld.get_location("Scare: Cleanroom Hang", self.player)
+        self.assertEqual(loc.progress_type, LocationProgressType.DEFAULT)
+
+
+class TestScaresBehindLocks(PlayroomsTestBase):
+    options = {"goal": "all_pits", "scaresanity": "both", "scare_items": "any_item", "hotel_room_locks": True,
+               "school_classroom_locks": True}
+
+    def test_scares_wait_for_their_unlocks(self) -> None:
+        from ..data import HORROR_CUES, SCARE_AREAS, SCARE_CLASSROOMS, SCARE_HOTEL_ROOMS, hotel_key_item, school_key_item
+        if len(self.world.kept_rooms) < 7:
+            return
+        one_of = {cid: [hotel_key_item(n) for n in nums] for cid, nums in SCARE_HOTEL_ROOMS.items()}
+        one_of.update({cid: [school_key_item(c) for c in rooms] for cid, rooms in SCARE_CLASSROOMS.items()})
+        one_of["playroom_waitingarea_door_peek"] = ["Waiting Area Access"]
+        needs = {cid: list(items) for cid, (_, items) in SCARE_AREAS.items()}
+        names = {cid: "Scare: " + name for cid, name, _ in HORROR_CUES}
+        for cid, items in {**needs, **one_of}.items():
+            self.multiworld.state = CollectionState(self.multiworld)
+            self.collect_all_but(items)
+            self.assertFalse(self.can_reach_location(names[cid]), cid)
+            self.collect_by_name(items[:1] if cid in one_of else items)
+            self.assertTrue(self.can_reach_location(names[cid]), cid)
+
+    def test_broken_scare_has_no_check(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertNotIn("Scare: Waiting Area Portal Sight", names)
+
+    def test_pit_watcher_needs_its_full_pit(self) -> None:
+        self.assertFalse(self.can_reach_location("Scare: Ball Pit 1 Watcher"))
+        self.collect_all_but([])
+        self.assertTrue(self.can_reach_location("Scare: Ball Pit 1 Watcher"))
 
 
 class TestScaresCozy(PlayroomsTestBase):
@@ -93,7 +190,7 @@ class TestScaresCozy(PlayroomsTestBase):
 
     def test_no_scares_in_cozy(self) -> None:
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
-        self.assertFalse(any(n.startswith(("Scare: ", "Jumpscare: ")) for n in names))
+        self.assertFalse(any(n.startswith(("Scare: ", "DeathScare: ")) for n in names))
 
 
 class TestBuffSkillsVanilla(PlayroomsTestBase):

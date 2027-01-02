@@ -17,9 +17,9 @@ Every purchase and milestone sends a check instead of giving its vanilla reward:
   the Playroom sells nothing; access only comes from the multiworld.
 - **Ball vents and day clocks:** unlocking each of the 9 vents and 9 clocks. Each is its own item.
 - **Finds:** picking up each of the 14 furniture collectables (furniture becomes filler). Optional: the 20 sparrows.
-- **Scares (optional, *Scaresanity*):** the first time each horror event happens to you. *jumpscares* covers being
+- **Scares (optional, *Scaresanity*):** the first time each horror event happens to you. *jumpscares* adds the DeathScare checks for being
   caught by the night monster (Grip, Fall, Behind), the Weeping Puppet and Susanne (hall monitor, office): 6 locations.
-  *horror_cues* covers 81 smaller horror events plus the 8 ball pit watchers: 89 locations. Off by default, and
+  *horror_cues* covers 80 smaller horror events plus the 8 ball pit watchers: 88 locations. Off by default, and
   never in the cozy game mode.
 
 Buying something in game never gives you the vanilla item; it only comes from the multiworld.
@@ -88,10 +88,17 @@ uses one close to you instead. Like any scare, it sends that scare's check if Sc
 
 ## Scares
 
-Scares happen at random, a few per in-game day, and some only at night or in one spot. A full playthrough
-usually shows only a fraction of them. *Scare Items* decides what they can hold: **filler_only** (default) puts
-only filler and traps there, so nobody waits on a scare. **any_item** lets them hold anything, which can leave
-players stuck for a long time. Scares whose room isn't known yet (the "Cleanroom" ones) are always filler only.
+Scares happen at random, and some only in one spot. *Scare Frequency* sets how often: **normal** is the game's own pace
+(up to 3 a day), **more** is about twice that, and **many** brings a new one whenever you are in the right place.
+
+*Scare Items* decides what they can hold: **filler_only** (default) puts only filler and traps there, so nobody waits on a
+scare. **any_item** lets them hold anything, which can leave players stuck for a long time.
+
+- A scare in a locked classroom, hotel room or walled-off area needs that key or unlock.
+- A Ball Pit Watcher only shows up in its pit on days after that pit was filled.
+- Playroom Ball Wake and Waiting Area Ball Rain need loose balls, and Playroom Pit Deposit and Pit Hand Catch need a pit you
+  can still fill. These come sooner than other scares, and if they can't happen any more, their check is sent.
+- The Scares tab of archipelago.exe lists the scares you are missing in each room, with a hint for each.
 
 ## Ball colours
 
@@ -257,4 +264,7 @@ respawn. Traps that arrived after the save aren't repeated.
 - Skill slots need money, their tool and earlier levels (no room requirements). Shop slots keep their vanilla unlock rules (room access, tools, full pits), except room requirements for removed rooms.
 - No ball pit is in logic until you have level 1 of any three hand upgrades (Quick Hands, Big Pockets, Quick Grab,
   Vacuum Collect, Long Arms, Ball Magnet). The *Start With Hand Upgrades* option gives you those six levels
-  at the start instead.
+  at the start instead. *Start With Vacuum Collect* gives you only Vacuum Collect.
+- *Randomize Colors* starts the game in greyscale. Six useful items, *Red Color* to *Purple Color*, bring the colours back.
+- *Randomize Letters* takes every letter out of the game's texts. 26 useful items, *Letter A* to *Letter Z*, bring them back.
+  Numbers and symbols always show. The F7 and F8 windows and boxes you type in stay readable.

@@ -2,7 +2,7 @@ from typing import Dict, List, NamedTuple, Optional
 
 from BaseClasses import ItemClassification as IC
 
-from .data import ADVENT_DOORS, CLOCKS, DECOR, GINGERBREAD, HIDDEN_DECOR, LEXI_DOOR, SECTIONS, SHOP, SKILLS, VENTS
+from .data import ADVENT_DOORS, CLOCKS, DECOR, GINGERBREAD, HIDDEN_DECOR, LEXI_DOOR, REPAIR_DOOR, REPAIRS, SECTIONS, SHOP, SKILLS, VENTS
 
 GAME = "Playrooms Christmas"
 ITEM_BASE = 0x5043_0000
@@ -91,6 +91,18 @@ BALLIE = "Ballie"
 RAINBOW_SCANNER = "Rainbow Scanner Mod"
 _item(BALLIE, IC.progression, "Ballie", "ballie")
 _item(RAINBOW_SCANNER, IC.progression, "Rainbow Hunt", "rainbowscanner")
+def repair_kit(number: int) -> str:
+    return f"Station Repair Kit {number}"
+
+
+for _n in range(1, REPAIRS + 1):
+    _item(repair_kit(_n), IC.progression, "Repair Kits", f"repairkit:{_n}")
+COLOR_ITEMS = [f"{c} Color" for c in ("Red", "Orange", "Yellow", "Green", "Blue", "Purple")]
+for _name in COLOR_ITEMS:
+    _item(_name, IC.useful, "Colors", "color:" + _name.split()[0].lower())
+LETTER_ITEMS = [f"Letter {c}" for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+for _name in LETTER_ITEMS:
+    _item(_name, IC.useful, "Letters", "letter:" + _name[-1].lower())
 TRAPS = [_k for _k, _v in item_table.items() if _v.group == "Traps"]
 
 ITEM_NAME_TO_ID = {k: v.id for k, v in item_table.items()}
@@ -134,6 +146,8 @@ for _id, _name, _price in DECOR:
 _loc("Find Lexi the cat", "lexi", "lexi:find", next((s for n, s in ADVENT_DOORS if n == LEXI_DOOR), 0))
 for _id, _title, _stage, _ in SECTIONS:
     _loc(f"{_title} Rainbow Ball", "rainbow", "rainbow:" + _id, _stage)
+for _n in range(1, REPAIRS + 1):
+    _loc(f"Repair Station {_n}", "dock", f"dock:{_n}", next(s for n, s in ADVENT_DOORS if n == REPAIR_DOOR))
 
 LOCATION_NAME_TO_ID = {k: v.id for k, v in location_table.items()}
 LOCATION_GROUPS: Dict[str, set] = {}

@@ -81,10 +81,10 @@ class Scaresanity(Choice):
     """
     Horror events send checks the first time they happen to you.
     off: no scare locations.
-    jumpscares: being caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet and
+    jumpscares: the DeathScare checks, for being caught by the night monster (Grip, Fall and Behind variants), the Weeping Puppet and
     Susanne (hall monitor and office). 6 locations.
     horror_cues: the smaller horror events (faces, hands, footsteps, lights going dark...) and the eight
-    ball pit watchers. 89 locations.
+    ball pit watchers. 88 locations.
     both: all of the above.
     Scares never happen in the cozy game mode, so this option does nothing there.
     """
@@ -93,6 +93,20 @@ class Scaresanity(Choice):
     option_jumpscares = 1
     option_horror_cues = 2
     option_both = 3
+    default = 0
+
+
+class ScareFrequency(Choice):
+    """
+    How often the smaller scares happen. Works with Scaresanity on or off, but never in the cozy game mode.
+    normal: as in the game, up to 3 a day.
+    more: about twice as many, with shorter waits in between.
+    many: a new one whenever you are in the right place. Ball pit watchers show up every day.
+    """
+    display_name = "Scare Frequency"
+    option_normal = 0
+    option_more = 1
+    option_many = 2
     default = 0
 
 
@@ -215,6 +229,19 @@ class BallieRequired(DefaultOnToggle):
     display_name = "Ballie Required for Goal"
 
 
+class RandomizeColors(Toggle):
+    """The game starts in greyscale, and six useful items bring its colours back: Red, Orange, Yellow, Green, Blue and
+    Purple. Pink comes back with Purple and brown with Orange. No check or goal needs a colour."""
+    display_name = "Randomize Colors"
+
+
+class RandomizeLetters(Toggle):
+    """The letters A to Z are missing from the game's texts until you receive them: 26 useful items, Letter A to
+    Letter Z. Numbers and symbols always show, and so do letters that are part of a picture. No check or goal needs a
+    letter. Very small seeds drop some skill levels to make room."""
+    display_name = "Randomize Letters"
+
+
 class EquipmentColors(Choice):
     """Colours of the equipment: robot vacuums, charging stations, ball vacuums and the hand vacuum (cosmetic only).
     Every copy gets its own colour, and a seed always uses the same colours.
@@ -245,6 +272,12 @@ class StartWithHandUpgrades(Toggle):
     Vacuum Collect, Long Arms and Ball Magnet. Those levels are removed from the item pool;
     the purchase checks for them stay in the game."""
     display_name = "Start With Hand Upgrades"
+
+
+class StartWithVacuumCollect(Toggle):
+    """Start with Vacuum Collect, which lets you hold the button to keep picking up balls. It is removed from the
+    item pool; the purchase check for it stays in the game. Start With Hand Upgrades already includes it."""
+    display_name = "Start With Vacuum Collect"
 
 
 class BallVacuumCount(Range):
@@ -451,9 +484,12 @@ class PlayroomsOptions(PerGameCommonOptions):
     logic_difficulty: LogicDifficulty
     flashlight: FlashlightMode
     start_with_hand_upgrades: StartWithHandUpgrades
+    start_with_vacuum_collect: StartWithVacuumCollect
     early_hand_vacuum: EarlyHandVacuum
     ball_palette: BallPalette
     equipment_colors: EquipmentColors
+    randomize_colors: RandomizeColors
+    randomize_letters: RandomizeLetters
     sparrowsanity: Sparrowsanity
     hotel_room_locks: HotelRoomLocks
     school_classroom_locks: SchoolClassroomLocks
@@ -464,6 +500,7 @@ class PlayroomsOptions(PerGameCommonOptions):
     entrance_rando: EntranceRando
     scaresanity: Scaresanity
     scare_items: ScareItems
+    scare_frequency: ScareFrequency
     ball_vacuum_count: BallVacuumCount
     robot_vacuum_count: RobotVacuumCount
     charging_station_count: ChargingStationCount
@@ -489,13 +526,14 @@ class PlayroomsOptions(PerGameCommonOptions):
 
 option_groups = [
     OptionGroup("Goal", [Goal, PitsRequired, BallPercentage, RainbowBallsRequired, BallieRequired]),
-    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems, HotelRoomLocks, SchoolClassroomLocks,
+    OptionGroup("Locations", [RoomPercentStep, Sparrowsanity, Scaresanity, ScareItems, ScareFrequency, HotelRoomLocks, SchoolClassroomLocks,
                               OfficeLocks, PoolroomLocks, WaitingAreaLocks, BackroomLocks]),
-    OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale,
-                          SkillProgression, EntranceRando]),
+    OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, StartWithVacuumCollect, EarlyHandVacuum,
+                          PriceScale, SkillProgression, EntranceRando]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,
                               CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),
     OptionGroup("Traps", [TrapPercentage, LightsOutTrapWeight, ButterfingersTrapWeight, ScareTrapWeight,
                           SusanneTrapWeight, WeepingPuppetTrapWeight]),
-    OptionGroup("Game", [GameMode, PhotosensitiveMode, DeathLink, BallPalette, EquipmentColors, RobotSlotNames, BuffDurationMode, BuffDuration]),
+    OptionGroup("Game", [GameMode, PhotosensitiveMode, DeathLink, BallPalette, EquipmentColors, RandomizeColors, RandomizeLetters, RobotSlotNames,
+                         BuffDurationMode, BuffDuration]),
 ]

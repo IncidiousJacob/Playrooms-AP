@@ -43,6 +43,8 @@ public static class LocationTracker
             if (GameBridge.GetStatistic("horror_cue_" + gameRef.Substring(6)) > 0) ApClient.Check(gameRef);
         }
 
+        ScarePacing.SendImpossible();
+
         RoboRave.Poll();
 
         var st = SaveState.Current;

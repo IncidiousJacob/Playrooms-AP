@@ -40,10 +40,10 @@ public static class Christmas
         Plugin.Logger.LogInfo($"Christmas: the goal is {GoalPercent}% after reset {GoalReset}, {SkillCosts.Event.Count} skills");
     }
 
-    static int Count(string gameRef) => SaveState.Current.Get(SaveState.Current.Received, gameRef);
+    internal static int Count(string gameRef) => SaveState.Current.Get(SaveState.Current.Received, gameRef);
 
     public static int Stage => Active ? SeasonalEventProgress.Stage : 0;
-    static bool Active => On && ApClient.Connected && ApSaves.OnMatchingSave && SeasonalEvent.IsEventRun;
+    internal static bool Active => On && ApClient.Connected && ApSaves.OnMatchingSave && SeasonalEvent.IsEventRun;
 
     public const int FirstOwner = 15000, SaveBase = 20000, FirstSlot = SaveBase + FirstOwner;
     public const int GuestSlot = SaveBase + 19998;
@@ -350,6 +350,7 @@ public static class Christmas
     public static void Poll()
     {
         if (!Active) return;
+        RepairDocks.Poll();
         foreach (var gameRef in ApClient.Locations.Keys)
         {
             if (ApClient.IsChecked(gameRef)) continue;
@@ -360,6 +361,7 @@ public static class Christmas
                 "advent" => GameBridge.GetStatistic(SeasonalAdventDoor.OpenedKey(int.Parse(arg))) > 0,
                 "gingerbread" => GameBridge.GetStatistic(SeasonalGingerbread.FoundKey(int.Parse(arg))) > 0,
                 "decor" => SeasonalProfile.Owns(arg),
+                "dock" => RepairDocks.IsRepaired(int.Parse(arg)),
                 "lexi" => arg == "find" && GameBridge.GetStatistic(SeasonalAdventLexiRide.FoundStatistic) > 0,
                 _ => false,
             };
@@ -507,6 +509,8 @@ public static class Christmas
         left.text = $"Slot: <b>{ApClient.SlotName}</b>\nItems received: {total}\nLocations checked: {checkedCount} / {ApClient.Locations.Count}\n"
             + $"Progressive Resets: {Got(ResetRef)} / {GoalReset}\nGingerbread Men: {Got(GingerbreadRef)} / {SeasonalGingerbread.Total}"
             + (Ballie.InSeed ? $"\nBallie: {YesNo(Ballie.Received)}{(Ballie.RequiredForGoal ? " (needed for goal)" : "")}" : "")
+            + (ColorLock.InSeed ? "\n" + ColorLock.Summary() : "")
+            + (LetterLock.InSeed ? "\n" + LetterLock.Summary() : "")
             + (Hunt ? $"\nReset {stage} / {GoalReset}, {(int)pct}% clean" + (GoalReset >= 2 ? $"\nRainbow Scanner Mod: {YesNo(Got("rainbowscanner") > 0)}" : "") : "");
 
         int owned = 0, sold = 0, found = 0, hidden = 0;
@@ -555,7 +559,16 @@ public static class Christmas
             else if (has) ready.Add(n.ToString());
         }
         right.text = $"<b>Advent doors</b>\nUnlocks received: {got} / {all}\nOpened: {opened} / {all}"
-            + (ready.Count > 0 ? "\nReady to open: " + string.Join(", ", ready) : "");
+            + (ready.Count > 0 ? "\nReady to open: " + string.Join(", ", ready) : "")
+            + RepairText();
+    }
+
+    static string RepairText()
+    {
+        if (!RepairDocks.InSeed) return "";
+        int kits = 0, fixedOnes = 0;
+        for (int n = 1; n <= RepairDocks.Total; n++) { if (RepairDocks.HasKit(n)) kits++; if (RepairDocks.IsRepaired(n)) fixedOnes++; }
+        return $"\n\n<b>Broken stations (door 16)</b>\nRepair kits: {kits} / {RepairDocks.Total}\nRepaired: {fixedOnes} / {RepairDocks.Total}";
     }
 
     public class Shared
@@ -583,6 +596,7 @@ public static class Christmas
         _keys = new List<string>();
         for (int i = 1; i <= SeasonalAdventDoor.Total; i++) _keys.Add(SeasonalAdventDoor.OpenedKey(i));
         for (int i = 1; i <= SeasonalGingerbread.Total; i++) _keys.Add(SeasonalGingerbread.FoundKey(i));
+        for (int i = 1; i <= RepairDocks.Total; i++) _keys.Add(RepairDocks.Key(i));
         _keys.Add(SeasonalAdventLexiRide.FoundStatistic);
         _keys.Add(SantaOpen);
         _keys.Add(Cleaned);

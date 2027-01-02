@@ -4,12 +4,12 @@ from BaseClasses import CollectionState, Item, ItemClassification as IC, Locatio
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from .data import ADVENT_DOORS, CLOCKS, DECOR, GINGERBREAD, HIDDEN_DECOR, LEXI_DOOR, SECTIONS, SHOP, SKILLS, VENTS
+from .data import ADVENT_DOORS, CLOCKS, DECOR, GINGERBREAD, HIDDEN_DECOR, LEXI_DOOR, REPAIR_DOOR, REPAIRS, SECTIONS, SHOP, SKILLS, VENTS
 from .options import ChristmasOptions, option_groups
 from .palettes import PALETTES, equipment_colors, random_colors
-from .tables import (BALLIE, BALLS, GAME, GIFT_GINGERBREAD, GINGERBREAD_ITEM, ITEM_GROUPS, ITEM_NAME_TO_ID, LOCATION_GROUPS, RAINBOW_SCANNER,
+from .tables import (BALLIE, BALLS, COLOR_ITEMS, LETTER_ITEMS, GAME, GIFT_GINGERBREAD, GINGERBREAD_ITEM, ITEM_GROUPS, ITEM_NAME_TO_ID, LOCATION_GROUPS, RAINBOW_SCANNER,
                      LOCATION_NAME_TO_ID, RESET_ITEM, STARTER_SKILLS, clean_name, clock_item, door_item, item_table,
-                     location_table, MAX_RESET, pct_steps, skill_item, vent_item)
+                     location_table, MAX_RESET, pct_steps, repair_kit, skill_item, vent_item)
 
 SCANNER_FROM = 2
 RESET_QUOTA = 80
@@ -187,6 +187,7 @@ class ChristmasWorld(World):
         names += [door_item(n) for n, _ in self.doors]
         for name, count in self.copies.items():
             names += [name] * count
+        names += [repair_kit(n) for n in range(1, REPAIRS + 1) if self._enabled(f"Repair Station {n}")]
         names += ["Sprint"]
         if last >= 2:
             names += ["Coffee Machine", "Crouch"]
@@ -200,6 +201,8 @@ class ChristmasWorld(World):
         start = ["Flashlight"] if self.options.flashlight == self.options.flashlight.option_start_with else []
         if self.options.start_with_hand_upgrades:
             start += [skill_item(s) for s in STARTER_SKILLS]
+        elif self.options.start_with_vacuum_collect:
+            start.append(skill_item("Vacuum Collect"))
         for name in start:
             names.remove(name)
             self.multiworld.push_precollected(self.create_item(name))
@@ -210,17 +213,21 @@ class ChristmasWorld(World):
         if not self.options.ballie_required:
             ballie.classification = IC.filler
         pool.append(ballie)
+        if self.options.randomize_colors:
+            pool += [self.create_item(name) for name in COLOR_ITEMS]
+        if self.options.randomize_letters:
+            pool += [self.create_item(name) for name in LETTER_ITEMS]
         slots = len(self.multiworld.get_unfilled_locations(self.player))
         if len(pool) > slots:
             keep = {IC.filler: 0, IC.useful: 1}
-            pool.sort(key=lambda i: (3 if i.name == BALLIE else keep.get(i.classification, 2), self.random.random()))
+            pool.sort(key=lambda i: (3 if i.name == BALLIE or i.name in COLOR_ITEMS + LETTER_ITEMS else keep.get(i.classification, 2), self.random.random()))
             drop = len(pool) - slots
             if pool[drop - 1].classification & IC.progression:
                 raise OptionError("Playrooms Christmas: not enough locations; lower clean_percent_step.")
             pool = pool[drop:]
         while len(pool) < slots:
             pool.append(self.create_item(self.get_filler_item_name()))
-        spare = [i for i in pool if i.classification == IC.useful]
+        spare = [i for i in pool if i.classification == IC.useful and i.name not in COLOR_ITEMS + LETTER_ITEMS]
         self.random.shuffle(spare)
         excluded = sum(loc.progress_type == LocationProgressType.EXCLUDED
                        for loc in self.multiworld.get_unfilled_locations(self.player))
@@ -265,6 +272,8 @@ class ChristmasWorld(World):
             need(f"Find the {name}", lambda s, i=door_item(door): s.has(i, p))
         if LEXI_DOOR:
             need("Find Lexi the cat", lambda s: s.has(door_item(LEXI_DOOR), p))
+        for n in range(1, REPAIRS + 1):
+            need(f"Repair Station {n}", lambda s, k=repair_kit(n): s.has_all((door_item(REPAIR_DOOR), k), p))
         for i, (_, name, _) in enumerate(DECOR):
             need(f"Candy Shop: {name}", lambda s, r=i * (self.last + 1) // len(DECOR): self._at(s, r))
         for n in GIFT_GINGERBREAD:
@@ -306,7 +315,7 @@ class ChristmasWorld(World):
         enabled = sorted(loc.name for loc in self.multiworld.get_locations(self.player) if loc.address is not None)
         return {
             **self.options.as_dict("goal", "goal_reset", "goal_percent", "logic_difficulty", "candy_price_scale", "skill_progression", "buff_duration_mode", "buff_duration", "flashlight",
-                                   "game_mode", "death_link"),
+                                   "game_mode", "death_link", "randomize_colors", "randomize_letters"),
             "event": "xmas2026",
             "santas_house": self.santa,
             "rainbow_balls_required": self.rainbows_required,

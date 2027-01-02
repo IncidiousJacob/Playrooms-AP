@@ -6,6 +6,7 @@ from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
 from .data import (ROOM_BY_NAME, PLAYROOM_DOORS, DOOR_ITEM_BY_KEY, CATEGORY_PIT, CATEGORY_TOOL, CLOCKS, FINDS, HORROR_CUES, KEY_BOARD, PIT_INDEX, PIT_WATCHERS, PITS,
+                   SCARE_ANY_HOTEL_ROOM, SCARE_ANY_WAITING_HALLWAY, SCARE_AREAS, SCARE_CLASSROOMS, SCARE_HOTEL_ROOMS, SCARE_OPEN_DOOR,
                    ROOMS, SHOP, SKILLS, fixture_name, HOTEL_ROOMS, HOTEL_TV_ROOM, HOTEL_TOTAL_BALLS,
                    HOTEL_HALLWAY_BALLS, hotel_clean_location, hotel_key_item,
                    LEFT_POOL_UNLOCK, UPPER_HALLWAY_UNLOCK, OFFICE_ELEVATOR_UNLOCK, OFFICE_FRONT_UNLOCK, WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK, BACKROOM_VENT_UNLOCK, BACKROOM_DOOR1_UNLOCK, BACKROOM_DOOR2_UNLOCK, BACKROOM_TOTAL_BALLS, AREA_LOCKS,
@@ -18,14 +19,14 @@ from .locations import (LOCATION_GROUPS, LOCATION_NAME_TO_ID, PlayroomsLocation,
                         room_pct_steps)
 from .options import PlayroomsOptions, option_groups
 from .palettes import PALETTES, random_colors, equipment_colors
-from .tables import STARTER_SKILLS
+from .tables import COLOR_ITEMS, LETTER_ITEMS, STARTER_SKILLS
 
 BUFF_SKILLS = ("coffee_duration", "fruit_duration")
 ROOM_TIME_ITEMS = (skill_item("Longer Days"), skill_item("Slow Blackout"))
 ROOM_TIME_MAX = 5
 CROUCH_FREE_PCT = 80
 PIT_WATCHER_BY_REF = {"scare:" + cid: i for cid, _, i in PIT_WATCHERS}
-UNKNOWN_ROOM_CUES = {"scare:" + cid for cid, _, room in HORROR_CUES if room is None}
+CUE_NAMES = {cid: "Scare: " + name for cid, name, _ in HORROR_CUES}
 PIT_CUMULATIVE = [sum(p[2] for p in PITS[:i + 1]) for i in range(len(PITS))]
 BIG_ROOMS = {"Backroom", "Poolroom", "School", "Office"}
 UNPLACED_ROOM_KEYS = [k[1] for k in KEY_BOARD]
@@ -268,6 +269,8 @@ class PlayroomsWorld(World):
         watcher = PIT_WATCHER_BY_REF.get(d.game_ref)
         if watcher is not None:
             return watcher < self.kept_pits
+        if SCARE_OPEN_DOOR.get(d.game_ref.split(":")[1], "Playroom") not in self.kept_rooms:
+            return False
         return d.room is None or d.room in self.kept_rooms
 
     def _room_access(self, room: str) -> Callable[[CollectionState], bool]:
@@ -424,9 +427,7 @@ class PlayroomsWorld(World):
             region = desk if d.room is None and d.kind not in ("find", "sparrow") else \
                 regions.get(d.room, late if d.kind in ("find", "sparrow") else desk)
             loc = add(region, name)
-            if d.kind in ("scare", "jumpscare") and (
-                    self.options.scare_items == self.options.scare_items.option_filler_only
-                    or d.game_ref in UNKNOWN_ROOM_CUES):
+            if d.kind in ("scare", "jumpscare") and self.options.scare_items == self.options.scare_items.option_filler_only:
                 loc.progress_type = LocationProgressType.EXCLUDED
 
         goal = PlayroomsLocation(p, "Goal", None, desk)
@@ -463,6 +464,8 @@ class PlayroomsWorld(World):
         pool += [self.create_item("Charging Station") for _ in range(self.options.charging_station_count.value)]
         pool += [self.create_item("Robot Vacuum") for _ in range(self.robot_count)]
         starters = set(self.starter_items) if self.options.start_with_hand_upgrades else set()
+        if self.options.start_with_vacuum_collect:
+            starters.add(skill_item("Vacuum Collect"))
         for name in sorted(starters):
             self.multiworld.push_precollected(self.create_item(name))
         for s in SKILLS:
@@ -482,10 +485,15 @@ class PlayroomsWorld(World):
             if (room in self.kept_rooms) if room else not self.cut_keys:
                 pool.append(self.create_item(name))
 
+        if self.options.randomize_colors:
+            pool += [self.create_item(name) for name in COLOR_ITEMS]
+        if self.options.randomize_letters:
+            pool += [self.create_item(name) for name in LETTER_ITEMS]
+
         slots = len(self.multiworld.get_unfilled_locations(self.player))
         if len(pool) > slots:
             drop = len(pool) - slots
-            pool.sort(key=lambda i: (3 if i.name in (BALLIE, RAINBOW_SCANNER) else {IC.filler: 0, IC.useful: 1}.get(i.classification, 2),
+            pool.sort(key=lambda i: (3 if i.name in (BALLIE, RAINBOW_SCANNER, *COLOR_ITEMS, *LETTER_ITEMS) else {IC.filler: 0, IC.useful: 1}.get(i.classification, 2),
                                      self.random.random()))
             if pool[drop - 1].classification & IC.progression:
                 raise OptionError("Playrooms: not enough locations for the item pool; lower room_percent_step.")
@@ -651,8 +659,7 @@ class PlayroomsWorld(World):
             fixtures = ["Unlock " + fixture_name(kind, gid, room) for kind, rows in (("Ball Vent", VENTS), ("Day Clock", CLOCKS))
                         for gid, room, _ in rows if room == "Backroom"]
             needs_by_name = {name: vent for name in ["Find Coffee Table", "Find Sparrow 10"] + fixtures}
-            needs_by_name.update({name: door1 for name in ("Find Three-Seat Couch", "Find Sparrow 11",
-                                                           "Scare: Backroom Door Behind", "Scare: Backroom Door Fingers")})
+            needs_by_name.update({name: door1 for name in ("Find Three-Seat Couch", "Find Sparrow 11")})
             needs_by_name["Find Sparrow 18"] = door1 + (BACKROOM_DOOR2_UNLOCK,)
             for name, needs in needs_by_name.items():
                 if name in location_table and self._location_enabled(name):
@@ -687,9 +694,27 @@ class PlayroomsWorld(World):
                 if self._location_enabled(name):
                     set_(name, lambda st, k=school_key_item(room): st.has(k, p))
 
+        for cid, (room, needs) in SCARE_AREAS.items():
+            if self.area_lock(room) and self._location_enabled(CUE_NAMES[cid]):
+                set_(CUE_NAMES[cid], lambda st, k=needs: st.has_all(k, p))
+        scare_any = {}
+        if self.hotel_locks:
+            scare_any.update({cid: [hotel_key_item(n) for n in nums] for cid, nums in SCARE_HOTEL_ROOMS.items()})
+            scare_any[SCARE_ANY_HOTEL_ROOM] = [hotel_key_item(n) for _, n, _ in HOTEL_ROOMS]
+        if self.school_locks:
+            scare_any.update({cid: [school_key_item(c) for c in rooms] for cid, rooms in SCARE_CLASSROOMS.items()})
+        if self.area_lock("Waiting Area"):
+            hallways = [WAITING_LEFT_UNLOCK, WAITING_CENTRE_UNLOCK, WAITING_RIGHT_UNLOCK]
+            scare_any.update({cid: hallways for cid in SCARE_ANY_WAITING_HALLWAY})
+        for cid, door in SCARE_OPEN_DOOR.items():
+            scare_any[cid] = [self.key_item(ROOM_BY_NAME[door][3])]
+        for cid, needs in scare_any.items():
+            if self._location_enabled(CUE_NAMES[cid]):
+                set_(CUE_NAMES[cid], lambda st, k=tuple(needs): st.has_any(k, p))
+
         for cid, name, i in PIT_WATCHERS:
             if self._location_enabled(f"Scare: {name}"):
-                set_(f"Scare: {name}", self._pit_rule(max(i - 1, 0)) if i > 0 else (lambda st: True))
+                set_(f"Scare: {name}", self._pit_rule(i))
 
         for name in self.money_needed:
             set_(name, self._money_rule(name))
@@ -751,8 +776,8 @@ class PlayroomsWorld(World):
         stat = {room: next(gid for gid, name, _, _ in KEY_BOARD if name == key) for _, room, _, key in ROOMS if key}
         return {
             **self.options.as_dict("goal", "pits_required", "ball_percentage", "room_percent_step",
-                                   "logic_difficulty", "flashlight", "sparrowsanity", "scaresanity", "scare_items", "buff_duration_mode", "buff_duration", "skill_progression", "price_scale", "game_mode",
-                                   "death_link"),
+                                   "logic_difficulty", "flashlight", "sparrowsanity", "scaresanity", "scare_items", "scare_frequency", "buff_duration_mode", "buff_duration", "skill_progression", "price_scale", "game_mode",
+                                   "death_link", "randomize_colors", "randomize_letters"),
             "goal_balls": math.ceil(TOTAL_BALLS * self.options.ball_percentage.value / 100),
             "room_steps": self.room_steps,
             "kept_rooms": sorted(self.kept_rooms),

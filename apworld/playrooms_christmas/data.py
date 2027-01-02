@@ -164,3 +164,5 @@ HIDDEN_DECOR = [('xmas_evil_gingerbread', 'Wicked gingerbread', 8, 24), ('xmas_h
  ('xmas_snowglobe_find', 'Snow globe', 5, 12), ('xmas_hazmat_toy', 'Hazmat doll', 7, 20)]
 
 LEXI_DOOR = 15
+
+REPAIR_DOOR, REPAIRS = 16, 4

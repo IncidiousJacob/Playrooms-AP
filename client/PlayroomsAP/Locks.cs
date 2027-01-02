@@ -43,6 +43,7 @@ public static class HotelLocks
         _rooms.Clear();
         _lockedSpots.Clear();
         _lockedFor = -2;
+        _marked.Clear();
     }
 
     public static bool HasKey(string roomKey)
@@ -104,12 +105,37 @@ public static class HotelLocks
         return _lockedSpots.Contains(spot.Pointer);
     }
 
+    static readonly HashSet<string> _marked = new();
+
+    static void MarkClean(Room r)
+    {
+        if (!_marked.Add(r.Key)) return;
+        var hotel = HotelRooms.Active;
+        if (hotel.IsDone(r.Interior)) return;
+        hotel.SetDone(r.Interior, true);
+        Plugin.Logger.LogInfo($"Hotel: room {r.Number} is clean, its number is crossed out");
+    }
+
+    static void BallsAreBack(Room r)
+    {
+        if (!_marked.Remove(r.Key)) return;
+        var hotel = HotelRooms.Active;
+        if (hotel.IsDone(r.Interior)) hotel.SetDone(r.Interior, false);
+    }
+
+    static bool PlayerInHotel()
+    {
+        var room = GameBridge.Rooms?.PlayerRoom;
+        return room != null && room.RoomId == "Room_Hotel";
+    }
+
     public static void Tick()
     {
-        if (!Active) return;
+        if (Christmas.On || !ApClient.Connected || !ApSaves.OnMatchingSave || HotelRooms.Active == null) return;
         float now = Time.unscaledTime;
         if (now < _nextScan) return;
         _nextScan = now + 2f;
+        if (!Enabled && !PlayerInHotel()) return;
         try
         {
             Rebuild();
@@ -118,7 +144,7 @@ public static class HotelLocks
             {
                 bool inside = player.HasValue && Inside(r.Interior, player.Value);
                 if (inside) r.Visited = true;
-                bool unlocked = HasKey(r.Key);
+                bool unlocked = !Enabled || HasKey(r.Key);
                 if (!unlocked)
                 {
                     var door = SlotOf(r.Interior)?.Door;
@@ -129,10 +155,11 @@ public static class HotelLocks
                     }
                     continue;
                 }
-                var re = "hotelroom:" + r.Key;
-                if (ApClient.IsChecked(re)) continue;
                 bool clean = r.Spots.Count > 0 ? r.Spots.TrueForAll(s => s == null || s.IsCollected) : r.Visited;
-                if (!clean) continue;
+                if (!clean) { BallsAreBack(r); continue; }
+                MarkClean(r);
+                var re = "hotelroom:" + r.Key;
+                if (!Enabled || ApClient.IsChecked(re)) continue;
                 ApClient.Check(re);
                 GameBridge.Notify($"Cleaned Hotel room {r.Number}!");
             }
