@@ -466,6 +466,18 @@ public static class GameBridge
         catch (System.Exception e) { Plugin.Logger.LogWarning("Lights Out failed: " + e.Message); }
     }
 
+    public static void NightKey()
+    {
+        if (Christmas.On || !InGame || ApSaves.AtMenu || !ApClient.Connected || !ApSaves.OnMatchingSave) return;
+        if (UnityEngine.Cursor.lockState != UnityEngine.CursorLockMode.Locked) return;
+        var d = DayTime;
+        if (d == null) return;
+        if (d.IsPrologue || d.IsOpeningNight) { Notify("The lights can't be turned off before the first day."); return; }
+        if (d.CurrentDayTime != TwoPixels.DayTime.DayTimeType.Day || d.IsTransitioning) return;
+        Plugin.Logger.LogInfo("Lights Out: P pressed");
+        SkipToNight("Lights out!");
+    }
+
     public static void Trap(string trap)
     {
         switch (trap)

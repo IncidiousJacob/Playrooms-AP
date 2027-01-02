@@ -86,6 +86,7 @@ public class ApGui : MonoBehaviour
     {
         var e = Event.current;
         if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.F8) { SetVisible(!Visible); e.Use(); }
+        if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.P && !Visible && !MpVisible) GameBridge.NightKey();
         if (e != null && e.type == EventType.Repaint) DrawToasts();
         if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.F7 && !(Visible && _focus >= 0)) { MpVisible = !MpVisible; Multiplayer.CloseWindow = false; e.Use(); }
         if (MpVisible) DrawMultiplayer();

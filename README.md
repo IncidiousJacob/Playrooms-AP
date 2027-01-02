@@ -21,6 +21,10 @@ Enter the server address and port (for example archipelago.gg:12345), your slot 
 Then pick Start new AP save, Play AP save, or Copy save N to bring an existing save into AP.
 Your AP save is kept separate from the normal save slots, and normal saves stay vanilla. Next time, Continue reconnects and loads your AP save.
 
+Ending the day early
+
+In the main game, press P while walking around to turn the lights out and start the night right away. In multiplayer it gets dark for everyone. It does nothing at the computer, at night, or in Playrooms Christmas.
+
 Playing together (up to 4 players)
 
 Everyone needs to own Playrooms, be Steam friends with the host, and have the same version of the game and of this mod.

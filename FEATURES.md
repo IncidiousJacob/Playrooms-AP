@@ -151,6 +151,11 @@ Leave all 8 Robot Vacuums out in the same room, close together and with open flo
 morning they stand in a circle and scatter when they notice you. Do it again, and on a later morning they take you to
 their disco.
 
+## Lights out key
+
+In the main game, **P** ends the day and starts the lights out sequence right away. In multiplayer any player can press it, and
+it gets dark for everyone. It works once the first day has started, and not at the computer or in Playrooms Christmas.
+
 ## Multiplayer
 
 Up to four people can play one slot together over Steam (F7). Only the host connects to Archipelago.
