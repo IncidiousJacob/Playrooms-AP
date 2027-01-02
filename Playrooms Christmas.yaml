@@ -34,7 +34,7 @@ game: Playrooms Christmas
 requires:
   version: 0.6.4 # Version of Archipelago required for this yaml to work as expected.
   game:
-    Playrooms Christmas: 0.1.1 # Version of the world required for this yaml to work as expected.
+    Playrooms Christmas: 0.1.2 # Version of the world required for this yaml to work as expected.
 
 Playrooms Christmas:
   ################
@@ -299,6 +299,9 @@ Playrooms Christmas:
     random-high: 0 # random value weighted towards higher values
     random-range-0-100: 0 # random value between 0 and 100
 
+  #########
+  # Traps #
+  #########
   trap_percentage:
     # Percentage of filler items that are replaced by traps: Lights Out, Butterfingers and Elf. In cozy mode the elf can
     # only scare you.
@@ -307,6 +310,43 @@ Playrooms Christmas:
     # Minimum value is 0
     # Maximum value is 100
     10: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  lights_out_trap_weight:
+    # Relative weight of Lights Out Traps, which end the day and make night fall right away. 0 leaves them out. If all
+    # trap weights are 0 there are no traps, whatever Trap Percentage says.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    50: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  butterfingers_trap_weight:
+    # Relative weight of Butterfingers Traps, which make you drop the balls you carry. 0 leaves them out.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    50: 50
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-100: 0 # random value between 0 and 100
+
+  elf_trap_weight:
+    # Relative weight of Elf Traps, which send an elf after you. 0 leaves them out.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 100
+    50: 50
     random: 0
     random-low: 0 # random value weighted towards lower values
     random-high: 0 # random value weighted towards higher values

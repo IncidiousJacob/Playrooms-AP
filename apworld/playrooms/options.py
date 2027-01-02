@@ -292,6 +292,50 @@ class TrapPercentage(Range):
     default = 10
 
 
+class LightsOutTrapWeight(Range):
+    """Relative weight of Lights Out Traps, which end the day and make night fall right away. 0 leaves them out. If all
+    trap weights are 0 there are no traps, whatever Trap Percentage says."""
+    display_name = "Lights Out Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
+class ButterfingersTrapWeight(Range):
+    """Relative weight of Butterfingers Traps, which make you drop the balls you carry. 0 leaves them out."""
+    display_name = "Butterfingers Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
+class ScareTrapWeight(Range):
+    """Relative weight of Scare Traps, which play one of the scares in the room you are in. 0 leaves them out. There are
+    never any in cozy mode, which has no scares."""
+    display_name = "Scare Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
+class SusanneTrapWeight(Range):
+    """Relative weight of Susanne Traps: Susanne follows you for a while and catches you if you sprint. In cozy mode she
+    never catches you. 0 leaves them out."""
+    display_name = "Susanne Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
+class WeepingPuppetTrapWeight(Range):
+    """Relative weight of Weeping Puppet Traps: it hunts you while you look away. In cozy mode it never catches you. 0
+    leaves them out."""
+    display_name = "Weeping Puppet Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
 class CashWeight(Range):
     """Relative weight of Cash Bundle filler."""
     display_name = "Cash Bundle Weight"
@@ -425,6 +469,11 @@ class PlayroomsOptions(PerGameCommonOptions):
     charging_station_count: ChargingStationCount
     price_scale: PriceScale
     trap_percentage: TrapPercentage
+    lights_out_trap_weight: LightsOutTrapWeight
+    butterfingers_trap_weight: ButterfingersTrapWeight
+    scare_trap_weight: ScareTrapWeight
+    susanne_trap_weight: SusanneTrapWeight
+    weeping_puppet_trap_weight: WeepingPuppetTrapWeight
     cash_weight: CashWeight
     bonus_balls_weight: BonusBallsWeight
     buff_weight: BuffWeight
@@ -445,6 +494,8 @@ option_groups = [
     OptionGroup("Logic", [LogicDifficulty, FlashlightMode, StartWithHandUpgrades, EarlyHandVacuum, PriceScale,
                           SkillProgression, EntranceRando]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount,
-                              TrapPercentage, CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),
+                              CashWeight, BonusBallsWeight, BuffWeight, BallPickUpWeight]),
+    OptionGroup("Traps", [TrapPercentage, LightsOutTrapWeight, ButterfingersTrapWeight, ScareTrapWeight,
+                          SusanneTrapWeight, WeepingPuppetTrapWeight]),
     OptionGroup("Game", [GameMode, PhotosensitiveMode, DeathLink, BallPalette, EquipmentColors, RobotSlotNames, BuffDurationMode, BuffDuration]),
 ]

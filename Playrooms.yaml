@@ -64,11 +64,18 @@ Playrooms:
   price_scale: 50
 
   # Filler
-  trap_percentage: 10        # 0-100
   cash_weight: 40            # 0-100
   bonus_balls_weight: 30     # 0-100
   buff_weight: 30            # 0-100
   ball_pick_up_weight: 20    # 0-100
+
+  # Traps: the percentage of filler that becomes traps, and how often each kind is picked (0 = never)
+  trap_percentage: 10            # 0-100
+  lights_out_trap_weight: 50     # 0-100
+  butterfingers_trap_weight: 50  # 0-100
+  scare_trap_weight: 50          # 0-100, never in cozy mode
+  susanne_trap_weight: 50        # 0-100
+  weeping_puppet_trap_weight: 50 # 0-100
 
   # cozy | normal  (hardcore is not allowed)
   game_mode: normal

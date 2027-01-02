@@ -85,6 +85,7 @@ If *Ballie Required for Goal* is on, every goal also needs Ballie.
 | Price Scale | 25–200% (default 50) |
 | Ball Vacuum / Robot Vacuum / Charging Station Count | How many of each are in the item pool. With 0 Robot Vacuums, the robot skills have no checks or items. |
 | Trap Percentage | 0–100 (default 10) |
+| Lights Out, Butterfingers, Scare, Susanne and Weeping Puppet Trap Weight | 0–100 each (default 50): how often each kind is picked when there is a trap. 0 leaves a kind out |
 | Filler weights | Cash Bundle, Bonus Balls, Buff, Ball Pick Up |
 | Game Mode | cozy / normal |
 | Death Link | on / off. A death from another player turns the lights out (like the Lights Out Trap). You send one when you get caught in normal mode, or in cozy mode when you are locked out of the office at night and sent back (once per night). |
@@ -184,7 +185,7 @@ never touched.
 - **Locations:** mall cleaning steps after each reset, advent doors, gingerbread men, the four hidden decorations, Lexi,
   everything in the candy shop, and the skills, tools, ball vents and day clocks you buy. Cleaning checks above 80% can
   be missed by resetting, so they only hold filler and traps.
-- **Traps:** Lights Out, Butterfingers and Elf.
+- **Traps:** Lights Out, Butterfingers and Elf, each with its own weight (0 leaves it out).
 - **Prices:** *Price Scale* sets cash prices and *Candy Price Scale* sets candy prices.
 - **Looks and buffs:** *Ball Palette*, *Equipment Colors*, *Robot Slot Names* and *Buff Duration Mode* work as in the main
   game. Coffee Strong Brew and Fruit Fresh Picked are always items and checks here.

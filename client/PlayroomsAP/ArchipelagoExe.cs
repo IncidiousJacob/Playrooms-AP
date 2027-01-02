@@ -319,7 +319,8 @@ public static class ArchipelagoExe
         l.AppendLine($"Playroom: <color=#007A00>open</color>{Pct("Playroom")}");
         foreach (var (key, room) in Keys)
         {
-            var re = "key:" + key;
+            string door = DoorPortals.Entrances.FirstOrDefault(kv => kv.Value == room).Key ?? room;
+            var re = "key:" + Keys.First(k => k.room == door).key;
             if (!InSeed(re)) continue;
             l.AppendLine($"{room}: {Got(Count(counts, re) > 0)}{Pct(room)}");
         }

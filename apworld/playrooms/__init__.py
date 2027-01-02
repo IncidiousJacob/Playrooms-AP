@@ -12,7 +12,7 @@ from .data import (ROOM_BY_NAME, PLAYROOM_DOORS, DOOR_ITEM_BY_KEY, CATEGORY_PIT,
                    SCHOOL_CLASSROOMS, SCHOOL_TOTAL_BALLS, SCHOOL_HALLWAY_BALLS, school_clean_location, school_key_item,
                    SPARROWS, TOTAL_BALLS, VENTS, HOTEL_ITEMS, HOTEL_ITEM_ROOMS, pit_location)
 from .tables import SCARE_TRAP, SUSANNE_TRAP, WEEPING_PUPPET_TRAP, BALLIE, RAINBOW_SCANNER, ROBO_RAVE, ROBO_RAVE_ROBOTS, rainbow_location
-from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, TRAPS, PlayroomsItem, classification, item_table,
+from .items import (ALL_VENTS, GAME, ITEM_GROUPS, ITEM_NAME_TO_ID, PlayroomsItem, classification, item_table,
                     skill_item)
 from .locations import (LOCATION_GROUPS, LOCATION_NAME_TO_ID, PlayroomsLocation, location_table, room_pct_name,
                         room_pct_steps)
@@ -58,7 +58,16 @@ class PlayroomsWorld(World):
     location_name_groups = LOCATION_GROUPS
     origin_region_name = "Desk"
 
+    @staticmethod
+    def interpret_slot_data(slot_data: Dict[str, Any]) -> Dict[str, Any]:
+        return slot_data
+
     def generate_early(self) -> None:
+        self.known = getattr(self.multiworld, "re_gen_passthrough", {}).get(GAME)
+        for name, value in (self.known or {}).items():
+            option = getattr(self.options, name, None)
+            if option is not None and isinstance(value, int):
+                option.value = int(value)
         self.room_steps = room_pct_steps(self.options.room_percent_step.value)
         self._choose_palette()
         self._choose_equipment_colors()
@@ -132,19 +141,25 @@ class PlayroomsWorld(World):
             kept.append(others.pop(0))
         if others:
             kept.append(others.pop(0))
+        if self.known:
+            kept = [r for r in ROOMS if r[1] in self.known["kept_rooms"]]
         self.kept_rooms = {r[1] for r in kept}
         self._area_rooms = {disp: (total, areas) for disp, total, areas in self.area_locked_rooms()}
         self.rainbow_sections = {}
         if self.options.goal == self.options.goal.option_rainbow_hunt:
             for gid, disp, _, _ in ROOMS:
                 if disp in self.kept_rooms:
-                    self.rainbow_sections[gid] = self.random.choice(self.rainbow_section_choices(disp))
+                    choices = self.rainbow_section_choices(disp)
+                    picked = self.known and self.known.get("rainbow_sections", {}).get(gid)
+                    self.rainbow_sections[gid] = next((c for c in choices if c[0] == picked), None) or self.random.choice(choices)
         later = [r[1] for r in ROOMS if r[1] != "Playroom" and r[1] in self.kept_rooms]
         self.room_time_copies = {disp: min(i + 1, ROOM_TIME_MAX) for i, disp in enumerate(later)}
         self._choose_entrances()
         self.hotel_items: Dict[str, str] = {}
         if "Hotel" in self.kept_rooms:
             self.hotel_items = dict(zip(HOTEL_ITEMS, self.random.sample(HOTEL_ITEM_ROOMS, len(HOTEL_ITEMS))))
+            if self.known:
+                self.hotel_items = self.known.get("hotel_items") or self.hotel_items
         self.kept_balls = sum(r[2] for r in kept)
         self.cut_keys = {r[3] for r in ROOMS if r[3] and r[1] not in self.kept_rooms}
         goal = self.options.goal
@@ -179,6 +194,10 @@ class PlayroomsWorld(World):
 
     def _choose_entrances(self) -> None:
         self.entrances: Dict[str, str] = {}
+        if self.known:
+            self.options.entrance_rando.value = int(bool(self.known.get("entrances")))
+            self.entrances = dict(self.known.get("entrances") or {})
+            return
         if not self.options.entrance_rando:
             return
         doors = [room for _, _, room in PLAYROOM_DOORS if room in self.kept_rooms]
@@ -193,6 +212,13 @@ class PlayroomsWorld(World):
 
     def key_item(self, key: str) -> str:
         return DOOR_ITEM_BY_KEY.get(key, key) if self.options.entrance_rando else key
+
+    def door_to(self, room: str) -> str:
+        return next((d for d, dest in self.entrances.items() if dest == room), room)
+
+    def room_gate(self, key: str) -> str:
+        room = next(r[1] for r in ROOMS if r[3] == key)
+        return self.key_item(ROOM_BY_NAME[self.door_to(room)][3])
 
     @property
     def vanilla_skills(self) -> List[str]:
@@ -245,7 +271,7 @@ class PlayroomsWorld(World):
         return d.room is None or d.room in self.kept_rooms
 
     def _room_access(self, room: str) -> Callable[[CollectionState], bool]:
-        door = next((d for d, dest in self.entrances.items() if dest == room), room)
+        door = self.door_to(room)
         key = ROOM_BY_NAME[door][3]
         reqs = [self.key_item(key)] if key else []
         n = self.room_time_copies.get(room, 0)
@@ -469,13 +495,14 @@ class PlayroomsWorld(World):
         self.multiworld.itempool += pool
 
     def get_filler_item_name(self) -> str:
-        if self.random.randint(1, 100) <= self.options.trap_percentage.value:
-            traps = sorted(TRAPS)
-            if self.options.game_mode != self.options.game_mode.option_cozy:
-                traps.append(SCARE_TRAP)
-            traps.append(SUSANNE_TRAP)
-            traps.append(WEEPING_PUPPET_TRAP)
-            return self.random.choice(traps)
+        o = self.options
+        traps = {"Lights Out Trap": o.lights_out_trap_weight.value,
+                 "Butterfingers Trap": o.butterfingers_trap_weight.value,
+                 SCARE_TRAP: 0 if o.game_mode == o.game_mode.option_cozy else o.scare_trap_weight.value,
+                 SUSANNE_TRAP: o.susanne_trap_weight.value,
+                 WEEPING_PUPPET_TRAP: o.weeping_puppet_trap_weight.value}
+        if any(traps.values()) and self.random.randint(1, 100) <= o.trap_percentage.value:
+            return self.random.choices(list(traps), list(traps.values()))[0]
         weights = {"Cash Bundle": self.options.cash_weight.value,
                    "Bonus Balls": self.options.bonus_balls_weight.value,
                    "Coffee Break": self.options.buff_weight.value / 2,
@@ -571,7 +598,9 @@ class PlayroomsWorld(World):
                 name = f"Shop: {item}" if len(prices) == 1 else f"Shop: {item} #{n}"
                 if not self._location_enabled(name):
                     continue
-                reqs = [self.key_item(x) for x in (gates[n - 1], req_item) if x and x not in self.cut_keys]
+                reqs = [self.room_gate(gates[n - 1])] if gates[n - 1] and gates[n - 1] not in self.cut_keys else []
+                if req_item:
+                    reqs.append(req_item)
                 set_(name, lambda st, r=reqs: st.has_all(r, p))
                 if pit_from and n - 1 >= pit_from[0]:
                     set_(name, pit_full(pit_from[1]))
@@ -719,6 +748,7 @@ class PlayroomsWorld(World):
 
     def fill_slot_data(self) -> Dict[str, Any]:
         enabled = {loc.name for loc in self.multiworld.get_locations(self.player) if loc.address is not None}
+        stat = {room: next(gid for gid, name, _, _ in KEY_BOARD if name == key) for _, room, _, key in ROOMS if key}
         return {
             **self.options.as_dict("goal", "pits_required", "ball_percentage", "room_percent_step",
                                    "logic_difficulty", "flashlight", "sparrowsanity", "scaresanity", "scare_items", "buff_duration_mode", "buff_duration", "skill_progression", "price_scale", "game_mode",
@@ -728,6 +758,7 @@ class PlayroomsWorld(World):
             "kept_rooms": sorted(self.kept_rooms),
             "hotel_items": self.hotel_items,
             "entrances": self.entrances,
+            "room_gates": {stat[room]: stat[door] for door, room in self.entrances.items()},
             "cut_gates": sorted(gid for gid, name, _, _ in KEY_BOARD if name in self.cut_keys),
             "price_multiplier": self.price_multiplier,
             "skill_room_gates": False,

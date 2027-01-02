@@ -227,6 +227,7 @@ public static class ApClient
         DoorPortals.Entrances.Clear();
         if (sd.TryGetValue("entrances", out var en) && en is Newtonsoft.Json.Linq.JObject eno)
             foreach (var kv in eno) DoorPortals.Entrances[kv.Key] = (string)kv.Value;
+        RoomGates.Configure(sd.TryGetValue("room_gates", out var rga) && rga is Newtonsoft.Json.Linq.JObject rgo ? rgo.ToObject<Dictionary<string, string>>() : null);
         if (DoorPortals.Entrances.Count > 0)
             Plugin.Logger.LogInfo("Entrance Rando: " + string.Join(", ", DoorPortals.Entrances.Select(kv => $"{kv.Key} door -> {kv.Value}")));
         SchoolLocks.Enabled = sd.TryGetValue("school_classroom_locks", out var scl) && Convert.ToBoolean(scl);

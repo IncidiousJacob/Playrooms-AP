@@ -66,6 +66,7 @@ public static class GameBridge
             StatToLocation[stat] = "clock:" + o.clockId;
             UnlockStatById[o.clockId] = stat;
         }
+        RoomGates.Apply();
         if (ApClient.Connected) LiftCutGates();
         foreach (var o in FindAll<CollectableInteractable>())
         {

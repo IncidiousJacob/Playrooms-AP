@@ -183,3 +183,28 @@ class TestNoHunt(ChristmasTestBase):
     def test_none(self) -> None:
         self.assertFalse(self.get_items_by_name("Rainbow Scanner Mod"))
         self.assertFalse([n for n in self.multiworld.regions.location_cache[self.player] if n.endswith("Rainbow Ball")])
+
+
+class TestTrapWeightsOne(ChristmasTestBase):
+    options = {"trap_percentage": 100, "lights_out_trap_weight": 0, "butterfingers_trap_weight": 0}
+
+    def test_only_one_kind(self) -> None:
+        names = {i.name for i in self.multiworld.itempool if i.name.endswith(" Trap")}
+        self.assertEqual(names, {"Elf Trap"})
+
+
+class TestTrapWeightsZero(ChristmasTestBase):
+    options = {"trap_percentage": 100, "lights_out_trap_weight": 0, "butterfingers_trap_weight": 0, "elf_trap_weight": 0}
+
+    def test_no_traps(self) -> None:
+        self.assertFalse([i for i in self.multiworld.itempool if i.name.endswith(" Trap")])
+
+
+class TestTrapWeightsShare(ChristmasTestBase):
+    options = {"trap_percentage": 100, "lights_out_trap_weight": 100, "butterfingers_trap_weight": 10}
+
+    def test_share(self) -> None:
+        from collections import Counter
+        got = Counter(self.world.get_filler_item_name() for _ in range(3000))
+        self.assertEqual(set(got), {'Lights Out Trap', 'Butterfingers Trap', 'Elf Trap'})
+        self.assertGreater(got["Lights Out Trap"], 4 * got["Butterfingers Trap"])

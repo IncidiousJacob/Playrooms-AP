@@ -171,6 +171,31 @@ class TrapPercentage(Range):
     default = 10
 
 
+class LightsOutTrapWeight(Range):
+    """Relative weight of Lights Out Traps, which end the day and make night fall right away. 0 leaves them out. If all
+    trap weights are 0 there are no traps, whatever Trap Percentage says."""
+    display_name = "Lights Out Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
+class ButterfingersTrapWeight(Range):
+    """Relative weight of Butterfingers Traps, which make you drop the balls you carry. 0 leaves them out."""
+    display_name = "Butterfingers Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
+class ElfTrapWeight(Range):
+    """Relative weight of Elf Traps, which send an elf after you. 0 leaves them out."""
+    display_name = "Elf Trap Weight"
+    range_start = 0
+    range_end = 100
+    default = 50
+
+
 class GameMode(Choice):
     """cozy: no elves. normal: getting caught by an elf sends you back to your last save. Hardcore is not allowed."""
     display_name = "Game Mode"
@@ -319,6 +344,9 @@ class ChristmasOptions(PerGameCommonOptions):
     bonus_balls_weight: BonusBallsWeight
     buff_weight: BuffWeight
     trap_percentage: TrapPercentage
+    lights_out_trap_weight: LightsOutTrapWeight
+    butterfingers_trap_weight: ButterfingersTrapWeight
+    elf_trap_weight: ElfTrapWeight
     game_mode: GameMode
     ball_palette: BallPalette
     equipment_colors: EquipmentColors
@@ -331,7 +359,8 @@ option_groups = [
     OptionGroup("Locations and Logic", [CleanPercentStep, LogicDifficulty, FlashlightMode, StartWithHandUpgrades,
                                         EarlyHandVacuum, PriceScale, CandyPriceScale, SkillProgression]),
     OptionGroup("Item Pool", [BallVacuumCount, RobotVacuumCount, ChargingStationCount, FreeCandyWeight, CashWeight,
-                              BonusBallsWeight, BuffWeight, TrapPercentage]),
+                              BonusBallsWeight, BuffWeight]),
+    OptionGroup("Traps", [TrapPercentage, LightsOutTrapWeight, ButterfingersTrapWeight, ElfTrapWeight]),
     OptionGroup("Game", [GameMode, DeathLink, BallPalette, EquipmentColors, RobotSlotNames, BuffDurationMode,
                          BuffDuration]),
 ]

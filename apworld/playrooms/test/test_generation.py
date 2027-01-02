@@ -597,6 +597,25 @@ class TestOnlyBackroomLocks(PlayroomsTestBase):
 class TestEntranceRando(PlayroomsTestBase):
     options = {"entrance_rando": True, "goal": "all_pits"}
 
+    def test_shop_waits_for_the_door_that_leads_there(self) -> None:
+        from ..data import PLAYROOM_DOORS
+        item_of = {room: name for _, name, room in PLAYROOM_DOORS}
+        stat_of = {room: gid for gid, _, room in PLAYROOM_DOORS}
+        door_of = {room: door for door, room in self.world.entrances.items()}
+        gates = self.world.fill_slot_data()["room_gates"]
+        for shop, room in (("Shop: Push Broom", "Waiting Area"), ("Shop: Ball Vacuum #1", "Backroom"),
+                           ("Shop: Charging Station #1", "Poolroom"), ("Shop: Hand Vacuum", "School")):
+            self.assertEqual(gates[stat_of[room]], stat_of[door_of[room]])
+            rule = self.multiworld.get_location(shop, self.player)
+            needed = []
+            for item in item_of.values():
+                state = self.multiworld.get_all_state(False)
+                state.remove(self.get_item_by_name(item))
+                if not rule.access_rule(state):
+                    needed.append(item)
+            self.assertIn(item_of[door_of[room]], needed)
+            self.assertNotEqual(item_of[room], item_of[door_of[room]])
+
     def test_doors_shuffled(self) -> None:
         ents = self.world.entrances
         if len(ents) < 2:
@@ -617,3 +636,57 @@ class TestEntranceRando(PlayroomsTestBase):
             self.collect_all_but([door_item[door]])
             self.assertFalse(self.can_reach_region(room))
             break
+
+
+class TestSparrowNeedsItsDoor(PlayroomsTestBase):
+    options = {"entrance_rando": True, "goal": "all_pits", "sparrowsanity": True}
+
+    def test_sparrow_11(self) -> None:
+        from ..data import PLAYROOM_DOORS
+        item_of = {room: name for _, name, room in PLAYROOM_DOORS}
+        door = self.world.door_to("Backroom")
+        self.assertNotEqual(door, "Backroom")
+        self.collect_all_but([item_of[door]])
+        self.assertFalse(self.can_reach_location("Find Sparrow 11"))
+        self.collect_by_name([item_of[door]])
+        self.assertTrue(self.can_reach_location("Find Sparrow 11"))
+        self.remove_by_name([item_of["Backroom"]])
+        self.assertTrue(self.can_reach_location("Find Sparrow 11"))
+
+
+class TestNoEntranceRando(PlayroomsTestBase):
+    def test_gates_unchanged(self) -> None:
+        self.assertEqual(self.world.fill_slot_data()["room_gates"], {})
+
+
+class TestTrapWeightsOne(PlayroomsTestBase):
+    options = {"trap_percentage": 100, "lights_out_trap_weight": 0, "butterfingers_trap_weight": 0, "scare_trap_weight": 0, "weeping_puppet_trap_weight": 0}
+
+    def test_only_one_kind(self) -> None:
+        names = {i.name for i in self.multiworld.itempool if i.name.endswith(" Trap")}
+        self.assertEqual(names, {"Susanne Trap"})
+
+
+class TestTrapWeightsZero(PlayroomsTestBase):
+    options = {"trap_percentage": 100, "lights_out_trap_weight": 0, "butterfingers_trap_weight": 0, "scare_trap_weight": 0, "susanne_trap_weight": 0, "weeping_puppet_trap_weight": 0}
+
+    def test_no_traps(self) -> None:
+        self.assertFalse([i for i in self.multiworld.itempool if i.name.endswith(" Trap")])
+
+
+class TestTrapWeightsShare(PlayroomsTestBase):
+    options = {"trap_percentage": 100, "lights_out_trap_weight": 100, "butterfingers_trap_weight": 10}
+
+    def test_share(self) -> None:
+        from collections import Counter
+        got = Counter(self.world.get_filler_item_name() for _ in range(3000))
+        self.assertEqual(set(got), {'Lights Out Trap', 'Butterfingers Trap', 'Scare Trap', 'Susanne Trap', 'Weeping Puppet Trap'})
+        self.assertGreater(got["Lights Out Trap"], 4 * got["Butterfingers Trap"])
+
+
+class TestTrapWeightsCozy(PlayroomsTestBase):
+    options = {"trap_percentage": 100, "game_mode": "cozy", "scare_trap_weight": 100, "lights_out_trap_weight": 0,
+               "butterfingers_trap_weight": 0, "susanne_trap_weight": 0, "weeping_puppet_trap_weight": 0}
+
+    def test_no_scare_traps(self) -> None:
+        self.assertFalse([i for i in self.multiworld.itempool if i.name.endswith(" Trap")])

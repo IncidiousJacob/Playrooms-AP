@@ -24,7 +24,7 @@ public static class Multiplayer
 
     public const int MaxPlayers = 4;
 
-    const string Protocol = Plugin.Version + " build 11";
+    const string Protocol = Plugin.Version + " build 12";
 
     class Guest
     {

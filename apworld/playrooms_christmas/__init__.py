@@ -8,7 +8,7 @@ from .data import ADVENT_DOORS, CLOCKS, DECOR, GINGERBREAD, HIDDEN_DECOR, LEXI_D
 from .options import ChristmasOptions, option_groups
 from .palettes import PALETTES, equipment_colors, random_colors
 from .tables import (BALLIE, BALLS, GAME, GIFT_GINGERBREAD, GINGERBREAD_ITEM, ITEM_GROUPS, ITEM_NAME_TO_ID, LOCATION_GROUPS, RAINBOW_SCANNER,
-                     LOCATION_NAME_TO_ID, RESET_ITEM, STARTER_SKILLS, TRAPS, clean_name, clock_item, door_item, item_table,
+                     LOCATION_NAME_TO_ID, RESET_ITEM, STARTER_SKILLS, clean_name, clock_item, door_item, item_table,
                      location_table, MAX_RESET, pct_steps, skill_item, vent_item)
 
 SCANNER_FROM = 2
@@ -231,8 +231,11 @@ class ChristmasWorld(World):
         self.multiworld.itempool += pool
 
     def get_filler_item_name(self) -> str:
-        if self.random.randint(1, 100) <= self.options.trap_percentage.value:
-            return self.random.choice(TRAPS)
+        o = self.options
+        traps = {"Lights Out Trap": o.lights_out_trap_weight.value,
+                 "Butterfingers Trap": o.butterfingers_trap_weight.value, "Elf Trap": o.elf_trap_weight.value}
+        if any(traps.values()) and self.random.randint(1, 100) <= o.trap_percentage.value:
+            return self.random.choices(list(traps), list(traps.values()))[0]
         weights = {"Free Candy": self.options.free_candy_weight.value, "Cash Bundle": self.options.cash_weight.value,
                    "Bonus Balls": self.options.bonus_balls_weight.value,
                    "Coffee Break": self.options.buff_weight.value / 2, "Fruit Snack": self.options.buff_weight.value / 2}
