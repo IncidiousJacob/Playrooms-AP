@@ -6,7 +6,7 @@ The Christmas mall from the Playrooms event, as its own game.
 
 Clean *Goal Percent* % of the open mall after reset number *Goal Reset* (80% after reset 5 by default). With *Santa's House* on
 and a *Goal Reset* of 8, that opens advent door 24: walk into the house behind it to finish. With a lower *Goal Reset*
-the option is turned off.
+the option is turned off. If a player is stuck, the host can send *Advent Door 24 Unlock* to open the house anyway.
 
 With *Goal* set to *rainbow_hunt* you find Rainbow Balls instead: each section of the mall that opens by *Goal Reset* hides
 one, and you need as many as *Rainbow Balls Required*. Each is also a check, and a found one stays found after a reset.
@@ -25,7 +25,7 @@ opens another section and brings all the balls back, more of them every time.
 - The four hidden decorations
 - Finding Lexi
 - The Rainbow Balls, with the *rainbow_hunt* goal
-- Buying skills, tools, ball vents and day clocks
+- Buying skills, tools, ball vents and day clocks. The upgrades the event sells after reset 9 are sold from reset 8 here
 - Buying every decoration and costume in the candy shop. You keep them, but only in this game: your own candy and
   decorations are never touched
 

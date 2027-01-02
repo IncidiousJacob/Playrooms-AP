@@ -32,7 +32,7 @@ class GoalPercent(Range):
     """How much of the open mall has to be cleaned after the Goal Reset to finish."""
     display_name = "Goal Percent"
     range_start = 10
-    range_end = 100
+    range_end = 95
     default = 80
 
 
@@ -80,7 +80,8 @@ class LogicDifficulty(Choice):
 
 class PriceScale(Range):
     """Percentage of the normal cash prices for skills, tools, ball vents and day clocks. Lowered automatically if a mall
-    can't pay for everything it sells. Candy has its own option."""
+    can't pay for everything it sells: with Goal Reset 8 the last upgrades bring every price down to about 4%. Candy
+    has its own option."""
     display_name = "Price Scale"
     range_start = 25
     range_end = 200

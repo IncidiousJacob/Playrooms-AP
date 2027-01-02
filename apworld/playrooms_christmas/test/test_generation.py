@@ -52,7 +52,26 @@ class TestDefault(ChristmasTestBase):
 
 
 class TestWholeMall(ChristmasTestBase):
-    options = {"goal_reset": 8, "goal_percent": 100}
+    options = {"goal_reset": 8, "goal_percent": 95}
+
+
+class TestLastUpgrades(ChristmasTestBase):
+    options = {"goal_reset": 8}
+
+    def test_reset_nine_upgrades_are_in(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        for name in ("Skills: More Valuable Balls Level 10", "Skills: Golden Balls Level 10", "Skills: Lucky Balls Level 10"):
+            self.assertIn(name, names)
+        self.assertEqual(sum(i.name == "Progressive Golden Balls" for i in self.multiworld.itempool), 10)
+        self.assertLessEqual(max(self.world.money.values()), self.world.earned[-1])
+
+
+class TestUpgradesNeedResetEight(ChristmasTestBase):
+    options = {"goal_reset": 7}
+
+    def test_left_out(self) -> None:
+        names = {loc.name for loc in self.multiworld.get_locations(self.player)}
+        self.assertNotIn("Skills: Golden Balls Level 1", names)
 
 
 class TestShortHard(ChristmasTestBase):

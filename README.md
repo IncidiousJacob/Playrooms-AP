@@ -39,6 +39,7 @@ Delete the old PlayroomsAP_0xx.dll from BepInEx\plugins\PlayroomsAP before or af
 If you tested Playrooms Christmas before 0.1.0, replace both its apworld and your yaml: an older test yaml asks for a higher version number and won't generate.
 Entrance Rando seeds made with Playrooms 0.5.2 or later need mod 0.5.4: shop.exe waits for the door that leads to a room in your seed. Older Entrance Rando seeds keep waiting for the room's usual door.
 Playrooms Christmas seeds made with 0.1.0 or 0.1.1 keep working. Rainbow Hunt, Ballie and the other options added in 0.1.1 need a new seed.
+Playrooms Christmas 0.1.2 sells the event's reset 9 upgrades from reset 8. New seeds with Goal Reset 8 need mod 0.5.4 for that. Goal Percent goes up to 95 now, so a yaml that asks for more needs changing.
 Coming from 0.4.1 or older: your AP saves are moved to the new AP save slots automatically the first time you reach the main menu. The old files are kept, renamed to *.ap-moved.
 
 Crashes from video memory

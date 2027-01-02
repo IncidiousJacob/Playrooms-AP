@@ -77,6 +77,7 @@ public static class Christmas
             if ((fresh || !TwoPixelsEasyAutoSaveHelper.SlotExists(slot)) && !ApClient.Remote) SeasonalProfile.Delete(owner);
             _def.saveSlot = SaveBase;
             ScaleCandyPrices(_candyScale);
+            OpenLastUpgrades(ApClient.Locations.ContainsKey("skill:event_ball_value:1"));
             gm.saveSlotAmount = SaveBase;
             ApSaves.Expect = slot;
             ok = SeasonalEventAccess.StartRun(_def, owner, fresh, mode);
@@ -101,6 +102,75 @@ public static class Christmas
         _def.saveSlot = _realBase;
         _realBase = -1;
         ScaleCandyPrices(100);
+        OpenLastUpgrades(false);
+    }
+
+    const int LastReset = 8;
+    static bool _lastOpen;
+    static readonly List<Action> _lastUndo = new();
+
+    static void OpenLastUpgrades(bool open)
+    {
+        foreach (var undo in _lastUndo)
+            try { undo(); } catch (Exception e) { Plugin.LogOnce("Christmas, last upgrades back: " + e.Message); }
+        _lastUndo.Clear();
+        _lastOpen = open;
+        if (!open) return;
+        try
+        {
+            foreach (var s in _def.eventSkills) if (s != null) { Lower(s.levelOpensAt); Lower(s.levelResets); }
+            foreach (var l in _def.skillLadders) if (l != null) { Lower(l.levelOpensAt); Lower(l.levelResets); }
+            foreach (var p in _def.priceTable)
+            {
+                if (p == null || p.opensAt <= LastReset) continue;
+                int was = p.opensAt;
+                p.opensAt = LastReset;
+                _lastUndo.Add(() => p.opensAt = was);
+            }
+            Plugin.Logger.LogInfo($"Christmas: the upgrades of reset 9 open at reset {LastReset} ({_lastUndo.Count} changes)");
+        }
+        catch (Exception e) { Plugin.Logger.LogError("Christmas, last upgrades: " + e); }
+    }
+
+    static void Lower(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int> resets)
+    {
+        if (resets == null) return;
+        for (int i = 0; i < resets.Length; i++)
+        {
+            if (resets[i] <= LastReset) continue;
+            int at = i, was = resets[i];
+            resets[i] = LastReset;
+            _lastUndo.Add(() => resets[at] = was);
+        }
+    }
+
+    [HarmonyPatch(typeof(SeasonalEventSkills), nameof(SeasonalEventSkills.Apply))]
+    static class LastSkillsPatch
+    {
+        static void Postfix()
+        {
+            if (!_lastOpen) return;
+            try
+            {
+                int n = Lower(SeasonalEventSkills._afterCategory?.Unlock);
+                foreach (var s in SeasonalEventSkills.Built)
+                {
+                    if (s == null) continue;
+                    n += Lower(s.Unlock);
+                    foreach (var l in s.Levels)
+                        if (l != null && l.GateStatistic == SeasonalEventProgress.ResetsStatistic && l.GateAmount > LastReset) { l.GateAmount = LastReset; n++; }
+                }
+                Plugin.Logger.LogInfo($"Christmas: {n} skill locks lowered to reset {LastReset}");
+            }
+            catch (Exception e) { Plugin.Logger.LogError("Christmas, last skills: " + e); }
+        }
+
+        static int Lower(TwoPixels.Balancing.UnlockRule rule)
+        {
+            if (rule == null || rule.statisticName != SeasonalEventProgress.ResetsStatistic || rule.statisticAmount <= LastReset) return 0;
+            rule.SetStatistic(rule.statisticName, LastReset);
+            return 1;
+        }
     }
 
     static int _candyScale = 100;
@@ -232,7 +302,7 @@ public static class Christmas
     static readonly Vector3 SantaAt = new(-55.1f, 18.5f, 103.2f);
 
     static bool HasDoor(int number) => _santa && number == SantaDoor
-        ? GameBridge.GetStatistic(SantaOpen) > 0
+        ? GameBridge.GetStatistic(SantaOpen) > 0 || Count("advent:" + number) > 0
         : Count("advent:" + number) > 0;
 
     static bool AtSantas()

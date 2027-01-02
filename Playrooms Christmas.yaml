@@ -97,12 +97,12 @@ Playrooms Christmas:
     #
     # You can define additional values between the minimum and maximum values.
     # Minimum value is 10
-    # Maximum value is 100
+    # Maximum value is 95
     80: 50
     random: 0
     random-low: 0 # random value weighted towards lower values
     random-high: 0 # random value weighted towards higher values
-    random-range-10-100: 0 # random value between 10 and 100
+    random-range-10-95: 0 # random value between 10 and 95
 
   santas_house:
     # The seed ends in Santa's house: cleaning Goal Percent of the mall after reset 8 opens advent door 24, and walking
@@ -179,7 +179,8 @@ Playrooms Christmas:
 
   price_scale:
     # Percentage of the normal cash prices for skills, tools, ball vents and day clocks. Lowered automatically if a mall
-    # can't pay for everything it sells. Candy has its own option.
+    # can't pay for everything it sells: with Goal Reset 8 the last upgrades bring every price down to about 4%. Candy
+    # has its own option.
     #
     # You can define additional values between the minimum and maximum values.
     # Minimum value is 25
